@@ -1,417 +1,417 @@
 <!-- File: README.md -->
-# Ethereum Phishing Contract Detection under Incomplete Labels & Temporal Shifts
+# Ethereum Phishing Detection under Incomplete Labels & Temporal Shifts
 
-> **Đề tài Khóa Luận Tốt Nghiệp:** Learning Unified Graph Representations for Ethereum Phishing Detection under Incomplete Labels and Temporal Shifts  
-> **Nhóm thực hiện:** Hai sinh viên cùng nghiên cứu & phát triển (Pair Research & Engineering)  
-> **Repository GitHub:** [https://github.com/l1quan268/ethereum-phishing-detection-thesis.git](https://github.com/l1quan268/ethereum-phishing-detection-thesis.git)  
-> **Tập dữ liệu gốc tham chiếu:** ACM SIGMETRICS 2025 ([DOI: 10.1145/3727138](https://doi.org/10.1145/3727138)); DaaS dataset, ACM IMC 2025 ([DOI: 10.1145/3730567.3764476](https://doi.org/10.1145/3730567.3764476))  
+> **Thesis:** Learning Unified Graph Representations for Ethereum Phishing Detection under Incomplete Labels and Temporal Shifts  
+> **Team:** Two undergraduate students  
+> **Repository:** [https://github.com/l1quan268/ethereum-phishing-detection-thesis.git](https://github.com/l1quan268/ethereum-phishing-detection-thesis.git)  
+> **Label sources:** DaaS dataset, ACM IMC 2025 ([DOI: 10.1145/3730567.3764476](https://doi.org/10.1145/3730567.3764476)), the main **account-level** labels; SIGMETRICS 2025 ([DOI: 10.1145/3727138](https://doi.org/10.1145/3727138)), contract-level labels, used only for cross-checking  
 
-> ℹ️ **Trạng thái hướng nghiên cứu (24/10/2026):** Pilot 20 ban đầu làm ở **cấp hợp đồng** (SIGMETRICS 2025). Thử nghiệm View 2 cho thấy chuỗi giao dịch của hợp đồng phishing quá ngắn (mục 5.1), nên nhóm đang chuyển sang **cấp tài khoản** đúng như đề cương, dùng nhãn tài khoản của **DaaS dataset (IMC 2025)**. Đã thu xong lịch sử giao dịch của 6.141 tài khoản positive (mục 5.2, chi tiết tại [`docs/ACCOUNT_LEVEL_DAAS_VI.md`](docs/ACCOUNT_LEVEL_DAAS_VI.md)). Một số quyết định phương pháp còn chờ chốt.
-
----
-
-## 1. Giới Thiệu Đề Tài & Phạm Vi Nghiên Cứu
-
-Dự án tập trung giải quyết bài toán phát hiện hợp đồng thông minh lừa đảo (**phishing smart contracts**) trên mạng Ethereum Mainnet trong các điều kiện thực tế khắc nghiệt:
-
-1. **Nhãn không đầy đủ (Incomplete Labels / Positive-Unlabeled Learning):**  
-   Trên blockchain, chỉ có một tập nhỏ hợp đồng được xác minh và gắn cờ lừa đảo (`Positive`). Hàng triệu hợp đồng còn lại chưa bị báo cáo không thể xem là lành tính (`benign`), mà phải được mô hình hóa chính xác là chưa gán nhãn (`Unlabeled`). Mô hình được huấn luyện bằng các kỹ thuật **PU Learning** (như Elkan-Noto, Non-negative PU, Bagging PU).
-2. **Dịch chuyển thời gian & Biến đổi chiến thuật (Temporal Shifts & Concept Drift):**  
-   Kẻ tấn công liên tục đổi mới phương thức lừa đảo (từ hợp đồng đơn giản sang triển khai qua địa chỉ ảo CREATE2, vanity deployers, hàm dẫn dụ `claim()`, permit signature spoofing). Mô hình cần có khả năng chống suy giảm hiệu năng khi đánh giá trên các giai đoạn thời gian tương lai.
-3. **Chống rò rỉ thời gian (Point-in-Time Temporal Invariant):**  
-   Mọi đặc trưng chỉ được trích xuất từ giao dịch xảy ra trước mốc $T_{\text{cutoff}}$. Hai View hiện dùng hai cách đặt mốc bắt đầu:
-   - **View 1** (cửa sổ sau tạo lập; giao dịch trước khi triển khai được tách riêng vào `view1_precreation_audit_pilot.csv`):  
-     $$T_{\text{creation}} \le T_{\text{tx}} < T_{\text{cutoff}} = T_{\text{creation}} + 7\text{ ngày}$$
-   - **View 2** (giữ cả giao dịch gửi tới địa chỉ CREATE2 *trước* khi hợp đồng được tạo; áp dụng như nhau cho P và U):  
-     $$T_{\text{obs\_start}} = \min(T_{\text{creation}},\ T_{\text{first\_event}}) \le T_{\text{tx}} < T_{\text{cutoff}} = T_{\text{obs\_start}} + 7\text{ ngày}$$  
-
-   Mọi giao dịch từ $T_{\text{cutoff}}$ trở đi đều bị loại để chống rò rỉ dữ liệu (data leakage).
-4. **Biểu diễn đa góc nhìn hợp nhất (Unified Multi-View Representation):**  
-   - **View 1:** Đặc trưng thống kê dạng bảng (Tabular / Statistical Features - 32 chiều).  
-   - **View 2:** Chuỗi giao dịch theo thời gian (Temporal Transaction Sequences).  
-   - **View 3:** Đồ thị con đa quan hệ quanh hợp đồng (Multi-relational Ego-Graph).  
+> ℹ️ **Status (2026-11-22):** Steps **S00–S07** of the DaaS data pipeline are done: 6,141 positive (P) accounts filtered, full transaction histories collected, `evidence_time` computed, and data checks completed. **The unlabeled set (U), the three account-level views, and model training are not done yet.** Next steps are in [Section 7](#7-next-steps). Detailed progress: [`PROGRESS.md`](PROGRESS.md).
 
 ---
 
-## 2. Cây Thư Mục & Vai Trò Từng Thư Mục
+## Table of Contents
+
+1. [Problem](#1-problem)
+2. [Account-level data design](#2-account-level-data-design)
+3. [Repository layout](#3-repository-layout)
+4. [Environment setup (Windows)](#4-environment-setup-windows)
+5. [Downloading DaaS and reproducing S00–S07](#5-downloading-daas-and-reproducing-s00s07)
+6. [Current results](#6-current-results)
+7. [Next steps](#7-next-steps)
+8. [Tests](#8-tests)
+9. [Appendix: contract-level pilot (archived)](#9-appendix-contract-level-pilot-archived)
+10. [Citation](#10-citation)
+
+---
+
+## 1. Problem
+
+**Account-level** binary classification: given an Ethereum account at an evaluation time **t\***, use only transactions that happened before t\* to predict whether the account is a phishing account. Two conditions apply:
+
+- **Incomplete labels (PU learning):** we only have confirmed phishing accounts (**P**) and unlabeled accounts (**U**). U may contain undetected phishing accounts, so U is not treated as "benign". We compare **nnPU** against training that treats U as negative (**PN**).
+- **Temporal shift:** train on past data, evaluate on future data (out-of-time).
+
+The model uses three views built from **the same set of transactions before t\***, fused with attention:
+
+| View | Input | Encoder |
+|---|---|---|
+| 1. Account statistics | All transactions before t\*, summarized into a feature vector | MLP |
+| 2. Transaction sequence | The 256 transactions closest to t\* | GRU / temporal attention |
+| 3. Ego-graph | Direct (1-hop) counterparties, without labels | GCN / GAT |
+
+Metrics: Macro-F1, PR-AUC, phishing-class Recall, ECE, Brier score.
+
+> Why we dropped the contract level: a 20-sample pilot on SIGMETRICS showed that phishing contracts have a median of **1 transaction**, which triggered our pre-registered stop criterion (median ≤ 3). Details in [Section 9](#9-appendix-contract-level-pilot-archived).
+
+---
+
+## 2. Account-level data design
+
+### 2.1. P labels: the DaaS dataset
+
+DaaS (*Drainer-as-a-Service*) is a model in which wallet-drainer toolkits are rented out. Stolen funds are split automatically at a fixed ratio between the **operator** (smaller share) and the **affiliate** (larger share). The dataset identifies **profit-sharing transactions** with three criteria: two transfers, from the same source, with the operator share in {10, 12.5, 15, 17.5, 20, 25, 30, 33, 40}% (§4.3 and §5 of the paper). The authors manually checked 44.8% of transactions and found no false positives.
+
+| File | Count |
+|---|---|
+| `operator_accounts.log` | 56 |
+| `affiliate_accounts.log` | 6,087 |
+| `profit_sharing_contracts.log` | 1,910 |
+| `profit_sharing_transactions.log` | 87,077 |
+
+Key consequence: **every P account has at least one profit-sharing transaction**, because that is the labeling evidence. This is the source of the "label circularity" risk (Section 2.3).
+
+### 2.2. Time fields
+
+| Field | Definition | Used for | Model input? |
+|---|---|---|---|
+| `first_seen` | The account's earliest transaction (searched from block 0) | Account age, analysis | Indirectly (age at t\*) |
+| `evidence_time` | The account's earliest transaction whose `tx_hash` is in `profit_sharing_transactions.log` | Anchor for t\* | **No** (derived from the label) |
+| `gap_days` | `evidence_time − first_seen` (days) | Analysis | No |
+| **t\*** | `evidence_time + Δ` for P; each U account inherits the t\* of its matched P | Cut-off for all 3 views; split assignment | No |
+| T1, T2 | 2024-04-01, 2024-10-01 | Train / val / test boundaries by month of t\* | No |
+
+`evidence_time` is the first phishing activity **the data can prove**, i.e. the latest possible start of phishing activity, not the time of detection.
+
+### 2.3. Three datasets
+
+| Set | Δ | P accounts | Purpose |
+|---|---|---|---|
+| **A** | 1 day | 6,141 | Main setting; all experiments |
+| **B** | 1 day, **all profit-sharing transactions before t\* removed** for both P and U, in all 3 views | 4,642 (1,499 accounts empty after removal are dropped) | Checks whether the model just "relearns the labeling rule" |
+| **C** | 0 | 2,916 (accounts with ≥ 1 transaction before `evidence_time`) | Detection before the first phishing event |
+
+Common rule: keep an account if it has ≥ 1 transaction before t\* (after removal, for set B).
+
+Temporal split by month of t\* (set A, P accounts only):
+
+| Split | Period | # P |
+|---|---|---:|
+| Train | up to end of Mar 2024 | 3,169 |
+| Validation | Apr 2024 – Sep 2024 | 1,784 |
+| Test | Oct 2024 – Apr 2025 | 1,188 |
+| **Total** | | **6,141** |
+
+### 2.4. Unlabeled set U (not done yet)
+
+- U consists of random Ethereum user accounts **not in DaaS** and not taken from SIGMETRICS.
+- U has no `evidence_time`, so it is sampled **backwards from each P account's t\***: draw random transactions in the window [t\*_P − 24 h, t\*_P), take a participating address, set t\*_U = t\*_P and assign it to the same split.
+- Size: k U accounts per P account. Start with k = 2; k_test should reflect a realistic ratio and is not tuned; k_train is chosen on the validation set.
+- For now, one collection method is used: Etherscan API.
+
+### 2.5. Leakage rules
+
+- Never use data after t\*.
+- Never use label-derived features: `evidence_time`, `is_profit_sharing_tx`, `in_sigmetrics_tx_log`, operator/affiliate role, neighbor labels, counterparty address identifiers.
+- Never use current-state API information (contract code, current balance, counterparty type) as features.
+- Every processing step is applied **identically to P and U**; normalization parameters are fitted on the training set only.
+
+Rationale in detail: [`docs/ACCOUNT_LEVEL_DAAS_VI.md`](docs/ACCOUNT_LEVEL_DAAS_VI.md) (Vietnamese).
+
+---
+
+## 3. Repository layout
+
+Only the account-level parts are listed. For the contract-level pilot folders, see Section 9.
 
 ```text
 ethereum-phishing-detection-thesis/
-├── .env                                  # Chứa ETHERSCAN_API_KEY (Bảo mật, KHÔNG commit lên Git)
-├── .env.example                          # Mẫu khai báo biến môi trường (an toàn để commit)
-├── .gitignore                            # Cấu hình loại trừ cache, virtualenv, secrets
-├── PROGRESS.md                           # Bảng theo dõi tiến độ chi tiết các cột mốc
-├── README.md                             # Tài liệu tổng quan dự án và cẩm nang vận hành
-├── requirements.txt                      # Danh sách Python dependencies phục vụ cài đặt
-│
-├── configs/                              # Cấu hình pipeline & schema dữ liệu
-│   └── label_schema.csv                  # Schema 6 cột chuẩn hóa cho quản lý nhãn PU
-│
-├── data/                                 # Quản lý dữ liệu phân tầng chặt chẽ
-│   ├── raw/                              # Dữ liệu gốc nguyên bản từ paper SIGMETRICS 2025
-│   │   ├── phishing_contracts.log        # 37,654 địa chỉ hợp đồng lừa đảo
-│   │   ├── phishing_transactions.log     # 211,319 mã băm giao dịch lừa đảo
-│   │   ├── suspicious_keywords.log       # 35 từ khóa hàm lừa đảo phổ biến
-│   │   └── daas/                         # Clone repo blocksecteam/DaaS_dataset (IMC 2025), không commit
-│   │       ├── operator_accounts.log     # 56 tài khoản operator
-│   │       ├── affiliate_accounts.log    # 6.087 tài khoản affiliate
-│   │       ├── profit_sharing_contracts.log    # 1.910 hợp đồng chia lợi nhuận
-│   │       └── profit_sharing_transactions.log # 87.077 giao dịch chia lợi nhuận
-│   ├── cache/                            # Bộ đệm JSON thô từ Etherscan API V2 (được ignore trên Git)
-│   │   └── view2/                        # Cache dùng chung cho View 2 và DaaS, khóa theo hash toàn bộ tham số
-│   ├── interim/                          # Đầu ra trung gian (được ignore trên Git)
-│   │   ├── view2/                        # Giai đoạn A View 2: creation.parquet, events.parquet, collection_report.csv
-│   │   ├── view2_pilot/                  # Dữ liệu pilot cũ đổi sang schema giai đoạn A (adapt_pilot)
-│   │   ├── daas_contract_creation.csv    # Thời điểm tạo 1.910 profit-sharing contract
-│   │   ├── daas_account_types.csv        # Phân loại EOA / EOA-7702 / hợp đồng của 6.143 tài khoản DaaS
-│   │   └── daas_accounts/                # Lịch sử giao dịch 6.141 EOA DaaS: events.parquet, accounts.csv, accounts_enriched.csv
-│   ├── pilot/                            # Dữ liệu kiểm thử thực nghiệm quy mô nhỏ (Pilot 20)
-│   │   ├── positive/                     # Dữ liệu 10 Positive (CSV địa chỉ + Parquet giao dịch)
-│   │   ├── unlabeled/                    # Dữ liệu 10 Unlabeled đối chứng (Matched Block Sampling)
-│   │   └── combined/                     # Tập hợp nhất 20 địa chỉ & giao dịch sạch trước Cutoff
-│   │       ├── pilot_20_addresses.csv    # 20 địa chỉ kèm mốc T_creation & T_cutoff
-│   │       └── pilot_20_transactions_before_cutoff.parquet # 2,965 giao dịch sạch (0 rò rỉ thời gian)
-│   ├── processed/                        # Dữ liệu đặc trưng sau trích xuất theo từng View
-│   │   ├── view1/                        # Statistical Tabular Features (20 dòng x 32 đặc trưng)
-│   │   │   ├── view1_features_pilot.parquet     # Ma trận đặc trưng số học X
-│   │   │   ├── view1_features_pilot.csv         # Phiên bản CSV của ma trận đặc trưng
-│   │   │   ├── view1_metadata_pilot.parquet     # Bảng metadata cô lập nhãn (PU-Learning)
-│   │   │   ├── view1_metadata_pilot.csv         # Phiên bản CSV của metadata
-│   │   │   ├── view1_precreation_audit_pilot.csv# Kiểm toán 4 bản ghi tiền triển khai (CREATE2)
-│   │   │   └── backup_v1/                       # Bản lưu kết quả kiểm toán ban đầu
-│   │   ├── view2/                        # Temporal Transaction Sequences (đầu ra giai đoạn B, không commit)
-│   │   │   ├── view2_sequences.npz       # X_num [N,L,14], X_dir [N,L], X_method [N,L], mask [N,L], address
-│   │   │   ├── view2_metadata.csv        # Nhãn, split, mốc obs_start/cutoff, độ dài chuỗi
-│   │   │   ├── view2_spec.json           # Tên đặc trưng, từ vựng, tham số chuẩn hóa
-│   │   │   └── view2_report.md           # Thống kê độ dài chuỗi theo nhãn & tiêu chí dừng
-│   │   ├── view2_pilot/                  # Như view2/ nhưng dựng offline từ data/interim/view2_pilot
-│   │   └── view3/                        # (Đang phát triển) Multi-relational Ego-Graph
-│   └── full/                             # Dữ liệu diện rộng thu thập sau này (400+ địa chỉ)
-│
-├── docs/                                 # Tài liệu kỹ thuật, kiến trúc & báo cáo chuyên sâu
-│   ├── pipeline_view1_latest.pdf         # Sơ đồ kiến trúc vector PDF độ phân giải cao của View 1
-│   ├── VIEW1_PIPELINE_VI.md              # Tài liệu trực quan giải thích pipeline View 1 cho seminar
-│   ├── ACCOUNT_LEVEL_DAAS_VI.md          # Chuyển sang cấp tài khoản với DaaS: dữ liệu, kết quả, quyết định chờ chốt
-│   ├── view1_feature_spec.md             # Đặc tả toán học 32 đặc trưng View 1 & chuẩn NOT_AVAILABLE
-│   ├── three_views_spec.md               # Thiết kế chi tiết kiến trúc và schema 3 View
-│   ├── data_collection_plan.md           # Kế hoạch & chi phí thu thập on-chain
-│   ├── README_PILOT_VI.md                # Cẩm nang chạy pipeline Pilot 10 Positive ban đầu
-│   └── README_NEXT_STEPS_VI.md           # Kế hoạch lấy mẫu 10 Unlabeled đối chứng
-│
-├── experiments/                          # Lưu trữ checkpoints, mô hình, logs và kết quả thực nghiệm
-│
-├── reports/                              # Báo cáo kiểm toán dữ liệu và báo cáo khoa học
-│   ├── audit/                            # Báo cáo kiểm toán bộ dữ liệu gốc SIGMETRICS 2025
-│   ├── pilot/                            # Báo cáo nghiệm thu kết quả Pilot 20 và chất lượng View 1
-│   └── migration_manifest.json           # Manifest SHA-256 xác thực toàn vẹn tái cấu trúc thư mục
-│
-├── src/                                  # Mã nguồn Python chính của dự án
-│   ├── __init__.py                       # Khai báo package src
-│   ├── build_view1.py                    # Pipeline trích xuất đặc trưng thống kê View 1 (Offline)
-│   ├── collect_etherscan.py              # Pipeline thu thập dữ liệu từ Etherscan API V2
-│   ├── sample_unlabeled.py               # Module lấy mẫu Unlabeled đối chứng & lọc Cutoff
-│   ├── view2/                            # Pipeline View 2 (chuỗi giao dịch point-in-time)
-│   │   ├── __init__.py                   # Khai báo package
-│   │   ├── etherscan_client.py           # Client Etherscan V2: cache theo tham số, retry, tự chia đôi khoảng khối
-│   │   ├── check_client.py               # Thử nhanh client với 1 hợp đồng pilot đã biết đáp án
-│   │   ├── collect_events.py             # Giai đoạn A: địa chỉ -> creation.parquet + events.parquet (gọi API)
-│   │   ├── build_sequences.py            # Giai đoạn B: sự kiện -> tensor chuỗi (không gọi API)
-│   │   └── adapt_pilot.py                # Đổi dữ liệu pilot cũ sang schema giai đoạn A (chạy offline)
-│   └── daas/                             # Dữ liệu cấp tài khoản từ DaaS dataset
-│       ├── __init__.py                   # Khai báo package
-│       └── collect_account_events.py     # Thu lịch sử giao dịch tài khoản DaaS & tính evidence_time
-│
-└── tests/                                # Bộ kiểm thử tự động toàn diện
-    ├── test_cache_resume.py              # Kiểm thử bộ đệm cache và tính năng khôi phục
-    ├── test_data_integrity.py            # Kiểm thử tính toàn vẹn dữ liệu, schema và mốc cutoff
-    ├── test_view1.py                     # Kiểm thử 12 tiêu chí khoa học & ngữ nghĩa EVM của View 1
-    └── test_view2_pipeline.py            # 12 test bất biến của pipeline View 2
+├── .env                      # ETHERSCAN_API_KEY (DO NOT commit)
+├── .env.example              # Environment variable template
+├── README.md / PROGRESS.md
+├── requirements.txt
+├── data/                     # All data; raw / cache / interim are NOT committed
+│   ├── raw/daas/             # git clone of blocksecteam/DaaS_dataset (original repo has no LICENSE)
+│   ├── cache/view2/          # Cached Etherscan responses (keyed by parameter hash)
+│   └── interim/              # Large intermediate outputs
+│       ├── daas_contract_creation.csv        # S01
+│       ├── daas_account_types.csv            # S02
+│       └── daas_accounts/
+│           ├── events.parquet                # S03: all transactions of the 6,141 P accounts
+│           ├── accounts.csv                  # S03: first_seen, evidence_time, gap_days
+│           └── accounts_enriched.csv         # S04: + n_tx_before, n_tx_first_day, ev_month
+├── docs/
+│   ├── ACCOUNT_LEVEL_DAAS_VI.md              # Why account level, design, risks (Vietnamese)
+│   ├── RESEARCH_DESIGN_VI.md                 # RQs, formalization, experiments, architecture (Vietnamese)
+│   └── figures/system_architecture_rq_en.png
+├── reports/
+│   ├── README.md                             # Conventions for code and run evidence
+│   ├── daas/                                 # Summary tables s00_…csv to s07_…csv (COMMITTED)
+│   └── runs/<timestamp>_<name>/              # stdout.txt + meta.json of each run (COMMITTED)
+├── scripts/
+│   ├── run.py                                # Runner that records evidence
+│   └── daas/
+│       ├── s00_daas_source.py                # Records commit + SHA-256 of the downloaded DaaS data
+│       ├── s01_contract_creation.py          # Creation time of the 1,910 profit-sharing contracts
+│       ├── s02_account_types.py              # Account type filter (EOA / EIP-7702 / contract)
+│       ├── s04_enrich_accounts.py            # Transactions before evidence_time, by month
+│       ├── s05_pre_evidence_profile.py       # Types of transactions before evidence_time
+│       ├── s06_ps_timing.py                  # Is Δ early enough?
+│       └── s07_first_day_content.py          # First 24 hours; empty accounts in set B
+├── src/
+│   ├── daas/collect_account_events.py        # S03: collect account history, compute evidence_time
+│   └── view2/                                # Etherscan client + sequence pipeline (reused for View 2)
+│       ├── etherscan_client.py
+│       ├── collect_events.py
+│       └── build_sequences.py
+└── tests/
+    ├── test_evidence_scripts.py              # Runner, cache rules, S02, S04
+    └── test_view2_pipeline.py                # View 2 sequence pipeline
 ```
+
+**Code and output conventions** ([`reports/README.md`](reports/README.md)):
+
+| Type | Location | Committed? |
+|---|---|---|
+| Numbered processing steps | `scripts/<area>/sNN_*.py` | Yes |
+| Run evidence | `reports/runs/<timestamp>_<name>/stdout.txt`, `meta.json` | Yes |
+| Summary tables | `reports/<area>/sNN_*.csv` | Yes |
+| Large data | `data/interim/`, `data/processed/` | No |
+| Raw data, cache, keys | `data/raw/`, `data/cache/`, `.env` | **Never** |
 
 ---
 
-## 3. Hướng Dẫn Clone & Thiết Lập Môi Trường (Windows)
+## 4. Environment setup (Windows)
 
-Dành cho thành viên thứ hai của nhóm sau khi clone repository:
+Run all commands in **PowerShell, from the repository root**.
 
-### 3.1 Clone Repository
-Mở **PowerShell** hoặc **Git Bash** và thực hiện:
+### 4.1. Clone the repository
+
 ```powershell
 git clone https://github.com/l1quan268/ethereum-phishing-detection-thesis.git
 cd ethereum-phishing-detection-thesis
 ```
 
-### 3.2 Cài đặt Python 3.11 & Khởi tạo Virtual Environment
-Dự án được xây dựng và kiểm thử chuẩn hóa trên **Python 3.11**:
-1. Đảm bảo máy tính đã cài Python 3.11 (kiểm tra bằng `python --version` hoặc `py -3.11 --version`).
-2. Mở PowerShell tại thư mục dự án và tạo môi trường ảo `.venv`:
-   ```powershell
-   python -m venv .venv
-   ```
-3. Kích hoạt môi trường ảo trên Windows PowerShell:
-   ```powershell
-   # Nếu gặp lỗi Execution Policy, cấp quyền chạy script trong phiên hiện tại:
-   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
+### 4.2. Python and virtual environment
 
-   # Kích hoạt virtualenv:
-   .\.venv\Scripts\Activate.ps1
-   ```
-   *(Khi kích hoạt thành công, đầu dòng lệnh sẽ xuất hiện tiền tố `(.venv)`).*
-
-### 3.3 Cài đặt Dependencies
-Cài đặt toàn bộ các thư viện cần thiết thông qua `requirements.txt`:
-```powershell
-pip install --upgrade pip
-pip install -r requirements.txt
-```
-
----
-
----
-
-## 4. Chạy Toàn Bộ Kiểm Thử (Unit & Integration Tests)
-
-Dự án tích hợp bộ kiểm thử tự động gồm **32 test functions** do `pytest` thu thập:
-- `tests/test_data_integrity.py`: 6 tests (xác thực toàn vẹn schema, dữ liệu Pilot 20, mốc cutoff và manifest).
-- `tests/test_view1.py`: 11 test functions (kiểm tra 12 tiêu chí khoa học của View 1; trong đó Tiêu chí 1 về số dòng và Tiêu chí 2 về tính duy nhất được gộp chung trong hàm `test_1_and_2_row_count_and_uniqueness`).
-- `tests/test_cache_resume.py`: 3 tests (kiểm tra cơ chế nạp cache JSON và chặn gọi mạng).
-- `tests/test_view2_pipeline.py`: 12 tests (cửa sổ quan sát, thứ tự giao dịch, khử trùng lặp, chia split, chuẩn hóa chỉ fit trên train, nhãn không lọt vào tensor, chính sách `method_id`, client chia đôi khoảng khối & cache). Chỉ chạy riêng: `python -m pytest tests/test_view2_pipeline.py -q`.
+Use **Python 3.11** (check with `py -0p`).
 
 ```powershell
-# Chạy toàn bộ test bằng pytest:
-pytest -v
-
-# Hoặc chạy trực tiếp qua python:
-python -m pytest -v
+py -3.11 -m venv .venv
+Set-ExecutionPolicy -Scope Process RemoteSigned
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -c "import sys, pandas, pyarrow, requests, dotenv; print(sys.executable)"
 ```
 
-**Kết quả thực thi:**
-- **Trên môi trường clone sạch mới tải về:** `16 passed, 4 skipped` (16 tests cốt lõi cho View 1 và Pilot 20 vượt qua 100%; 4 tests về cache Etherscan và dataset gốc tự động skip an toàn với thông báo rõ ràng).
-- **Trên môi trường local đầy đủ (đã có cache & data/raw):** `20 passed in ~1.8s`.
-- **Sau khi thêm View 2 (đo ngày 23/10/2026, Windows, Python 3.14, đã tải `data/raw`):** `1 failed, 28 passed, 3 skipped`. Test lỗi là `test_data_integrity.py::test_migration_manifest`: kích thước `data/raw/phishing_contracts.log` tải từ GitHub (1.619.121 B) khác manifest (1.656.774 B). Lỗi này có từ trước View 2; nguyên nhân nhiều khả năng là khác kiểu xuống dòng (LF/CRLF), **chưa kiểm chứng**.
+The last command must print a path inside `.venv`. Always install packages with `python -m pip`, not bare `pip`, to avoid installing into a different Python.
 
----
+> ⚠️ **`DLL load failed ... An Application Control policy has blocked this file`** on `import pandas`: Windows 11 Smart App Control is blocking unsigned DLLs of packages newly installed into `.venv`. The workaround we used: install packages into the **base Python 3.11**, then create a `.venv` that shares those packages, **without reinstalling into `.venv`**:
+> ```powershell
+> & "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe" -m pip install -r requirements.txt
+> Remove-Item -Recurse -Force .venv
+> py -3.11 -m venv .venv --system-site-packages
+> .\.venv\Scripts\Activate.ps1
+> ```
+> According to Microsoft, you currently cannot allow a single app to bypass Smart App Control; the only other option is to turn the feature off, which is your call.
 
-## 4.1 Hướng Dẫn Tải Bộ Dữ Liệu Gốc SIGMETRICS 2025 (Tùy Chọn)
+### 4.3. Etherscan API key
 
-> ℹ️ **Lưu ý về Bản quyền & Tái phân phối:**  
-> Repository nguồn của BlockSec ([blocksecteam/phishing_contract_sigmetrics25](https://github.com/blocksecteam/phishing_contract_sigmetrics25)) không đính kèm giấy phép mã nguồn mở (Open Source License) cho phép tái phân phối tự do. Để tuân thủ nghiêm ngặt quyền tác giả và tiêu chuẩn Research Software Engineering, dự án này **không commit ba tệp log gốc** lên GitHub Public. Thay vào đó, bạn có thể dễ dàng tải trực tiếp từ nguồn chính thức của tác giả:
-
-Nếu bạn muốn chạy bài kiểm thử đối chiếu toàn diện `test_raw_dataset_integrity` (37,654 hợp đồng và 211,319 giao dịch gốc):
-
-1. Tạo thư mục `data/raw` (nếu chưa có):
-   ```powershell
-   New-Item -ItemType Directory -Path "data\raw" -Force
-   ```
-2. Tải 3 tệp dữ liệu gốc từ repository của BlockSec và đặt vào `data/raw/`:
-   ```powershell
-   # Tải phishing_contracts.log (1.65 MB)
-   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/blocksecteam/phishing_contract_sigmetrics25/main/phishing_contracts.log" -OutFile "data\raw\phishing_contracts.log"
-
-   # Tải phishing_transactions.log (14.36 MB)
-   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/blocksecteam/phishing_contract_sigmetrics25/main/phishing_transactions.log" -OutFile "data\raw\phishing_transactions.log"
-
-   # Tải suspicious_keywords.log (282 B)
-   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/blocksecteam/phishing_contract_sigmetrics25/main/suspicious_keywords.log" -OutFile "data\raw\suspicious_keywords.log"
-   ```
-3. Sau khi tải, chạy lại `pytest -v` sẽ đạt kết quả tối đa **20/20 passed** (nếu có thêm cả thư mục `data/cache/`).
-4. **Các tests cần bộ dữ liệu này:**
-   - `tests/test_data_integrity.py::test_raw_dataset_integrity`: Kiểm tra số lượng và tính duy nhất của 37,654 hợp đồng và 211,319 giao dịch gốc.
-   - `tests/test_view1.py::test_9_immutability_of_raw_and_pilot_sources`: Kiểm tra tính bất biến của dữ liệu gốc so với dữ liệu pilot.
-   *(Nếu chưa tải, 2 test trên sẽ tự động bỏ qua phần kiểm tra file gốc mà không gây lỗi build).*
-
----
-
-## 5. Tái Lập View 1 Bằng Dữ Liệu Pilot 20 (Offline 100%, Không Cần API Key)
-
-Thành viên thứ hai **hoàn toàn không cần API key Etherscan hay kết nối Internet** để tái lập lại toàn bộ ma trận đặc trưng View 1:
+Only needed for steps that call the API (S01, S02, S03, and U sampling later).
 
 ```powershell
-python src/build_view1.py
+Copy-Item .env.example .env
+notepad .env      # set ETHERSCAN_API_KEY=<your key>
 ```
 
-### Luồng xử lý dữ liệu offline:
-- **Dữ liệu đầu vào:**
-  - `data/pilot/combined/pilot_20_addresses.csv`: Danh sách 20 hợp đồng (10 Positive + 10 Unlabeled) cùng mốc $T_{\text{creation}}$ và $T_{\text{cutoff}}$.
-  - `data/pilot/combined/pilot_20_transactions_before_cutoff.parquet`: 2,965 giao dịch sạch đã được lọc bỏ rò rỉ thời gian.
-- **Dữ liệu đầu ra được tạo mới:**
-  - `data/processed/view1/view1_features_pilot.parquet` & `.csv`: Ma trận đặc trưng số học thuần túy gồm **20 dòng × 32 đặc trưng**.
-  - `data/processed/view1/view1_metadata_pilot.parquet` & `.csv`: Bảng metadata cô lập nhãn và nguồn nhãn.
-  - `data/processed/view1/view1_precreation_audit_pilot.csv`: Danh sách 4 giao dịch gửi vào địa chỉ trước thời điểm triển khai hợp đồng (CREATE2 counterfactual).
+Get a free key at [etherscan.io/myapikey](https://etherscan.io/myapikey). **Never commit `.env`, and never paste the key into chats or logs.**
 
 ---
 
-## 5.1 Tái Lập View 2: Chuỗi Giao Dịch Point-in-Time
+## 5. Downloading DaaS and reproducing S00–S07
 
-Mọi lệnh chạy ở **thư mục gốc repo**, sau khi đã kích hoạt `.venv`. View 2 có hai giai đoạn:
-
-| Giai đoạn | Script | Đầu vào | Đầu ra | Gọi API |
-|---|---|---|---|:---:|
-| **A** | `src/view2/collect_events.py` | CSV có cột `address`; `data/raw/phishing_transactions.log` (chỉ để tạo cờ kiểm tra) | `data/interim/view2/creation.parquet`, `events.parquet`, `collection_report.csv` | Có |
-| **B** | `src/view2/build_sequences.py` | Đầu ra giai đoạn A; CSV nhãn (`address`, `label_status`) | `data/processed/view2/view2_sequences.npz`, `view2_metadata.csv`, `view2_spec.json`, `view2_report.md` | Không |
-
-### Chạy offline trên pilot (không cần API key)
-
-```powershell
-python -m src.view2.adapt_pilot
-python -m src.view2.build_sequences --in-dir data/interim/view2_pilot --labels data/pilot/combined/pilot_20_addresses.csv --out-dir data/processed/view2_pilot
-```
-
-Dữ liệu pilot cũ không có `transactionIndex` và `traceId`, nên luồng này **chỉ để kiểm tra pipeline**, không dùng để đánh giá.
-
-### Chạy với dữ liệu thật (cần `ETHERSCAN_API_KEY` trong `.env`)
-
-```powershell
-python -m src.view2.check_client          # thử client; lần chạy thứ 2 phải đọc hoàn toàn từ cache
-python -m src.view2.collect_events --addresses data/pilot/combined/pilot_20_addresses.csv --sources normal,internal,erc20
-python -m src.view2.build_sequences --labels data/pilot/combined/pilot_20_addresses.csv --t1 <ISO UTC> --t2 <ISO UTC>
-python -m src.view2.build_sequences --labels data/pilot/combined/pilot_20_addresses.csv --t1 <ISO UTC> --t2 <ISO UTC> --method-policy drop --out-dir data/processed/view2_drop
-```
-
-Không truyền `--t1/--t2` thì mọi mẫu có `split = all`, chuẩn hóa fit trên toàn bộ dữ liệu, và kết quả chỉ dùng để kiểm tra.
-
-### Quy tắc thiết kế chính
-
-- **Cửa sổ:** $T_{\text{obs\_start}} = \min(T_{\text{creation}}, T_{\text{first\_event}})$, $T_{\text{cutoff}} = T_{\text{obs\_start}} + 7$ ngày. Giai đoạn A thu thập khoảng khối `[0, block(T_creation + 7 ngày)]`.
-- **Nguồn:** luôn lấy `normal` + `internal`. Hợp đồng tạo qua factory bằng `create2` chỉ xuất hiện trong `internal`; nếu bỏ nguồn này, 9/10 P của pilot có chuỗi rỗng. Token (`erc20`, `erc721`) là tùy chọn.
-- **Phần tử chuỗi:** một phần tử là một giao dịch (`tx_hash`); sự kiện internal/token của cùng giao dịch được gộp thành đặc trưng. Không cộng ETH với số lượng token.
-- **Thứ tự:** `block_number → transactionIndex`. Nếu thiếu index trong khối có hơn 1 giao dịch thì gán `order_uncertain = 1`.
-- **Đặc trưng (14 mỗi phần tử):**
-  - liên tục (log1p rồi z-score): `log_eth_in`, `log_eth_out`, `log_dt`, `log_age`, `log_gas`, `log_n_internal`, `log_n_tok_in`, `log_n_tok_out`, `log_n_tok_distinct`;
-  - nhị phân: `is_error`, `is_pre_deploy`, `dt_mask`, `gas_known`, `order_uncertain`;
-  - mảng riêng `X_dir` (hướng) và `X_method` (selector).
-- **Chống rò rỉ:**
-  - z-score và từ vựng `method_id` chỉ fit trên split `train`;
-  - nhãn chỉ nằm trong `view2_metadata.csv`, không nằm trong tensor;
-  - không dùng loại đối tác (EOA hay hợp đồng), vì API trả trạng thái hiện tại;
-  - `in_sigmetrics_tx_log` chỉ để kiểm tra.
-- **Chia theo thời gian:**
-  - `train`: `cutoff ≤ T1`;
-  - `val`: `obs_start ≥ T1` và `cutoff ≤ T2`;
-  - `test`: `obs_start ≥ T2`;
-  - `gap`: cửa sổ vắt qua T1 hoặc T2, bị loại.
-- **Cắt chuỗi:** giữ L = 256 giao dịch gần cutoff nhất, đệm bên trái.
-- **Ablation `method_id`:** `--method-policy keep | drop | mask_keywords`. Positive SIGMETRICS được phát hiện nhờ tên hàm khớp từ khóa, nên ablation `drop` là bắt buộc.
-
-### Kết quả pilot 20 và tiêu chí dừng
-
-Giai đoạn A trên 20 địa chỉ pilot: `collection_report.csv` có 20/20 `ok`, không có `saturated_ranges`. Độ dài chuỗi theo `view2_report.md`:
-
-| label_status | n | min | median | mean | max | có sự kiện trước deploy |
-|---|---|---|---|---|---|---|
-| positive | 10 | 1 | 1.0 | 1.4 | 2 | 4 |
-| unlabeled | 10 | 1 | 2.0 | 221.5 | 2135 | 0 |
-
-> ⚠️ **Tiêu chí dừng đang bị kích hoạt:** trung vị độ dài chuỗi của positive = 1 ≤ 3. Ở cấp hợp đồng, chuỗi của P quá ngắn để mô hình hóa theo thời gian, và chênh lệch độ dài P/U là nguồn học đường tắt. Cần quyết định trước khi mở rộng:
-> - giữ View 2 ở cấp hợp đồng;
-> - hoặc chuyển tín hiệu (`n_pre_deploy`, `pre_deploy_lead_s`) thành đặc trưng tĩnh cho View 1;
-> - hoặc chuyển bài toán sang cấp tài khoản.
->
-> Kết luận này dựa trên 10 P, cần kiểm tra lại trên mẫu lớn hơn.
-
-### Hạn chế đã biết
-
-- `tokentx` không có `logIndex`, nên khử trùng lặp theo (tx, token, from, to, value) có thể gộp nhầm hai lần chuyển giống hệt nhau.
-- 7/10 P pilot được tạo từ chỉ 2 factory, nên có rủi ro rò rỉ theo nhóm giữa train và test.
-- Không có thời điểm gắn nhãn, nên chỉ chặn được rò rỉ ở phía đặc trưng.
-- Giả định SCAR gần như chắc chắn bị vi phạm.
-
----
-
-## 5.2 Chuyển Sang Cấp Tài Khoản Với DaaS Dataset (Đang Thực Hiện)
-
-Đề cương yêu cầu phân loại ở **cấp tài khoản**. SIGMETRICS chỉ gán nhãn hợp đồng, nên nhóm dùng thêm **DaaS dataset** (IMC 2025, cùng nhóm tác giả BlockSec): 56 operator + 6.087 affiliate, tức các tài khoản tham gia chia lợi nhuận từ drainer. Tác giả kiểm tra thủ công 39.037 giao dịch (44,8%) và *"No false positives were identified"* (§5.2 của bài báo). Chi tiết toàn bộ bước làm, số liệu và đoạn mã tái lập: [`docs/ACCOUNT_LEVEL_DAAS_VI.md`](docs/ACCOUNT_LEVEL_DAAS_VI.md).
-
-**Tải dữ liệu DaaS** (repo không có LICENSE nên không commit, nằm trong `data/raw/` đã được ignore):
+### 5.1. Download the dataset
 
 ```powershell
 git clone https://github.com/blocksecteam/DaaS_dataset data/raw/daas
 ```
 
-**Thu lịch sử giao dịch tài khoản và tính `evidence_time`** (cần `.env`; trước đó phải có `data/interim/daas_account_types.csv`, xem tài liệu):
+`data/raw/` is already in `.gitignore`. The DaaS repository has no LICENSE, so **do not commit or redistribute** these files.
 
-```powershell
-python -m src.daas.collect_account_events --sample 30   # chạy thử
-python -m src.daas.collect_account_events --sample 0    # toàn bộ 6.141 EOA (khoảng 19 nghìn lượt gọi)
+> Git on Windows may convert line endings to CRLF, so file sizes and SHA-256 hashes differ from the original (line counts stay the same). To keep the original bytes: `git -c core.autocrlf=false clone https://github.com/blocksecteam/DaaS_dataset data/raw/daas`.
+
+### 5.2. How to run a step
+
+Every step runs through the `scripts.run` runner. It saves `stdout.txt` and `meta.json` (git commit, package versions, SHA-256 of inputs/outputs, status) to `reports/runs/`.
+
+```text
+python -m scripts.run --name <name> --inputs <files...> --outputs <files...> -- <module> [args]
 ```
 
-**Kết quả chính đến 24/10/2026:**
+The `--` before the module name is **mandatory**. **Commit your code first** before an official run so that `meta.json` points to the right commit.
 
-| Hạng mục | Kết quả |
+### 5.3. Steps
+
+Each command is **one line**. Steps that call the API reuse the cache from earlier runs; if a run is interrupted, rerun the same command.
+
+| Step | What it does | API calls | Time (first run) |
+|---|---|---|---|
+| S00 | Record DaaS source | None | Seconds |
+| S01 | Creation time of profit-sharing contracts | ~382 | Minutes |
+| S02 | EOA / contract classification | ~7,400 | ~1 hour |
+| S03 | Transaction history, `evidence_time` | ~19,000 | Several hours |
+| S04–S07 | Statistics and checks | None | Seconds |
+
+**S00 – Record DaaS source**
+```powershell
+python -m scripts.run --name daas_source --outputs reports/daas/s00_daas_source.csv -- scripts.daas.s00_daas_source
+```
+Expected: 56 / 6,087 / 1,910 / 87,077 lines and the DaaS repo commit (`fcbd9db2…`).
+
+**S01 – Creation time of profit-sharing contracts**
+```powershell
+python -m scripts.run --name daas_contract_creation --inputs data/raw/daas/profit_sharing_contracts.log --outputs data/interim/daas_contract_creation.csv reports/daas/s01_contract_creation_by_month.csv -- scripts.daas.s01_contract_creation
+```
+Expected: 1,910/1,910 contracts, from Feb 2023 to Apr 2025.
+
+**S02 – Account type filter**
+```powershell
+python -m scripts.run --name daas_account_types --inputs data/raw/daas/operator_accounts.log data/raw/daas/affiliate_accounts.log --outputs data/interim/daas_account_types.csv reports/daas/s02_account_types_summary.csv reports/daas/s02_non_eoa.csv -- scripts.daas.s02_account_types
+```
+Expected: contracts 2 · EOA 5,931 · EOA with EIP-7702 code 210 → **6,141 P accounts**.
+
+**S03 – Transaction history and `evidence_time`**
+```powershell
+python -m scripts.run --name daas_collect_account_events --inputs data/interim/daas_account_types.csv data/raw/daas/profit_sharing_transactions.log --outputs data/interim/daas_accounts/accounts.csv data/interim/daas_accounts/events.parquet -- src.daas.collect_account_events --sample 0
+```
+Expected: `thanh cong: 6141/6141 | co evidence_time: 6141/6141` (success 6141/6141, has evidence_time 6141/6141).
+
+**S04 – Transactions before `evidence_time` and monthly distribution**
+```powershell
+python -m scripts.run --name daas_enrich_accounts --inputs data/interim/daas_accounts/accounts.csv data/interim/daas_accounts/events.parquet --outputs reports/daas/s04_tx_before_evidence.csv reports/daas/s04_evidence_by_month.csv -- scripts.daas.s04_enrich_accounts
+```
+Expected: 3,225 accounts with 0 transactions before `evidence_time`.
+
+**S05, S06, S07 – Data checks**
+```powershell
+python -m scripts.run --name daas_pre_evidence_profile --inputs data/interim/daas_accounts/accounts.csv data/interim/daas_accounts/events.parquet --outputs reports/daas/s05_pre_category_by_role.csv reports/daas/s05_pre_wallet_pattern.csv reports/daas/s05_pre_top_functions.csv reports/daas/s05_pre_first_event.csv -- scripts.daas.s05_pre_evidence_profile
+python -m scripts.run --name daas_ps_timing --inputs data/interim/daas_accounts/accounts.csv data/interim/daas_accounts/events.parquet --outputs reports/daas/s06_ps_span_by_role.csv reports/daas/s06_ps_share_by_delta.csv -- scripts.daas.s06_ps_timing
+python -m scripts.run --name daas_first_day_content --inputs data/interim/daas_accounts/accounts.csv data/interim/daas_accounts/events.parquet --outputs reports/daas/s07_first_day_summary.csv reports/daas/s07_first_day_non_ps_dist.csv -- scripts.daas.s07_first_day_content
+```
+
+### 5.4. After running
+
+```powershell
+git status
+git add reports/daas reports/runs
+git commit -m "data(daas): S00-S07 results"
+```
+
+`git status` **must not** show `data/raw`, `data/cache`, `data/interim`, or `.env`. Compare the numbers in `reports/daas/` with [Section 6](#6-current-results).
+
+---
+
+## 6. Current results
+
+Source: `reports/daas/` and `reports/runs/` (runs on 2026-10-28 and 2026-10-29).
+
+### 6.1. P accounts and time fields (S02–S04)
+
+| Metric | Value |
 |---|---|
-| Giai đoạn profit-sharing contract | 07/02/2023 – 01/04/2025 (bài báo ghi 01/03/2023 – 01/04/2025) |
-| Loại tài khoản | 6.141 EOA (5.931 EOA thường + 210 EOA có mã ủy quyền EIP-7702), 2 hợp đồng (loại khỏi P) |
-| Chồng lấn với SIGMETRICS | 1.209/1.910 profit-sharing contract; 42.242/87.077 giao dịch |
-| Kiểm chứng suy nhãn trên pilot | 6/6 địa chỉ suy ra từ dòng tiền khớp vai trò trong DaaS |
-| `evidence_time` (lần đầu tham gia chia lợi nhuận) | Tìm được 6.141/6.141; nguồn: internal 3.146, erc20 2.985, normal 10 |
-| Số sự kiện mỗi tài khoản | Trung vị 55, P90 419, tối đa 39.833 |
-| Ví "mới tạo để lừa" | 4.172 tài khoản (68%) có `first_seen` cách `evidence_time` dưới 1 ngày |
-| Giao dịch **trước** `evidence_time` | 0 giao dịch: 3.225 (52,5%); ≥ 3 giao dịch: 1.910 |
+| P accounts (EOA) | 6,141 = 6,085 affiliates + 56 operators |
+| With `evidence_time` | 6,141 (100%) |
+| Source of the evidence transaction | internal (ETH split) 3,146 · ERC-20 2,985 · normal 10 |
+| Events per account | median 55 · P90 419 · max 39,833 |
+| `gap_days` | median 0 · P75 3.5 · P90 41.9 · max 1,745.5 days |
+| `evidence_time` | Mar 2023 – Apr 2025; cumulative 51.6% by Mar 2024 and 80.7% by Sep 2024 |
 
-> ⚠️ **Quyết định đang chờ chốt** (xem tài liệu): (1) thời điểm quyết định t\* (đề xuất chính: `evidence_time` + 1 ngày, kèm ablation bỏ giao dịch chia lợi nhuận để tránh mô hình học lại quy tắc gán nhãn); (2) mốc chia theo tháng của t\* (đề xuất: train ≤ 03/2024, val 04–09/2024, test 10/2024–04/2025); (3) cách lấy mẫu và số lượng U; (4) xin GVHD đồng ý cập nhật nguồn nhãn trong đề cương.
+| # transactions before `evidence_time` | 0 | 1–2 | 3–9 | 10–99 | 100+ |
+|---|---|---|---|---|---|
+| # accounts | 3,225 | 1,006 | 838 | 901 | 171 |
 
----
+**52.5% of accounts are "single-use":** the first transaction in the account's life is the profit-sharing payout itself.
 
-## 6. Xem Tài Liệu Kiến Trúc & Sơ Đồ Pipeline
+### 6.2. What accounts with history did before their first phishing event (S05, 2,916 accounts)
 
-Dự án cung cấp tài liệu giải thích chi tiết cơ chế hoạt động phục vụ báo cáo tiến độ và seminar:
+- The first transaction is always incoming: token received 55.2%, ETH received 44.8%.
+- 31.4% of accounts show all activity types (function calls, sending/receiving ETH and tokens); 27.6% only receive tokens.
+- Most frequent functions: `approve`, `transfer`, `execute`, `swap`, `setApprovalForAll`.
 
-1. **Sơ đồ kiến trúc vector độ phân giải cao:**
-   - Mở tệp: [`docs/pipeline_view1_latest.pdf`](docs/pipeline_view1_latest.pdf)
-   - Chứa sơ đồ 5 tầng xử lý từ Ethereum on-chain đến ma trận đặc trưng View 1, thiết kế chuẩn vector để in ấn hoặc chèn vào slide báo cáo.
-2. **Tài liệu hướng dẫn trực quan cho Seminar:**
-   - Mở tệp: [`docs/VIEW1_PIPELINE_VI.md`](docs/VIEW1_PIPELINE_VI.md)
-   - Giải thích chi tiết cơ chế lọc Point-in-Time, xử lý CREATE2 tiền triển khai, lọc Revert transactions, khử trùng lặp Gas, phân tách đơn vị tài sản và nguyên tắc cô lập nhãn PU.
-3. **Đặc tả toán học 32 đặc trưng View 1:**
-   - Mở tệp: [`docs/view1_feature_spec.md`](docs/view1_feature_spec.md)
-   - Công thức tính toán chi tiết cho từng nhóm đặc trưng: Volume, Network Structure, Temporal Activity, Asset Diversity.
+### 6.3. Is Δ = 1 day early enough? (S06)
 
----
+| Δ | % profit-sharing tx still after t\* | Median per account | % accounts already "finished" |
+|---|---|---|---|
+| 1 hour | 95.1 | 75 | 26.2 |
+| **1 day** | **89.8** | **60** | **33.2** |
+| 7 days | 70.7 | 20 | 47.1 |
+| 30 days | 38.8 | 0 | 67.7 |
 
-## 7. Cấu Hình Thu Thập Dữ Liệu Mới (Khi Cần Dùng API)
+At Δ = 1 day, almost 90% of profit-sharing activity has not happened yet. Operators stay active much longer: median 33 days and 964 profit-sharing transactions, versus 9 days and 4 transactions for affiliates.
 
-Nếu muốn thu thập thêm dữ liệu on-chain cho các địa chỉ mới ngoài tập Pilot 20:
+### 6.4. First 24 hours and set B (S07)
 
-1. Sao chép tệp cấu hình mẫu `.env.example` thành `.env`:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-2. Đăng ký tài khoản và lấy Etherscan API Key miễn phí tại: [https://etherscan.io/myapikey](https://etherscan.io/myapikey).
-3. Mở tệp `.env` và điền key:
-   ```env
-   ETHERSCAN_API_KEY=dien_api_key_cua_ban_vao_day
-   ```
-4. Chạy pipeline thu thập (có cơ chế cache tự động và rate limit 2 req/s an toàn cho gói miễn phí):
-   ```powershell
-   python src/collect_etherscan.py --limit 10 --seed 42 --rate-limit 2.0
-   ```
-   > ⚠️ **LƯU Ý BẢO MẬT:** Tệp `.env` đã được cấu hình trong `.gitignore`. Tuyệt đối không xóa `.gitignore` hoặc commit tệp `.env` lên GitHub.
+| Group | # accounts | Empty after removing profit-sharing tx |
+|---|---|---|
+| With history | 2,916 | 0 |
+| Single-use | 3,225 | 1,499 (46.5%) |
+| Total | 6,141 | 1,499 (24.4%) → **set B has 4,642 P accounts** |
+
+Almost half of the single-use accounts do nothing on their first day except receive profit-sharing payouts.
 
 ---
 
-## 8. Lộ Trình Nghiên Cứu & Các Phần Chưa Hoàn Thành (Roadmap)
+## 7. Next steps
 
-Sau khi nghiệm thu thành công cột mốc Pilot View 1, hai thành viên sẽ tiếp tục phát triển các hạng mục tiếp theo của khóa luận:
+| # | Task | Notes |
+|---|---|---|
+| 1 | **S08**: count accounts per train/val/test split for sets A and C | Script written, not yet in the repo |
+| 2 | **S09**: sample U (pilot with 20 P accounts, then k = 2 for all) | Script and tests written, not yet in the repo; includes a fix to `etherscan_client.py` |
+| 3 | Fix `scripts/run.py`: the `git_dirty` flag is currently always `true` | Fix ready |
+| 4 | **S10**: collect U histories the same way as P; the heavy-account exclusion rule applies to both P and U | |
+| 5 | **S11**: merge P + U, cut transactions at t\*, build `samples.csv` for sets A, B, C | |
+| 6 | **S12 / S13**: View 1 features; View 2 sequences (account mode of `build_sequences.py`) | |
+| 7 | **Baselines**: LR / XGBoost on View 1, GRU on View 2; random vs temporal split | Scenario 1 of the proposal |
+| 8 | View 3 (1-hop ego-graph), 3-view fusion, nnPU vs PN, probability calibration | |
+| 9 | Pattern-based profit-sharing detector, so that the set-B removal rule does not depend on the label list | The first version of set B uses the DaaS list |
 
-| Hạng mục | Trạng thái | Mô tả & Nhiệm vụ tiếp theo |
-| :--- | :---: | :--- |
-| **View 1: Statistical Features** | ✅ Hoàn thành | Đã hoàn thành và kiểm toán trên Pilot 20, đạt 20/20 tests. |
-| **Mở rộng quy mô (Scale-up 400)** | ⏸️ Thay thế | Không tiếp tục ở cấp hợp đồng; quy mô mới là 6.141 tài khoản P từ DaaS (mục 5.2). |
-| **View 2: Temporal Sequences (cấp hợp đồng)** | 🧪 Pipeline xong, dừng theo tiêu chí | Pipeline 2 giai đoạn (`src/view2/`) đã chạy trên Pilot 20, 12/12 tests đạt. Tiêu chí dừng bị kích hoạt (trung vị độ dài chuỗi P = 1), là cơ sở chuyển sang cấp tài khoản (mục 5.1). Client và bộ dựng chuỗi được tái sử dụng cho cấp tài khoản. |
-| **Dữ liệu cấp tài khoản (DaaS)** | 🔄 Đang làm | Đã thu lịch sử giao dịch và `evidence_time` cho 6.141 EOA (mục 5.2). Còn: chốt t\*, T1/T2; lấy mẫu U; chuyển các bước khảo sát thành script; viết test cho `src/daas/`. |
-| **View 1 / View 2 / View 3 cấp tài khoản** | 🔄 Chưa hoàn thành | Dựng lại 3 View từ cùng một tập giao dịch trước t\* của mỗi tài khoản (xem `docs/ACCOUNT_LEVEL_DAAS_VI.md`). |
-| **View 3: Multi-relational Ego-Graph**| 🔄 Chưa hoàn thành | Ego-graph 1-hop từ giao dịch trước t\* (không cần gọi thêm API); 2-hop lấy mẫu nếu còn quota. Không dùng nhãn của nút lân cận làm đặc trưng. |
-| **Fusion: Đa góc nhìn (Multi-View)** | 🔄 Chưa hoàn thành | Thiết kế cơ chế tích hợp đặc trưng từ 3 View (Early Fusion / Late Fusion / Hierarchical Attention Graph Fusion). |
-| **PU Learning Modeling** | 🔄 Chưa hoàn thành | Áp dụng các thuật toán học từ dữ liệu nhãn dương và chưa gán nhãn (Elkan-Noto estimator, Non-negative PU, Bagging PU). |
-| **Temporal Shift Evaluation** | 🔄 Chưa hoàn thành | Đánh giá khả năng khái quát hóa qua các mốc thời gian. Dữ liệu DaaS phủ 03/2023 – 04/2025; đề xuất train ≤ 03/2024, val 04–09/2024, test 10/2024–04/2025 (tập test bao trùm thời điểm họ Inferno ngừng hoạt động, 11/2024). |
+Research questions (full design, formalization and architecture: [`docs/RESEARCH_DESIGN_VI.md`](docs/RESEARCH_DESIGN_VI.md), Vietnamese):
+
+- **RQ1 – Temporal generalization:** random split vs chronological split, same features and model.
+- **RQ2 – Incomplete labels:** PN vs nnPU, same encoder and dataset, several missing-label levels, especially out-of-time.
+- **RQ3 – Unified multi-view representation:** View 1, View 2, View 3 vs fusion under the same protocol.
+
+Risks to report in the thesis: label circularity (set B); the "young account" shortcut (68% of P accounts have `gap_days` < 1 day); accounts from the same phishing group in both train and test; a single phishing type (DaaS, over 80% from Angel and Inferno); DaaS labels propagate from a seed set, so the SCAR assumption does not hold.
 
 ---
 
-## 9. Trích Dẫn Bài Báo Gốc (Citation)
+## 8. Tests
 
-Nếu sử dụng các tập dữ liệu này trong nghiên cứu học thuật, vui lòng trích dẫn bài báo gốc.
+```powershell
+python -m pytest -q tests/test_evidence_scripts.py tests/test_view2_pipeline.py
+```
 
-DaaS dataset (nguồn nhãn tài khoản):
+These two test files need no data and no API key. The older contract-level pilot tests (`test_view1.py`, `test_data_integrity.py`, `test_cache_resume.py`) need the pilot data and the SIGMETRICS data (Section 9). `test_data_integrity.py::test_migration_manifest` was already failing because of a file size mismatch (likely CRLF/LF, not verified).
+
+---
+
+## 9. Appendix: contract-level pilot (archived)
+
+The project initially worked at the **contract level** with SIGMETRICS 2025 (37,654 phishing contracts, 211,319 transactions). This section is kept to reproduce the pilot and to document why we changed direction.
+
+- **View 1 pilot 20** (10 P + 10 U, 32 features, 7-day window after deployment): `python src/build_view1.py`, offline. Docs: [`docs/VIEW1_PIPELINE_VI.md`](docs/VIEW1_PIPELINE_VI.md), [`docs/view1_feature_spec.md`](docs/view1_feature_spec.md).
+- **View 2 pilot 20**: run offline with `python -m src.view2.adapt_pilot`, then `python -m src.view2.build_sequences --in-dir data/interim/view2_pilot --labels data/pilot/combined/pilot_20_addresses.csv --out-dir data/processed/view2_pilot`.
+- **Result that led to the change:**
+
+  | label_status | n | min | median | max |
+  |---|---|---|---|---|
+  | positive | 10 | 1 | 1.0 | 2 |
+  | unlabeled | 10 | 1 | 2.0 | 2,135 |
+
+- **Downloading SIGMETRICS data** (do not commit; the original repo has no LICENSE):
+  ```powershell
+  New-Item -ItemType Directory -Path "data\raw" -Force
+  Invoke-WebRequest -Uri "https://raw.githubusercontent.com/blocksecteam/phishing_contract_sigmetrics25/main/phishing_contracts.log" -OutFile "data\raw\phishing_contracts.log"
+  Invoke-WebRequest -Uri "https://raw.githubusercontent.com/blocksecteam/phishing_contract_sigmetrics25/main/phishing_transactions.log" -OutFile "data\raw\phishing_transactions.log"
+  Invoke-WebRequest -Uri "https://raw.githubusercontent.com/blocksecteam/phishing_contract_sigmetrics25/main/suspicious_keywords.log" -OutFile "data\raw\suspicious_keywords.log"
+  ```
+
+---
+
+## 10. Citation
+
+DaaS dataset (account labels):
 
 ```bibtex
 @inproceedings{he2025unmasking,
@@ -423,7 +423,7 @@ DaaS dataset (nguồn nhãn tài khoản):
 }
 ```
 
-SIGMETRICS 2025 (nguồn nhãn hợp đồng):
+SIGMETRICS 2025 (contract labels):
 
 ```bibtex
 @article{phishing_contracts,
