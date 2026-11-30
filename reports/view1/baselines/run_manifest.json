@@ -1,0 +1,201 @@
+{
+  "created_utc": "2026-11-30T03:13:56.822857+00:00",
+  "git_commit": "de06345c5ceb656ee6a0f0072597f6b0106017d5",
+  "feature_spec_version": "view1-v1.0",
+  "primary_config": "no_age_rec",
+  "args": {
+    "sets": [
+      "A",
+      "B",
+      "C"
+    ],
+    "configs": [
+      "full",
+      "no_age",
+      "no_age_rec",
+      "no_time"
+    ],
+    "models": [
+      "lr",
+      "xgb"
+    ],
+    "rates": [
+      0.5,
+      0.25
+    ],
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "protocols": [
+      "temporal",
+      "random"
+    ],
+    "random_configs": [
+      "no_age_rec"
+    ],
+    "n_jobs": 4,
+    "report_dir": "reports/view1/baselines",
+    "data_out": "data/processed/view1/baselines"
+  },
+  "lr_grid": [
+    {
+      "C": 0.001,
+      "class_weight": null
+    },
+    {
+      "C": 0.001,
+      "class_weight": "balanced"
+    },
+    {
+      "C": 0.01,
+      "class_weight": null
+    },
+    {
+      "C": 0.01,
+      "class_weight": "balanced"
+    },
+    {
+      "C": 0.1,
+      "class_weight": null
+    },
+    {
+      "C": 0.1,
+      "class_weight": "balanced"
+    },
+    {
+      "C": 1.0,
+      "class_weight": null
+    },
+    {
+      "C": 1.0,
+      "class_weight": "balanced"
+    },
+    {
+      "C": 10.0,
+      "class_weight": null
+    },
+    {
+      "C": 10.0,
+      "class_weight": "balanced"
+    },
+    {
+      "C": 100.0,
+      "class_weight": null
+    },
+    {
+      "C": 100.0,
+      "class_weight": "balanced"
+    }
+  ],
+  "xgb_grid": [
+    {
+      "max_depth": 3,
+      "learning_rate": 0.05,
+      "n_estimators": 300,
+      "scale_pos_weight": 1
+    },
+    {
+      "max_depth": 3,
+      "learning_rate": 0.05,
+      "n_estimators": 300,
+      "scale_pos_weight": "balanced"
+    },
+    {
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "n_estimators": 300,
+      "scale_pos_weight": 1
+    },
+    {
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "n_estimators": 300,
+      "scale_pos_weight": "balanced"
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.05,
+      "n_estimators": 300,
+      "scale_pos_weight": 1
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.05,
+      "n_estimators": 300,
+      "scale_pos_weight": "balanced"
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.1,
+      "n_estimators": 300,
+      "scale_pos_weight": 1
+    },
+    {
+      "max_depth": 6,
+      "learning_rate": 0.1,
+      "n_estimators": 300,
+      "scale_pos_weight": "balanced"
+    }
+  ],
+  "selection": {
+    "hyperparameters": "max PR-AUC on validation (reference labels)",
+    "threshold": "max Macro-F1 on validation",
+    "test": "evaluated once, never used for selection"
+  },
+  "versions": {
+    "python": "3.11.9",
+    "numpy": "2.4.4",
+    "pandas": "3.0.2",
+    "xgboost": "3.2.0"
+  },
+  "inputs": {
+    "A": {
+      "features": {
+        "path": "data/processed/view1/set_A/features.parquet",
+        "sha256": "fa02807084d34ef80057e0ef4a2a4a5d80f60f201ea3f707c6ff9b438673cd7e"
+      },
+      "pu_masks": {
+        "path": "data/processed/pu_masks/set_A/pu_masks.csv",
+        "sha256": "0ea159bb71df1bd9e9e8c138281b8550584f1505178aae5acc8eb8d48d056721"
+      },
+      "eval_labels": {
+        "path": "data/processed/pu_masks/set_A/eval_labels.csv",
+        "sha256": "1554f607a859d8c6d74d2118c50eefba04d48e9360e2b17b431d32246df08ce4"
+      },
+      "benchmark_samples_sha256": "03db2569a3c9a851a1851dbea80ab1a2744b86d1796303a437998ac3df0d5a5a"
+    },
+    "B": {
+      "features": {
+        "path": "data/processed/view1/set_B/features.parquet",
+        "sha256": "f318d0765e429fefaed0bd02a8076a91e169446ce303072c76d0d2e413db5509"
+      },
+      "pu_masks": {
+        "path": "data/processed/pu_masks/set_B/pu_masks.csv",
+        "sha256": "903f6d50c083d901390e693ed7621b60a2699a4275d9f76e9649873c64c3c527"
+      },
+      "eval_labels": {
+        "path": "data/processed/pu_masks/set_B/eval_labels.csv",
+        "sha256": "a90b99adc75959564af76d0ea5bd050b2a3a0251ef9079ace90a5d45e8c00670"
+      },
+      "benchmark_samples_sha256": "17f0945a81ef5c2d38e6df354ab85fd2266c0cbb02af2749bdf83e1dc149add4"
+    },
+    "C": {
+      "features": {
+        "path": "data/processed/view1/set_C/features.parquet",
+        "sha256": "d9f5e258c242eb4ced4391c91575e473467e09e4d5d2b085aaa76f02c808d772"
+      },
+      "pu_masks": {
+        "path": "data/processed/pu_masks/set_C/pu_masks.csv",
+        "sha256": "19b1ba30718b697a6e1dead7319ffe7e57797a1a4e705a7c6ac4107dcc468660"
+      },
+      "eval_labels": {
+        "path": "data/processed/pu_masks/set_C/eval_labels.csv",
+        "sha256": "cee30240d046eb97e14e12b6b666767f2242dbe9601897e70d388969f212099f"
+      },
+      "benchmark_samples_sha256": "06742e8371a172dbe8e0f0e38940315a2a57e31a00a181bdfa21aa41b1405805"
+    }
+  },
+  "n_runs": 186
+}

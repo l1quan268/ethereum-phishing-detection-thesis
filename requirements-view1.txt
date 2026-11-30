@@ -1,0 +1,4 @@
+# Goi bo sung cho View 1 baselines (khong sua requirements.txt cua partner)
+# B01 (Logistic Regression) va metric chi can numpy/pandas da co.
+xgboost>=2.0
+scikit-learn==1.9.1
