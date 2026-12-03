@@ -23,7 +23,7 @@ Chon epoch: theo PR-AUC tren val (nhan tham chieu), --fixed-epochs N de bo chon 
           (khuyen nghi cho bo C, vi val cua C bi lech do dai chuoi).
 Nguong  : toi da F1 tren val; hieu chinh xac suat: Platt tren val.
 Chay    : python -m scripts.run --name view2_gru_A --outputs reports/view2/v02_extended_dup1_A_summary.csv
-              -- scripts.view2.v02_train_gru --set A
+              -- src.view2.v02_train_gru --set A
 """
 from __future__ import annotations
 

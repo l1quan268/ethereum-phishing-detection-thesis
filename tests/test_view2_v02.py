@@ -8,8 +8,8 @@ import pandas as pd
 import pytest
 
 torch = pytest.importorskip("torch")
-from scripts.view2 import v01_build_sequences as v1   # noqa: E402
-from scripts.view2 import v02_train_gru as v2         # noqa: E402
+from src.view2 import v01_build_sequences as v1   # noqa: E402
+from src.view2 import v02_train_gru as v2         # noqa: E402
 from tests.test_view2_v01 import ev_row, FakeBD      # noqa: E402
 
 
