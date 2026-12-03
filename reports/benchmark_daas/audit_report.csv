@@ -1,0 +1,141 @@
+check,set,status,detail,value
+S1_columns,A,PASS,du cot samples,
+S2_unique_sample_id,A,PASS,sample_id duy nhat,
+S3_unique_address,A,PASS,dia chi duy nhat trong set,
+S4_label_consistency,A,PASS,label_ref / y_true / source / events_dir nhat quan,
+S5_group_shape,A,PASS,moi nhom 1 P + 1..2 BE,"nhom 1:2 = 2003, nhom 1:1 = 287"
+S6_group_consistent,A,PASS,"trong nhom cung split, t*, nhom tuoi",
+S7_n_be_in_group,A,PASS,n_be_in_group dung,
+S8_split_bounds,A,PASS,"split dung moc 2024-01-01 / 2024-04-01, t* < 2024-08-01",
+S9_activity_before_tstar,A,PASS,bat dau hoat dong truoc t*,
+S10_age_consistent,A,PASS,age_days_at_tstar va age_bucket khop first_activity_ts,
+S11_counts,A,INFO,train P,1146
+S11_counts,A,INFO,train BE,2153
+S11_counts,A,INFO,val P,545
+S11_counts,A,INFO,val BE,1016
+S11_counts,A,INFO,test P,599
+S11_counts,A,INFO,test BE,1124
+P1_p_in_daas,A,PASS,moi P co trong DaaS accounts.csv,
+P2_p_tstar_rule,A,PASS,t* cua P = evidence + 86400s,
+P3_p_first_seen,A,PASS,first_activity_ts cua P = first_seen_ts,
+P4_be_not_daas,A,PASS,BE khong thuoc DaaS,
+P5_be_in_pool,A,PASS,BE la EOA trong kho BE,
+P6_be_coverage,A,PASS,t* <= moc da thu lich su BE (khong thieu du lieu),
+P7_be_first_seen,A,PASS,first_activity_ts cua BE = first_seen_ts kho BE,
+P8_be_not_scam_list,A,PASS,BE khong nam trong danh sach scam HF,
+E1_every_sample_has_events,A,PASS,moi mau co >= 1 su kien sau cat,0
+E2_no_future_events,A,PASS,khong su kien >= t*,516493
+E4_age_from_events,A,PASS,tuoi vi tinh lai tu su kien (truoc t*) khop first_activity_ts cho ca P va BE,
+E5_exact_duplicates,A,INFO,dong su kien trung y het da bo (P va BE xu ly nhu nhau),2004
+L1_events_no_label_cols,A,PASS,events tra cho view khong co cot sinh tu nhan,
+L2_samples_no_label_cols,A,PASS,samples tra cho view khong co nhan,
+D1_events_median,A,INFO,P: trung vi so su kien truoc t*,8.0
+D2_tx_median,A,INFO,P: trung vi so giao dich truoc t*,7.0
+D3_age_median_days,A,INFO,P: trung vi tuoi vi tai t* (ngay),1.0
+D4_has_ps_before_tstar,A,INFO,P: ty le co giao dich PS truoc t* (truoc khi bo),1.0
+D5_vanity_address,A,INFO,P: ty le dia chi dang 0x0000.../...0000,0.0153
+D1_events_median,A,INFO,BE: trung vi so su kien truoc t*,4.0
+D2_tx_median,A,INFO,BE: trung vi so giao dich truoc t*,3.0
+D3_age_median_days,A,INFO,BE: trung vi tuoi vi tai t* (ngay),0.996
+D4_has_ps_before_tstar,A,INFO,BE: ty le co giao dich PS truoc t* (truoc khi bo),0.0007
+D5_vanity_address,A,INFO,BE: ty le dia chi dang 0x0000.../...0000,0.0002
+D6_age_within_bucket,A,PASS,nhom <1d: trung vi tuoi BE / P (<= 2 la can bang),"P 1.00d, BE 0.78d, x0.8"
+D6_age_within_bucket,A,WARN,nhom 1-7d: trung vi tuoi BE / P (<= 2 la can bang),"P 1.13d, BE 2.91d, x2.6"
+D6_age_within_bucket,A,PASS,nhom 7-30d: trung vi tuoi BE / P (<= 2 la can bang),"P 10.41d, BE 18.53d, x1.8"
+D6_age_within_bucket,A,WARN,nhom >=30d: trung vi tuoi BE / P (<= 2 la can bang),"P 84.79d, BE 1278.21d, x15.1"
+S1_columns,B,PASS,du cot samples,
+S2_unique_sample_id,B,PASS,sample_id duy nhat,
+S3_unique_address,B,PASS,dia chi duy nhat trong set,
+S4_label_consistency,B,PASS,label_ref / y_true / source / events_dir nhat quan,
+S5_group_shape,B,PASS,moi nhom 1 P + 1..2 BE,"nhom 1:2 = 1549, nhom 1:1 = 182"
+S6_group_consistent,B,PASS,"trong nhom cung split, t*, nhom tuoi",
+S7_n_be_in_group,B,PASS,n_be_in_group dung,
+S8_split_bounds,B,PASS,"split dung moc 2024-01-01 / 2024-04-01, t* < 2024-08-01",
+S9_activity_before_tstar,B,PASS,bat dau hoat dong truoc t*,
+S10_age_consistent,B,PASS,age_days_at_tstar va age_bucket khop first_activity_ts,
+S11_counts,B,INFO,train P,883
+S11_counts,B,INFO,train BE,1678
+S11_counts,B,INFO,val P,424
+S11_counts,B,INFO,val BE,795
+S11_counts,B,INFO,test P,424
+S11_counts,B,INFO,test BE,807
+P1_p_in_daas,B,PASS,moi P co trong DaaS accounts.csv,
+P2_p_tstar_rule,B,PASS,t* cua P = evidence + 86400s,
+P3_p_first_seen,B,PASS,first_activity_ts cua P = first_seen_ts,
+P4_be_not_daas,B,PASS,BE khong thuoc DaaS,
+P5_be_in_pool,B,PASS,BE la EOA trong kho BE,
+P6_be_coverage,B,PASS,t* <= moc da thu lich su BE (khong thieu du lieu),
+P7_be_first_seen,B,PASS,first_activity_ts cua BE = first_seen_ts kho BE,
+P8_be_not_scam_list,B,PASS,BE khong nam trong danh sach scam HF,
+E1_every_sample_has_events,B,PASS,moi mau co >= 1 su kien sau cat,0
+E2_no_future_events,B,PASS,khong su kien >= t*,459207
+E3_B_no_ps,B,PASS,set B khong con giao dich PS,5325
+E4_age_from_events,B,PASS,tuoi vi tinh lai tu su kien (truoc t*) khop first_activity_ts cho ca P va BE,
+E5_exact_duplicates,B,INFO,dong su kien trung y het da bo (P va BE xu ly nhu nhau),2004
+L1_events_no_label_cols,B,PASS,events tra cho view khong co cot sinh tu nhan,
+L2_samples_no_label_cols,B,PASS,samples tra cho view khong co nhan,
+D1_events_median,B,INFO,P: trung vi so su kien truoc t*,13.0
+D2_tx_median,B,INFO,P: trung vi so giao dich truoc t*,10.0
+D3_age_median_days,B,INFO,P: trung vi tuoi vi tai t* (ngay),1.093
+D4_has_ps_before_tstar,B,INFO,P: ty le co giao dich PS truoc t* (truoc khi bo),1.0
+D5_vanity_address,B,INFO,P: ty le dia chi dang 0x0000.../...0000,0.0179
+D1_events_median,B,INFO,BE: trung vi so su kien truoc t*,5.0
+D2_tx_median,B,INFO,BE: trung vi so giao dich truoc t*,4.0
+D3_age_median_days,B,INFO,BE: trung vi tuoi vi tai t* (ngay),3.008
+D4_has_ps_before_tstar,B,INFO,BE: ty le co giao dich PS truoc t* (truoc khi bo),0.0009
+D5_vanity_address,B,INFO,BE: ty le dia chi dang 0x0000.../...0000,0.0003
+D6_age_within_bucket,B,PASS,nhom <1d: trung vi tuoi BE / P (<= 2 la can bang),"P 1.00d, BE 0.79d, x0.8"
+D6_age_within_bucket,B,WARN,nhom 1-7d: trung vi tuoi BE / P (<= 2 la can bang),"P 1.13d, BE 2.91d, x2.6"
+D6_age_within_bucket,B,PASS,nhom 7-30d: trung vi tuoi BE / P (<= 2 la can bang),"P 10.41d, BE 18.53d, x1.8"
+D6_age_within_bucket,B,WARN,nhom >=30d: trung vi tuoi BE / P (<= 2 la can bang),"P 84.79d, BE 1278.21d, x15.1"
+S1_columns,C,PASS,du cot samples,
+S2_unique_sample_id,C,PASS,sample_id duy nhat,
+S3_unique_address,C,PASS,dia chi duy nhat trong set,
+S4_label_consistency,C,PASS,label_ref / y_true / source / events_dir nhat quan,
+S5_group_shape,C,PASS,moi nhom 1 P + 1..2 BE,"nhom 1:2 = 748, nhom 1:1 = 61"
+S6_group_consistent,C,PASS,"trong nhom cung split, t*, nhom tuoi",
+S7_n_be_in_group,C,PASS,n_be_in_group dung,
+S8_split_bounds,C,PASS,"split dung moc 2024-01-01 / 2024-04-01, t* < 2024-08-01",
+S9_activity_before_tstar,C,PASS,bat dau hoat dong truoc t*,
+S10_age_consistent,C,PASS,age_days_at_tstar va age_bucket khop first_activity_ts,
+S11_counts,C,INFO,train P,410
+S11_counts,C,INFO,train BE,781
+S11_counts,C,INFO,val P,198
+S11_counts,C,INFO,val BE,382
+S11_counts,C,INFO,test P,201
+S11_counts,C,INFO,test BE,394
+P1_p_in_daas,C,PASS,moi P co trong DaaS accounts.csv,
+P2_p_tstar_rule,C,PASS,t* cua P = evidence + 0s,
+P3_p_first_seen,C,PASS,first_activity_ts cua P = first_seen_ts,
+P4_be_not_daas,C,PASS,BE khong thuoc DaaS,
+P5_be_in_pool,C,PASS,BE la EOA trong kho BE,
+P6_be_coverage,C,PASS,t* <= moc da thu lich su BE (khong thieu du lieu),
+P7_be_first_seen,C,PASS,first_activity_ts cua BE = first_seen_ts kho BE,
+P8_be_not_scam_list,C,PASS,BE khong nam trong danh sach scam HF,
+E1_every_sample_has_events,C,PASS,moi mau co >= 1 su kien sau cat,0
+E2_no_future_events,C,PASS,khong su kien >= t*,257016
+E4_age_from_events,C,PASS,tuoi vi tinh lai tu su kien (truoc t*) khop first_activity_ts cho ca P va BE,
+E5_exact_duplicates,C,INFO,dong su kien trung y het da bo (P va BE xu ly nhu nhau),1783
+L1_events_no_label_cols,C,PASS,events tra cho view khong co cot sinh tu nhan,
+L2_samples_no_label_cols,C,PASS,samples tra cho view khong co nhan,
+D1_events_median,C,INFO,P: trung vi so su kien truoc t*,14.0
+D2_tx_median,C,INFO,P: trung vi so giao dich truoc t*,12.0
+D3_age_median_days,C,INFO,P: trung vi tuoi vi tai t* (ngay),43.011
+D4_has_ps_before_tstar,C,INFO,P: ty le co giao dich PS truoc t* (truoc khi bo),0.0
+D5_vanity_address,C,INFO,P: ty le dia chi dang 0x0000.../...0000,0.0136
+D1_events_median,C,INFO,BE: trung vi so su kien truoc t*,34.0
+D2_tx_median,C,INFO,BE: trung vi so giao dich truoc t*,28.0
+D3_age_median_days,C,INFO,BE: trung vi tuoi vi tai t* (ngay),976.892
+D4_has_ps_before_tstar,C,INFO,BE: ty le co giao dich PS truoc t* (truoc khi bo),0.0019
+D5_vanity_address,C,INFO,BE: ty le dia chi dang 0x0000.../...0000,0.0
+D6_age_within_bucket,C,WARN,nhom <1d: trung vi tuoi BE / P (<= 2 la can bang),"P 0.03d, BE 0.26d, x7.9"
+D6_age_within_bucket,C,PASS,nhom 1-7d: trung vi tuoi BE / P (<= 2 la can bang),"P 2.17d, BE 2.87d, x1.3"
+D6_age_within_bucket,C,PASS,nhom 7-30d: trung vi tuoi BE / P (<= 2 la can bang),"P 11.91d, BE 18.41d, x1.5"
+D6_age_within_bucket,C,WARN,nhom >=30d: trung vi tuoi BE / P (<= 2 la can bang),"P 85.99d, BE 1284.55d, x14.9"
+X1_B_subset_A,B,PASS,"moi dong B trung dong A (nhom, dia chi, t*, split)",
+X2_C_from_A,C,PASS,C cung nhom/dia chi voi A va t*_C = t*_A - 1 ngay,
+X3_sample_id_stable,B,PASS,cung sample_id -> cung dia chi voi set A (neu WARN: doi chieu giua set bang group_id + address),0
+X3_sample_id_stable,C,WARN,cung sample_id -> cung dia chi voi set A (neu WARN: doi chieu giua set bang group_id + address),2
+R1_sets_report,A,PASS,so luong khop sets_report.csv,
+R1_sets_report,B,PASS,so luong khop sets_report.csv,
+R1_sets_report,C,PASS,so luong khop sets_report.csv,

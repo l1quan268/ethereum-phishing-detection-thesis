@@ -1,0 +1,99 @@
+{
+  "name": "benchmark_daas_v1",
+  "frozen_utc": "2026-11-29T14:39:39.324382+00:00",
+  "git_commit": "5b38708588146319a48125ca8977ae08f9b43463",
+  "rules": {
+    "t_star": "A,B: evidence_ts + 86400; C: evidence_ts",
+    "set_B": "remove profit-sharing events (P and BE)",
+    "cut": "timestamp < t_star_ts per sample",
+    "splits": "train < 2024-01-01 <= val < 2024-04-01 <= test < 2024-08-01",
+    "age_buckets": [
+      "<1d",
+      "1-7d",
+      "7-30d",
+      ">=30d"
+    ],
+    "exact_duplicate_events": "dropped by dataset_loader"
+  },
+  "files": {
+    "samples_A": {
+      "path": "data/interim/benchmark_daas/samples_A.csv",
+      "sha256": "03db2569a3c9a851a1851dbea80ab1a2744b86d1796303a437998ac3df0d5a5a",
+      "bytes": 1179645
+    },
+    "samples_B": {
+      "path": "data/interim/benchmark_daas/samples_B.csv",
+      "sha256": "17f0945a81ef5c2d38e6df354ab85fd2266c0cbb02af2749bdf83e1dc149add4",
+      "bytes": 903009
+    },
+    "samples_C": {
+      "path": "data/interim/benchmark_daas/samples_C.csv",
+      "sha256": "06742e8371a172dbe8e0f0e38940315a2a57e31a00a181bdfa21aa41b1405805",
+      "bytes": 432585
+    },
+    "p_events": {
+      "path": "data/interim/daas_accounts/events.parquet",
+      "sha256": "7434670f916aaa535ec7fae66d941b9ab51628a332dcad764e6845b1fad59a5e",
+      "bytes": 130524722
+    },
+    "be_events": {
+      "path": "data/interim/benign_pool/events.parquet",
+      "sha256": "2c69d5727b00d0d6a13536bf9d46e099b1cb1339af60d09beb506ab8f81f4806",
+      "bytes": 72832456
+    },
+    "p_accounts": {
+      "path": "data/interim/daas_accounts/accounts.csv",
+      "sha256": "0551c689ab07bce9f9aabaf2062380115ddee2683b6f85908f95dcf0e9e11cae",
+      "bytes": 1001482
+    },
+    "be_pool_accounts": {
+      "path": "data/interim/benign_pool/accounts.csv",
+      "sha256": "44f48d378e0e63a9880412bfad2935f3c29dff7a77f10968f1631f7efffea5bf",
+      "bytes": 986169
+    }
+  },
+  "counts": {
+    "A": {
+      "train": {
+        "P": 1146,
+        "BE": 2153
+      },
+      "val": {
+        "P": 545,
+        "BE": 1016
+      },
+      "test": {
+        "P": 599,
+        "BE": 1124
+      }
+    },
+    "B": {
+      "train": {
+        "P": 883,
+        "BE": 1678
+      },
+      "val": {
+        "P": 424,
+        "BE": 795
+      },
+      "test": {
+        "P": 424,
+        "BE": 807
+      }
+    },
+    "C": {
+      "train": {
+        "P": 410,
+        "BE": 781
+      },
+      "val": {
+        "P": 198,
+        "BE": 382
+      },
+      "test": {
+        "P": 201,
+        "BE": 394
+      }
+    }
+  }
+}
