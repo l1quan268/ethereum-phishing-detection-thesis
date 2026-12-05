@@ -10,6 +10,10 @@ Dau ra  : reports/view2/v02_<tag>_<X>.csv           1 dong / (c, seed, loss): ch
           reports/view2/v02_<tag>_<X>_groups.csv    ROC-AUC / PR-AUC test theo nhom tuoi va nhom do dai chuoi
           data/processed/view2/<tag>/set_<X>/preds/  diem du doan (+ embedding neu --save-emb), khoa theo sample_id
 
+RQ1 (--split random): chia NGAU NHIEN theo nhom (group_id: 1 P + BE ghep cung), giu dung kich thuoc
+          train/val/test cua chia theo thoi gian; P giu nhan trong train duoc rut lai theo c (SCAR, cung quy tac
+          voi PU mask). Ma hoa token (V01) giu nguyen cho ca hai che do de chi khac cach chia.
+          Dau ra them hau to _random. Che do temporal xuat them _months.csv (chi so test theo tung thang t*).
 Luoi chay mac dinh: c in {1, 0.5, 0.25} x seed in {0, 1, 2}; c = 1 chi PN (pi_U = 0 -> nnPU vo nghia),
 c < 1 chay PN va nnPU.
 Mo hinh : moi token (dir, src, amt, cnt, dt, newcp, err, method) -> embedding rieng, CONG lai (nhu BERT4ETH),
@@ -23,7 +27,7 @@ Chon epoch: theo PR-AUC tren val (nhan tham chieu), --fixed-epochs N de bo chon 
           (khuyen nghi cho bo C, vi val cua C bi lech do dai chuoi).
 Nguong  : toi da F1 tren val; hieu chinh xac suat: Platt tren val.
 Chay    : python -m scripts.run --name view2_gru_A --outputs reports/view2/v02_extended_dup1_A_summary.csv
-              -- src.view2.v02_train_gru --set A
+              -- src.view2_sequence.v02_train_gru --set A
 """
 from __future__ import annotations
 
@@ -59,9 +63,15 @@ def f1_bin(y, yh):
     return 2 * tp / max(2 * tp + fp + fn, 1)
 
 
-def best_threshold(y, p):
+def best_threshold(y, p, rule: str = "macro_f1"):
+    """Nguong toi uu tren val. macro_f1 (mac dinh, thong nhat voi View 1) hoac f1_p (F1 lop P)."""
     cand = np.unique(np.quantile(p, np.linspace(0.01, 0.99, 99)))
-    return float(max(cand, key=lambda t: f1_bin(y, (p >= t).astype(int))))
+    if rule == "f1_p":
+        return float(max(cand, key=lambda t: f1_bin(y, (p >= t).astype(int))))
+    def mf1(t):
+        yh = (p >= t).astype(int)
+        return (f1_bin(y, yh) + f1_bin(1 - y, 1 - yh)) / 2
+    return float(max(cand, key=mf1))
 
 
 def ece(y, p, bins=10):
@@ -136,14 +146,15 @@ def pu_loss(z, s, loss: str, prior: float):
 
 # ----------------------------------------------------------------- 1 lan chay
 def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior: float, seed: int,
-            vocab_sizes: dict, a) -> tuple[dict, np.ndarray, np.ndarray]:
+            vocab_sizes: dict, a, split: np.ndarray | None = None) -> tuple[dict, np.ndarray, np.ndarray]:
     import torch
     torch.manual_seed(seed); np.random.seed(seed)
     model = build_model(vocab_sizes, a.emb, a.hidden, a.dropout)
     opt = torch.optim.Adam(model.parameters(), lr=a.lr, weight_decay=a.weight_decay)
     X = {k: torch.as_tensor(data[k], dtype=torch.long) for k in TOKENS}
     M = torch.as_tensor(data["mask"], dtype=torch.long)
-    tr = np.where(idx.split.values == "train")[0]; va = np.where(idx.split.values == "val")[0]
+    sp = idx.split.values if split is None else split
+    tr = np.where(sp == "train")[0]; va = np.where(sp == "val")[0]
     s_t = torch.as_tensor(s_train, dtype=torch.long)
     y = idx.y_true.values.astype(int)
 
@@ -195,6 +206,52 @@ def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior
     return {"best_epoch": best_ep, "nnpu_back_steps": n_back}, z_all, e_all
 
 
+# ----------------------------------------------------------------- RQ1
+def random_group_split(idx: pd.DataFrame, seed: int) -> np.ndarray:
+    """Chia ngau nhien theo group_id, giu kich thuoc train/val/test nhu chia theo thoi gian."""
+    rng = np.random.default_rng(1000 + seed)
+    sizes = idx.split.value_counts()
+    g = idx.groupby("group_id").size()
+    order = rng.permutation(g.index.values)
+    cum = g.loc[order].cumsum().values
+    n_tr, n_va = sizes.get("train", 0), sizes.get("val", 0)
+    lab = np.where(cum <= n_tr, "train", np.where(cum <= n_tr + n_va, "val", "test"))
+    return idx.group_id.map(dict(zip(order, lab))).values
+
+
+def resample_labels(y: np.ndarray, split: np.ndarray, c: float, seed: int) -> np.ndarray:
+    """SCAR: giu nhan cho round(c * so P train), con lai vao U (cung quy tac voi PU mask chung)."""
+    s = np.zeros(len(y), dtype=int)
+    p = np.where((split == "train") & (y == 1))[0]
+    k = int(round(c * len(p)))
+    if k:
+        s[np.random.default_rng(2000 + seed * 100 + int(round(c * 100))).choice(p, k, replace=False)] = 1
+    return s
+
+
+def month_metrics(P: pd.DataFrame) -> pd.DataFrame:
+    out = []
+    for (c, l, sd, m), x in P[P.split == "test"].groupby(["c", "loss", "seed", "month"]):
+        y = x.y_true.values.astype(int); p = 1 / (1 + np.exp(-x.score.values))
+        out.append({"c": c, "loss": l, "seed": sd, "month": m, "n": len(x), "n_p": int(y.sum()),
+                    "roc_auc": roc_auc(y, p), "pr_auc": average_precision(y, p) if y.sum() else np.nan,
+                    "base_rate": float(y.mean())})
+    M = pd.DataFrame(out).groupby(["c", "loss", "month"])[["n", "n_p", "roc_auc", "pr_auc", "base_rate"]].agg(["mean", "std"])
+    M.columns = [f"{x}_{y}" for x, y in M.columns]
+    return M.round(4).reset_index()
+
+
+def load_months(set_name: str, samples_dir: Path):
+    f = samples_dir / f"samples_{set_name}.csv"
+    if not f.exists():
+        return None
+    S = pd.read_csv(f)
+    if not {"sample_id", "t_star_ts"} <= set(S.columns):
+        return None
+    t = pd.to_datetime(S.t_star_ts.astype("int64"), unit="s", utc=True).dt.strftime("%Y-%m")
+    return dict(zip(S.sample_id, t))
+
+
 # ----------------------------------------------------------------- nhom
 def group_metrics(df: pd.DataFrame) -> pd.DataFrame:
     rows = []
@@ -227,6 +284,10 @@ def main(argv=None):
     ap.add_argument("--patience", type=int, default=5)
     ap.add_argument("--fixed-epochs", type=int, default=0, help=">0: train dung N epoch, khong chon theo val")
     ap.add_argument("--save-emb", action="store_true")
+    ap.add_argument("--thr-rule", default="macro_f1", choices=["macro_f1", "f1_p"],
+                    help="quy tac chon nguong tren val (macro_f1 = thong nhat voi View 1)")
+    ap.add_argument("--split", default="temporal", choices=["temporal", "random"], help="RQ1: cach chia tap")
+    ap.add_argument("--samples-dir", default=str(ROOT / "data/interim/benchmark_daas"))
     ap.add_argument("--data-dir", default=str(ROOT / "data/processed/view2"))
     ap.add_argument("--report-dir", default=str(ROOT / "reports/view2"))
     a = ap.parse_args(argv)
@@ -237,19 +298,30 @@ def main(argv=None):
     d = Path(a.data_dir) / a.tag / f"set_{a.set}"
     data = dict(np.load(d / "view2_sequences.npz"))
     idx = pd.read_csv(d / "view2_index.csv")
-    lab = load_eval_labels(a.set)[["sample_id", "y_true", "age_bucket"]].drop_duplicates("sample_id")
+    lab = load_eval_labels(a.set)[["sample_id", "group_id", "y_true", "age_bucket"]].drop_duplicates("sample_id")
     idx = idx.merge(lab, on="sample_id", how="left", validate="one_to_one")
     assert idx.y_true.notna().all(), "thieu nhan tham chieu cho mot so sample_id"
     vocab = {k: int(max(data[k].max() + 1, 2)) for k in TOKENS}
-    print(f"bo {a.set} | {a.tag} | {len(idx)} chuoi | torch {torch.__version__} | threads {torch.get_num_threads()}")
+    months = load_months(a.set, Path(a.samples_dir))
+    idx["month"] = idx.sample_id.map(months).fillna("na") if months else "na"
+    print(f"bo {a.set} | {a.tag} | split={a.split} | {len(idx)} chuoi | torch {torch.__version__} | threads {torch.get_num_threads()}")
 
-    rows, preds, tr = [], [], (idx.split == "train").values
-    va, te = (idx.split == "val").values, (idx.split == "test").values
+    suffix = "" if a.split == "temporal" else "_random"
+    pdir = "preds" + suffix
+    rows, preds = [], []
     for c in [float(x) for x in a.label_rates.split(",")]:
         for seed in [int(x) for x in a.seeds.split(",")]:
-            m = load_pu_view(a.set, label_rate=c, seed=seed)[["sample_id", "s_observed"]].drop_duplicates("sample_id")
-            s = idx[["sample_id"]].merge(m, on="sample_id", how="left").s_observed.fillna(0).astype(int).values
-            s = np.where(tr, s, 0)
+            if a.split == "random":
+                split = random_group_split(idx, seed)
+                tr = split == "train"
+                s = resample_labels(idx.y_true.values.astype(int), split, c, seed)
+            else:
+                split = idx.split.values
+                tr = split == "train"
+                m = load_pu_view(a.set, label_rate=c, seed=seed)[["sample_id", "s_observed"]].drop_duplicates("sample_id")
+                s = idx[["sample_id"]].merge(m, on="sample_id", how="left").s_observed.fillna(0).astype(int).values
+                s = np.where(tr, s, 0)
+            va, te = split == "val", split == "test"
             unl = tr & (s == 0)
             pi_u = float(idx.y_true.values[unl].mean()) if unl.any() else 0.0
             for loss in a.losses.split(","):
@@ -257,41 +329,43 @@ def main(argv=None):
                     continue                                    # pi_U = 0 -> nnPU vo nghia
                 prior = a.prior if a.prior is not None else pi_u
                 t0 = time.time()
-                info, z, emb = run_one(data, idx, s, loss, prior, seed, vocab, a)
+                info, z, emb = run_one(data, idx, s, loss, prior, seed, vocab, a, split=split)
                 y = idx.y_true.values.astype(int)
-                thr = best_threshold(y[va], 1 / (1 + np.exp(-z[va])))
+                thr = best_threshold(y[va], 1 / (1 + np.exp(-z[va])), a.thr_rule)
                 cal = platt(z[va], y[va])
                 mt = metrics(y[te], z[te], thr, cal)
-                rows.append({"set": a.set, "tag": a.tag, "c": c, "seed": seed, "loss": loss, "prior": round(prior, 4),
+                rows.append({"set": a.set, "tag": a.tag, "split_mode": a.split, "c": c, "seed": seed, "loss": loss, "prior": round(prior, 4), "thr_rule": a.thr_rule, "threshold": round(thr, 6),
                              **info, "val_pr_auc": average_precision(y[va], 1 / (1 + np.exp(-z[va]))),
                              **mt, "secs": round(time.time() - t0, 1)})
                 print(f"  c={c} seed={seed} {loss:4s} pi={prior:.3f} ep={info['best_epoch']:2d} "
-                      f"test PR-AUC={mt['pr_auc']:.3f} ROC-AUC={mt['roc_auc']:.3f} F1={mt['f1_p']:.3f} "
+                      f"test PR-AUC={mt['pr_auc']:.3f} ROC-AUC={mt['roc_auc']:.3f} MacroF1={mt['macro_f1']:.3f} F1_P={mt['f1_p']:.3f} "
                       f"({rows[-1]['secs']}s)")
-                pr = idx[["sample_id", "split", "seq_len", "y_true", "age_bucket"]].assign(
-                    score=z, c=c, seed=seed, loss=loss)
+                pr = idx[["sample_id", "seq_len", "y_true", "age_bucket", "month"]].assign(
+                    split=split, score=z, c=c, seed=seed, loss=loss)
                 preds.append(pr)
                 if a.save_emb:
-                    out = d / "preds"; out.mkdir(parents=True, exist_ok=True)
+                    out = d / pdir; out.mkdir(parents=True, exist_ok=True)
                     np.savez_compressed(out / f"emb_c{c}_s{seed}_{loss}.npz", emb=emb.astype(np.float32),
                                         sample_id=idx.sample_id.values.astype(str))
 
     R = pd.DataFrame(rows)
     rep = Path(a.report_dir); rep.mkdir(parents=True, exist_ok=True)
-    base = f"v02_{a.tag}_{a.set}"
+    base = f"v02_{a.tag}_{a.set}{suffix}"
     R.to_csv(rep / f"{base}.csv", index=False)
     cols = ["pr_auc", "roc_auc", "f1_p", "macro_f1", "recall_p", "precision_p", "ece", "brier", "ece_platt", "base_rate"]
     S = R.groupby(["c", "loss"])[cols].agg(["mean", "std"]).round(4)
     S.columns = [f"{x}_{y}" for x, y in S.columns]
-    S = S.reset_index(); S.insert(0, "set", a.set); S.insert(1, "tag", a.tag)
+    S = S.reset_index(); S.insert(0, "set", a.set); S.insert(1, "tag", a.tag); S.insert(2, "split_mode", a.split)
     S.to_csv(rep / f"{base}_summary.csv", index=False)
     P = pd.concat(preds, ignore_index=True)
-    out = d / "preds"; out.mkdir(parents=True, exist_ok=True)
+    out = d / pdir; out.mkdir(parents=True, exist_ok=True)
     P.to_csv(out / "predictions.csv", index=False)
     G = pd.concat([group_metrics(x[x.split == "test"]).assign(c=c, loss=l, seed=sd)
                    for (c, l, sd), x in P.groupby(["c", "loss", "seed"])], ignore_index=True)
     G = G.groupby(["c", "loss", "group_type", "group"])[["n", "n_p", "roc_auc", "pr_auc", "base_rate"]].mean().round(4)
     G.reset_index().to_csv(rep / f"{base}_groups.csv", index=False)
+    if a.split == "temporal" and (P.month != "na").any():
+        month_metrics(P).to_csv(rep / f"{base}_months.csv", index=False)
     (out / "run_config.json").write_text(json.dumps(vars(a), indent=1), encoding="utf-8")
     print("\n" + S[["c", "loss", "pr_auc_mean", "pr_auc_std", "roc_auc_mean", "f1_p_mean", "recall_p_mean",
                     "ece_mean", "base_rate_mean"]].to_string(index=False))

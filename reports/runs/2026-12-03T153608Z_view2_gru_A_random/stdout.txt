@@ -1,0 +1,23 @@
+bo A | extended_dup1 | split=random | 6583 chuoi | torch 2.15.0+cpu | threads 8
+  c=1.0 seed=0 pn   pi=0.000 ep=17 test PR-AUC=0.969 ROC-AUC=0.982 F1=0.900 (46.8s)
+  c=1.0 seed=1 pn   pi=0.000 ep=17 test PR-AUC=0.963 ROC-AUC=0.978 F1=0.899 (46.1s)
+  c=1.0 seed=2 pn   pi=0.000 ep=17 test PR-AUC=0.958 ROC-AUC=0.974 F1=0.892 (46.2s)
+  c=0.5 seed=0 pn   pi=0.210 ep=17 test PR-AUC=0.923 ROC-AUC=0.963 F1=0.862 (46.2s)
+  c=0.5 seed=0 nnpu pi=0.210 ep=17 test PR-AUC=0.942 ROC-AUC=0.969 F1=0.879 (47.7s)
+  c=0.5 seed=1 pn   pi=0.210 ep=17 test PR-AUC=0.940 ROC-AUC=0.968 F1=0.864 (61.0s)
+  c=0.5 seed=1 nnpu pi=0.210 ep=17 test PR-AUC=0.941 ROC-AUC=0.966 F1=0.878 (58.0s)
+  c=0.5 seed=2 pn   pi=0.211 ep=17 test PR-AUC=0.930 ROC-AUC=0.962 F1=0.855 (46.0s)
+  c=0.5 seed=2 nnpu pi=0.211 ep=17 test PR-AUC=0.919 ROC-AUC=0.956 F1=0.858 (45.9s)
+  c=0.25 seed=0 pn   pi=0.286 ep=17 test PR-AUC=0.933 ROC-AUC=0.968 F1=0.889 (46.4s)
+  c=0.25 seed=0 nnpu pi=0.286 ep=17 test PR-AUC=0.937 ROC-AUC=0.967 F1=0.867 (46.5s)
+  c=0.25 seed=1 pn   pi=0.286 ep=17 test PR-AUC=0.936 ROC-AUC=0.962 F1=0.854 (51.0s)
+  c=0.25 seed=1 nnpu pi=0.286 ep=17 test PR-AUC=0.918 ROC-AUC=0.951 F1=0.841 (61.6s)
+  c=0.25 seed=2 pn   pi=0.286 ep=17 test PR-AUC=0.939 ROC-AUC=0.963 F1=0.860 (61.5s)
+  c=0.25 seed=2 nnpu pi=0.286 ep=17 test PR-AUC=0.934 ROC-AUC=0.961 F1=0.855 (65.2s)
+
+   c loss  pr_auc_mean  pr_auc_std  roc_auc_mean  f1_p_mean  recall_p_mean  ece_mean  base_rate_mean
+0.25 nnpu       0.9296      0.0102        0.9597     0.8542         0.8637    0.0465          0.3489
+0.25   pn       0.9361      0.0032        0.9647     0.8677         0.8963    0.0696          0.3489
+0.50 nnpu       0.9340      0.0127        0.9637     0.8716         0.8702    0.0474          0.3489
+0.50   pn       0.9312      0.0082        0.9648     0.8604         0.8541    0.0625          0.3489
+1.00   pn       0.9636      0.0053        0.9779     0.8969         0.8969    0.0312          0.3489

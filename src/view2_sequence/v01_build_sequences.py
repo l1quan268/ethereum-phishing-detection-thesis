@@ -24,7 +24,7 @@ Quy tac (doi chieu BERT4ETH gen_seq.py, git-disl/BERT4ETH):
   8. Doi tac KHONG dua vao tensor; chi dung de gop lap va tinh co "doi tac moi" trong chuoi.
   9. method_id: chi normal OUT, tu vung fit tren train (min-count), con lai <unk>.
 Chay    : python -m scripts.run --name view2_seq_A --outputs reports/view2/v01_extended_dup1_A.csv
-              -- src.view2.v01_build_sequences --set A
+              -- src.view2_sequence.v01_build_sequences --set A
 """
 from __future__ import annotations
 

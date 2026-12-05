@@ -55,3 +55,6 @@ Desktop.ini
 data/interim/
 
 data/interim/
+
+claude_output/
+.claude/

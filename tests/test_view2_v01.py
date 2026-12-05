@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from src.view2 import v01_build_sequences as v
+from src.view2_sequence import v01_build_sequences as v
 
 A = "0xaaa"
 DAY = 86400

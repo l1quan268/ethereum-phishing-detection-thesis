@@ -1,0 +1,36 @@
+{
+  "name": "view2_seq_A_strict",
+  "module": "src.view2_sequence.v01_build_sequences",
+  "args": [
+    "--set",
+    "A",
+    "--mode",
+    "strict"
+  ],
+  "command": "python -m src.view2_sequence.v01_build_sequences --set A --mode strict",
+  "started_utc": "2026-12-03T04:51:36.511034+00:00",
+  "git_commit": "d8ed69bf6eaa6d8badfd6797c11b849410e25d1d",
+  "git_branch": "feat/view2-pipeline",
+  "git_dirty": true,
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "packages": {
+    "pandas": "3.0.2",
+    "numpy": "2.4.4",
+    "pyarrow": "26.0.0",
+    "requests": "2.33.1",
+    "python-dotenv": "1.2.2",
+    "pytest": "9.2.0"
+  },
+  "inputs": {},
+  "finished_utc": "2026-12-03T04:51:53.036349+00:00",
+  "duration_s": 16.4,
+  "status": "ok",
+  "outputs": {
+    "reports/view2/v01_strict_dup1_A.csv": {
+      "exists": true,
+      "bytes": 254,
+      "sha256": "4d326597cd7beeb5cef150a49941d006b7978520f79569640a252d08d16c0e0f"
+    }
+  }
+}

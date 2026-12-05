@@ -8,8 +8,8 @@ import pandas as pd
 import pytest
 
 torch = pytest.importorskip("torch")
-from src.view2 import v01_build_sequences as v1   # noqa: E402
-from src.view2 import v02_train_gru as v2         # noqa: E402
+from src.view2_sequence import v01_build_sequences as v1   # noqa: E402
+from src.view2_sequence import v02_train_gru as v2         # noqa: E402
 from tests.test_view2_v01 import ev_row, FakeBD      # noqa: E402
 
 
@@ -74,3 +74,66 @@ def test_nnpu_loss_nonnegative_branch():
     assert back and l.item() > 0
     l2, back2 = v2.pu_loss(z, s, "pn", prior=0.9)
     assert not back2
+
+
+def test_random_group_split_keeps_groups_and_sizes():
+    idx = pd.DataFrame({"sample_id": [f"S{i}" for i in range(300)],
+                        "group_id": [i // 3 for i in range(300)],
+                        "split": ["train"] * 150 + ["val"] * 60 + ["test"] * 90})
+    sp = v2.random_group_split(idx, seed=0)
+    d = idx.assign(new=sp)
+    assert (d.groupby("group_id").new.nunique() == 1).all()            # khong tach nhom
+    cnt = d.new.value_counts()
+    assert abs(cnt["train"] - 150) <= 3 and abs(cnt["val"] - 60) <= 3
+    assert not (sp == idx.split.values).all()                          # thuc su xao tron
+    y = np.array([1, 0, 0] * 100)
+    s = v2.resample_labels(y, sp, 0.5, seed=0)
+    assert s[sp != "train"].sum() == 0 and s.sum() == round(0.5 * ((sp == "train") & (y == 1)).sum())
+
+
+def test_v02_random_split_and_rq_tables(tmp_path, monkeypatch):
+    bd, lab = make_world()
+    arrays, index, spec = v1.build_set(bd, max_len=16, min_method_count=1)
+    d = tmp_path / "view2" / "extended_dup1" / "set_A"
+    d.mkdir(parents=True)
+    np.savez_compressed(d / "view2_sequences.npz", **arrays)
+    index.to_csv(d / "view2_index.csv", index=False)
+    pkg = types.ModuleType("src.benchmark"); mod = types.ModuleType("src.benchmark.pu_masks")
+
+    def load_pu_view(s, label_rate, seed):
+        m = lab[["sample_id", "split", "y_true"]].copy()
+        m["s_observed"] = ((m.split == "train") & (m.y_true == 1)).astype(int)
+        return m
+    mod.load_pu_view = load_pu_view; mod.load_eval_labels = lambda s: lab
+    monkeypatch.setitem(sys.modules, "src.benchmark", pkg)
+    monkeypatch.setitem(sys.modules, "src.benchmark.pu_masks", mod)
+    pd.DataFrame({"sample_id": lab.sample_id, "t_star_ts": 1712000000 + (lab.group_id % 3) * 2700000}).to_csv(
+        tmp_path / "samples_A.csv", index=False)
+    rep = tmp_path / "rep"
+    common = ["--set", "A", "--label-rates", "1.0,0.5", "--seeds", "0,1", "--max-epochs", "5",
+              "--data-dir", str(tmp_path / "view2"), "--report-dir", str(rep), "--samples-dir", str(tmp_path)]
+    v2.main(common)
+    v2.main(common + ["--split", "random"])
+    assert (rep / "v02_extended_dup1_A_months.csv").exists()
+    assert (rep / "v02_extended_dup1_A_random.csv").exists() and (d / "preds_random" / "predictions.csv").exists()
+    from src.view2_sequence import v04_rq_tables as v4
+    v4.main(["--report-dir", str(rep)])
+    rq = rep / "rq"
+    t1 = pd.read_csv(rq / "rq1" / "rq1_temporal_vs_random_extended_dup1.csv")
+    t2 = pd.read_csv(rq / "rq2" / "rq2_pn_vs_nnpu_extended_dup1.csv")
+    assert (rq / "README.md").exists() and (rq / "rq1" / "months_extended_dup1_A.csv").exists()
+    assert (rq / "rq2" / "summary_extended_dup1_A_random.csv").exists()
+    assert set(t1.c) == {1.0, 0.5} and (t1.n_seeds == 2).all()
+    assert set(t2.split_mode) == {"temporal", "random"} and (t2.c == 0.5).all()
+
+
+def test_best_threshold_rules():
+    import numpy as np
+    from src.view2_sequence.v02_train_gru import best_threshold, f1_bin
+    rng = np.random.default_rng(0)
+    y = (rng.random(400) < 0.3).astype(int)
+    p = np.clip(0.35 * y + rng.random(400) * 0.65, 0, 1)
+    t_m, t_p = best_threshold(y, p, "macro_f1"), best_threshold(y, p, "f1_p")
+    mf1 = lambda t: (f1_bin(y, (p >= t).astype(int)) + f1_bin(1 - y, (p < t).astype(int))) / 2
+    assert mf1(t_m) >= mf1(t_p) - 1e-12
+    assert f1_bin(y, (p >= t_p).astype(int)) >= f1_bin(y, (p >= t_m).astype(int)) - 1e-12

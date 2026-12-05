@@ -15,6 +15,9 @@
  "patience": 5,
  "fixed_epochs": 17,
  "save_emb": true,
+ "thr_rule": "macro_f1",
+ "split": "temporal",
+ "samples_dir": "E:\\GitHub\\ethereum-phishing-detection-thesis\\data\\interim\\benchmark_daas",
  "data_dir": "E:\\GitHub\\ethereum-phishing-detection-thesis\\data\\processed\\view2",
  "report_dir": "E:\\GitHub\\ethereum-phishing-detection-thesis\\reports\\view2"
 }
