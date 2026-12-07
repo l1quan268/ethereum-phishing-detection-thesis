@@ -8,6 +8,8 @@
 
 ## 1. Diễn biến theo tháng trên Bộ A (6.583 mẫu: 2.290 P / 4.293 BE)
 
+![EDA 17 tháng trên Bộ A](figures/eda_17months_overview.png)
+
 | Tháng `t*` | Tổng | P | BE | Tích lũy (%) | Chồng lấn `method_id` (theo event) | Chồng lấn `token` (theo event) | `PSI(n_events)` vs đầu kỳ | `KS(share_erc20)` vs đầu kỳ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 2023-03 | 42 | 14 | 28 | 0.6% | — | — | 0.0783 | 0.1966 |
@@ -37,6 +39,8 @@
 
 ## 2. Đề xuất các mốc Temporal Cutoff cho RQ1
 
+![4 kịch bản Temporal Cutoff trên Bộ A](figures/eda_17months_cutoffs.png)
+
 Dựa trên các điểm gãy phân phối ở trên, hệ thống sinh 4 kịch bản temporal (ngoài `random_seed0/1/2.csv` chia theo `group_id`):
 
 | Kịch bản | `T1` (Val) | `T2` (Test) | Tỷ lệ A (Train/Val/Test) | Chồng lấn `token` (Te $\cap$ Tr) | `PSI(n_events)` A / C | Ý nghĩa thực nghiệm |
@@ -45,3 +49,16 @@ Dựa trên các điểm gãy phân phối ở trên, hệ thống sinh 4 kịch
 | `cut_2023_11_2024_02` | `2023-11` | `2024-02` | 37.2% / 21.7% / 41.1% | 69.3% | 0.029 / **0.293** | Cắt ngay trước biến động `method_id` tháng 12/2023 |
 | `temporal_default` | `2024-01` | `2024-04` | 50.1% / 23.7% / 26.2% | 74.2% | 0.016 / 0.164 | Mốc **chuẩn** Benchmark v1 (train trọn 2023, test Q2–Q3/2024) |
 | `cut_2024_03_2024_05` | `2024-03` | `2024-05` | 65.8% / 15.0% / 19.2% | 79.8% | 0.030 / 0.179 | Kịch bản **mở rộng lịch sử train** (12 tháng train, 3 tháng test) |
+
+### Giải thích dễ hiểu: Tại sao lại chọn 4 kịch bản này thay vì chia cứng 50/30/20?
+
+1. **Nguyên tắc chọn mốc dựa trên "điểm gãy" của dữ liệu:**
+   * Từ biểu đồ EDA 17 tháng, dữ liệu không đứng yên mà có **2 điểm chuyển pha rõ rệt**:
+     * **Tháng `2023-12`:** Tỷ lệ dùng lại `method_id` cũ tụt từ `91–96%` xuống **`77,7%`** (xuất hiện 22,3% hàm gọi hợp đồng mới).
+     * **Tháng `2024-01`:** Số lượng ví đạt đỉnh (**581** ví) và hành vi dùng token ERC-20 (`KS(share_erc20)`) nhảy vọt lên **`0,1497`**.
+   * Do đó, thay vì cắt đại một tỷ lệ cố định 50/30/20, ta đặt các mốc `T1` (bắt đầu Val) và `T2` (bắt đầu Test) **xoay quanh 2 điểm chuyển pha này** để kiểm tra mô hình ở cả **4 mức độ khó** tăng/giảm dần của dữ liệu tương lai:
+2. **Ý nghĩa từng kịch bản:**
+   * **`cut_2023_10_2024_01` (Bài test khắc nghiệt nhất — Dự đoán xa 7 tháng):** Mô hình chỉ được học **7 tháng đầu 2023** (trước khi có biến động `2023-12` và `2024-01`), dùng `Q4/2023` làm Val, rồi phải dự đoán **toàn bộ nửa đầu năm 2024** (gần 50% dữ liệu, nơi ~33% lượt chuyển token là token mới chưa gặp trong Train). Nếu mô hình vẫn giữ điểm tốt ở đây, chứng tỏ nó học được bản chất hành vi chứ không học vẹt.
+   * **`cut_2023_11_2024_02` (Kiểm chứng qua điểm gãy `2023-12`):** Đẩy `Val` sang `2023-11 .. 2024-01` để ôm trọn cú sốc hàm mới tháng `2023-12` vào bước chọn ngưỡng/dừng sớm, rồi test từ `2024-02` trở đi. Giúp xem việc `Val` nhìn thấy chuyển pha mới có giúp mô hình thích nghi tốt hơn kịch bản 1 hay không.
+   * **`temporal_default` (`2024-01` / `2024-04` — Mốc cân bằng chuẩn):** Đây là ranh giới tự nhiên theo năm: Train trọn **năm 2023** (~50% mẫu), Val trên **Q1/2024** (giai đoạn chuyển pha ERC-20), Test trên **Q2–Q3/2024** (giai đoạn cuối kỳ có `PSI` cao). Dùng làm mốc chính cho RQ2 & RQ3.
+   * **`cut_2024_03_2024_05` (Kịch bản nhiều lịch sử nhất):** Cho mô hình học **12 tháng** (gồm cả đầu năm 2024, khi `token` chồng lấn lên tới ~80%) rồi đánh giá trên **3 tháng cuối (`2024-05..07`)**. Giúp trả lời câu hỏi thực tế: *"Nếu hệ thống được cập nhật/huấn luyện lại với dữ liệu gần nhất thì hiệu năng phục hồi được bao nhiêu?"*

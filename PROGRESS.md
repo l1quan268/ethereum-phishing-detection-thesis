@@ -37,73 +37,70 @@ Setup and step-by-step reproduction: [`README.md`](README.md), Sections 4–5.
 | 20 | **17-month EDA & Shared Splits** (RQ1) | ✅ (2026-12-07) | `scripts/benchmark/eda_17months.py` + `build_shared_splits.py` generated 4 temporal cutoffs (`cut_2023_10_2024_01`, `cut_2023_11_2024_02`, `temporal_default`, `cut_2024_03_2024_05`) and 3 group-isolated `random_seed0/1/2.csv` files in `data/processed/splits/set_<X>/` |
 | 21 | **View 2** (`src/view2_sequence/`) | ✅ (2026-12-07) | `v01_build_sequences.py` supports `--split-file`/`--split-col` (fits vocab/quantiles on `train` only), extracted `View2SequenceEncoder` & `View2Dataset` to `src/view2_sequence/encoder.py`, updated `v02_train_gru.py` |
 | 22 | **Fusion Framework** (`src/fusion/`) | ✅ (2026-12-07) | `encoders.py` (`View1MLPEncoder` `no_age_rec`, `View2SequenceEncoder`, `View3GraphEncoder` slot), `model.py` (`AttentionFusion` with `view_mask` for all 7 combos `1, 2, 3, 12, 13, 23, 123`, enforcing `alpha_2=0` when `has_v2=False`), `trainer.py` (PN & nnPU with $\pi_U = \frac{(1-c)\pi}{1-c\pi}$), `evaluator.py` (PR-AUC, ROC-AUC, raw 10-bin ECE, Brier at `t_val` & `0.5`), `train_fusion.py` (dynamic `make_pu_masks` for `--split-file`, saves `alpha_v1/v2/v3`) |
-| 23 | **Tests & Smoke test** | ✅ (2026-12-07) | **23/23 tests pass** (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`); Set A smoke test (`combos 1, 2, 12`, `temporal_default`) passed |
+| 23 | **Tests & Smoke test** | ✅ (2026-12-07) | **23/23 tests pass** (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`); Set A smoke tests (`temporal_default` & `random_seed0`) passed |
 | 24 | Integrate **View 3** & run full **RQ1–RQ3** | ⬜ | Pending View 3 encoder/embeddings and full experiment matrix execution |
 
 ---
 
-## 2. Results of S00–S07
+## 2. Latest Results: Task 1–3 (2026-12-07)
 
-Source: `reports/daas/*.csv`, `reports/runs/`.
+### Task 1 – 17-Month EDA & Shared Splits (`RQ1`)
+* **17-month EDA (`2023-03` – `2024-07`):** Ran `scripts/benchmark/eda_17months.py` on Sets A, B, C ([eda_17months.md](reports/benchmark_daas/eda_17months.md)).
+  * `2023-12`: `method_id` overlap drops from `91–96%` to **`77.7%`** (22.3% unseen methods).
+  * `2024-01`: sample volume peaks (`581` accounts) and `KS(share_erc20)` jumps to **`0.1497`**.
+* **Shared Splits (preserving `samples_*.csv`):** Ran `scripts/benchmark/build_shared_splits.py`, generating 7 files/set in `data/processed/splits/set_{A,B,C}/` ([shared_splits_summary.csv](reports/benchmark_daas/shared_splits_summary.csv)): `random_seed0/1/2.csv` (0 group overlap) + 4 temporal cutoffs (`cut_2023_10_2024_01`, `cut_2023_11_2024_02`, `temporal_default`, `cut_2024_03_2024_05`).
+* **View 2 Sequences (`v01_build_sequences.py`):** Built Set A for `temporal_default` (`3,299 / 1,561 / 1,723`), `cut_2023_10_2024_01` (`2,073 / 1,226 / 3,284`), and `random_seed0` (`3,287 / 1,574 / 1,722`), `0.0%` empty sequences.
 
-**S00:** DaaS dataset at commit `fcbd9db2…`, with 56 / 6,087 / 1,910 / 87,077 lines. File sizes on Windows are larger than the original because git converts line endings to CRLF; line counts are unchanged.
+### Task 2 – View 2 Encoder Refactor & View 1 Build
+* Extracted `View2SequenceEncoder` (`[B, 64]` via `LayerNorm(64)`), `View2Dataset`, and `collate_fn` (returning `has_v2`) into `src/view2_sequence/encoder.py`; updated `v02_train_gru.py`.
+* Built View 1 Set A (`src.view1_account.build_features --sets A`): **6,583 samples × 62 features** (`data/processed/view1/set_A/features.parquet`, `[OK]`).
 
-**S01:** 1,910/1,910 profit-sharing contracts created between Feb 2023 and Apr 2025. Two peaks: Dec 2023–Jan 2024 and Dec 2024–Mar 2025.
-
-**S02:** 6,143 addresses → 5,931 EOAs + 210 EOAs with EIP-7702 code + 2 contracts (removed).
-
-**S03:** 6,141/6,141 accounts have `evidence_time`. Source of the evidence transaction: internal 3,146, ERC-20 2,985, normal 10. Median 55 events per account. The final run was almost entirely served from cache (1,513 network calls, 17,580 cache hits).
-
-**S04:**
-
-| # transactions before `evidence_time` | 0 | 1–2 | 3–9 | 10–99 | 100+ |
-|---|---|---|---|---|---|
-| # accounts | 3,225 | 1,006 | 838 | 901 | 171 |
-
-Cumulative `evidence_time`: 51.6% by end of Mar 2024 and 80.7% by end of Sep 2024.
-
-**S05 (2,916 accounts with history):** the first transaction is always incoming (token 55.2%, ETH 44.8%). 31.4% of accounts show all activity types; 27.6% only receive tokens. Frequent functions: `approve`, `transfer`, `execute`, `swap`, `setApprovalForAll`. **Unverified** hypothesis: the "token-only" group may be proceeds of earlier phishing not covered by the DaaS list.
-
-**S06:**
-
-| Δ | % profit-sharing tx still after t\* | Median per account | % accounts already "finished" |
-|---|---|---|---|
-| 1 hour | 95.1 | 75 | 26.2 |
-| **1 day** | **89.8** | **60** | **33.2** |
-| 7 days | 70.7 | 20 | 47.1 |
-| 30 days | 38.8 | 0 | 67.7 |
-
-→ Keep Δ = 1 day as the main setting. Operators stay active much longer (median 33 days, 964 profit-sharing transactions) than affiliates (9 days, 4 transactions).
-
-**S07:** 1,499 accounts (all single-use, 46.5% of that group) have no transactions left before t\* after removing profit-sharing transactions → **set B has 4,642 P accounts**.
-
-**Note on evidence:** every run recorded `git_dirty: true` because of a bug in `scripts/run.py` (the newly created `reports/runs/` folder counts as a change). All runs share commit `b012964c`, so the code is still traceable. The fix is part of item 18. Failed runs (interrupted, missing pandas) are kept as process evidence.
+### Task 3 – `src/fusion/` Framework & Set A Smoke Tests (`fixed_epochs=2`, `seed=0`)
+* Fixed `train_fusion.py` to compute dynamic `make_pu_masks()` when `--split-file` is provided, and saved attention weights `alpha_v1/v2/v3`.
+* Unit tests: **23/23 passed** (`tests/test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`).
+* **Set A smoke test results:**
+  * `temporal_default` (`combos 1, 2, 12`, `c=1.0, 0.5`, `pn/nnpu`): `combo=12 c=1.0 pn` achieved PR-AUC **`0.954`**, Macro-F1(`t_val`) **`0.911`** ([fusion_A_temporal_default.csv](reports/fusion/fusion_A_temporal_default.csv)).
+  * `random_seed0` (`combo=12`, `c=1.0`, `pn`): achieved PR-AUC **`0.959`**, Macro-F1(`t_val`) **`0.926`** ([fusion_A_random_seed0.csv](reports/fusion/fusion_A_random_seed0.csv)).
 
 ---
 
-## 3. Agreed design
+## 3. 17-Month Dataset EDA Methodology, Results & Analysis
 
-| Set | Δ | P accounts | Purpose |
-|---|---|---|---|
-| A | 1 day | 6,141 | Main |
-| B | 1 day, all profit-sharing tx before t\* removed for P and U, in all 3 views | 4,642 | Label-circularity check |
-| C | 0 | 2,916 (≥ 1 transaction before `evidence_time`) | Detection before the first phishing event |
+> **Script, Figures & Reports:** `scripts/benchmark/eda_17months.py` · `plot_eda_17months.py` · [`eda_17months.md`](reports/benchmark_daas/eda_17months.md) · [`eda_17months_overview.png`](reports/benchmark_daas/figures/eda_17months_overview.png) · [`eda_17months_cutoffs.png`](reports/benchmark_daas/figures/eda_17months_cutoffs.png)
 
-- **Split** by month of t\*: T1 = 2024-04-01, T2 = 2024-10-01, shared by A, B, C.
+### 3.1. Methodology
+Across all 17 months (`2023-03` – `2024-07`) of Sets A (6,583 samples), B (5,011), and C (2,366) loaded via `load_benchmark()`, we measure three metric groups per `t*` month and per candidate `(Train, Test)` split:
+1. **Monthly sample distribution:** `P` and `BE` counts, `p_rate`, and cumulative percentage (`cum_pct`).
+2. **Vocabulary overlap & unseen rate (`method_id`, `token_address`):** fraction of methods/tokens in month $m$ already observed in `[2023-03 .. m-1]`, measured both by unique vocabulary (`vocab`) and by event volume (`ev`).
+3. **Behavioral distribution shift (`PSI`, `KS`):** Population Stability Index (`PSI`) on `n_events` and Kolmogorov–Smirnov (`KS`) on `share_erc20`, `share_internal`, and `n_events` against the early baseline (`2023-03` – `2023-05`), as well as between `Train` and `Test` for each candidate cutoff.
 
-  | Split | Period | # P (set A) |
-  |---|---|---:|
-  | Train | up to end of Mar 2024 | 3,169 |
-  | Validation | Apr 2024 – Sep 2024 | 1,784 |
-  | Test | Oct 2024 – Apr 2025 | 1,188 |
+### 3.2. Results & Quantitative Analysis
 
-  (Counted by month of `evidence_time`; S08 will recompute exact counts.)
-- **U set:** random user accounts not in DaaS, sampled backwards from each P account's t\* (24-hour window before t\*), given the same t\* and split. For now, one collection method (Etherscan API). Start with k = 2; later k = 10 (keeping the first 2).
-- **Common rules:** keep accounts with ≥ 1 transaction before t\*; identical processing for P and U; no label-derived or current-state features.
-- **Research questions** (details: [`docs/RESEARCH_DESIGN_VI.md`](docs/RESEARCH_DESIGN_VI.md)):
-  - **RQ1 – Temporal generalization:** random vs chronological split, same features and model.
-  - **RQ2 – Incomplete labels:** PN vs nnPU, same encoder and dataset, several missing-label levels, especially out-of-time.
-  - **RQ3 – Unified multi-view representation:** View 1, View 2, View 3 vs fusion under the same protocol.
+![17-Month EDA Overview on Set A](reports/benchmark_daas/figures/eda_17months_overview.png)
+
+* **Panel A – Monthly Sample Distribution (`n_p`, `n_be`):** Counts `P` and `BE` accounts by `t*` month. `2023-03..05` covers only 8.7% of the dataset (42–352 samples/month), then grows steadily to a peak of **`581` samples** in **`2024-01`** (with P/BE ratio staying near ~34.8% by construction).
+* **Panel B – Prior-Month Feature Overlap (`method_overlap`, `token_overlap`):** For each month $m$, measures the fraction of `method_id` calls and ERC-20 `token_address`es already seen in `[2023-03 .. m-1]`. Event-weighted `method_id` overlap stays at `91–96%` from `2023-06` to `2023-11`, then drops sharply to **`77.7%`** in **`2023-12`** (22.3% unseen contract functions, signaling a shift in drainer/contract tooling).
+* **Panel C – Behavioral Distribution Shift (`KS(share_erc20)`, `PSI(n_events)`):** Compares each month's behavioral distribution against the early baseline (`2023-03..05`):
+  * **`KS(share_erc20)`** (max distance between empirical CDFs of ERC-20 share) jumps from `0.066` (`2023-12`) to **`0.150`** (`2024-01`) and stays elevated through Q1/2024 (`0.115–0.131`), indicating a clear shift toward ERC-20 activity in early 2024.
+  * **`PSI(n_events)`** (Population Stability Index on per-account event counts) rises from `0.01–0.08` to **`0.10–0.15`** in `2024-04..07` on Set A (and up to `0.164–0.293` between Train and Test on Set C), confirming activity-volume drift in late 2024.
+
+### 3.3. Proposed Temporal Cutoffs for RQ1 (replacing fixed 50/30/20)
+
+![Selected Temporal Cutoff Scenarios on Set A](reports/benchmark_daas/figures/eda_17months_cutoffs.png)
+
+| Scenario | `T1` (Val) | `T2` (Test) | Set A Split (Tr / Va / Te) | `token` Overlap (Te $\cap$ Tr) | `PSI(n_events)` A / C | Analytical Purpose |
+|---|---|---|---:|---:|---:|---|
+| `cut_2023_10_2024_01` | `2023-10` | `2024-01` | 31.5% / 18.6% / 49.9% | 67.4% | 0.034 / **0.293** | **Long-horizon** generalization (7m train, test across all of 2024) |
+| `cut_2023_11_2024_02` | `2023-11` | `2024-02` | 37.2% / 21.7% / 41.1% | 69.3% | 0.029 / **0.293** | Cut right before the `2023-12` `method_id` shift |
+| `temporal_default` | `2024-01` | `2024-04` | 50.1% / 23.7% / 26.2% | 74.2% | 0.016 / 0.164 | Benchmark v1 **default** (full 2023 train, Q1/2024 val, Q2–Q3/2024 test) |
+| `cut_2024_03_2024_05` | `2024-03` | `2024-05` | 65.8% / 15.0% / 19.2% | 79.8% | 0.030 / 0.179 | **Expanded-history** setting (12m train, final 3m test) |
+
+**Why these 4 scenarios?**  
+The 17-month timeline exhibits two clear regime breakpoints: **`2023-12`** (`method_id` overlap drops to `77.7%`, 22.3% unseen methods) and **`2024-01`** (peak 581 samples, `KS(share_erc20)` jumps to `0.150`). Positioning `T1`/`T2` around these breakpoints tests four distinct difficulty levels:
+* **`cut_2023_10_2024_01` (Hardest long-horizon test):** Trains only on the first 7 months of 2023 (prior to both shifts) and tests across all of 2024 (~50% of data, ~33% unseen token volume).
+* **`cut_2023_11_2024_02` (Captures `2023-12` in Val):** Places the `2023-12` method shift inside `Val` (`2023-11..2024-01`) and tests from `2024-02` onward to check whether calibrating/stopping across the breakpoint helps.
+* **`temporal_default` (`2024-01` / `2024-04` — Balanced primary split):** Trains on full 2023 (~50%), validates on Q1/2024 (ERC-20 shift), and tests on Q2–Q3/2024; serves as the main split for RQ2 & RQ3.
+* **`cut_2024_03_2024_05` (Expanded-history setting):** Trains on 12 months (~80% token overlap) and tests on the final 3 months (`2024-05..07`) to measure performance recovery when retraining with recent data.
 
 ---
 
@@ -116,7 +113,7 @@ Cumulative `evidence_time`: 51.6% by end of Mar 2024 and 80.7% by end of Sep 202
 ### Next steps
 
 1. Partner confirms the **7 protocol items** in Section 8 of `De_xuat_thong_nhat_RQ1_RQ2_RQ3_Fusion123.md`.
-2. Run `src/fusion/train_fusion.py` smoke test on **Set A** (`combos 1, 2, 12` on `temporal_default` and `random_seed0`).
+2. ~~Run `src/fusion/train_fusion.py` smoke test on **Set A** (`combos 1, 2, 12` on `temporal_default` and `random_seed0`).~~ ✅ **Done (2026-12-07)**.
 3. Integrate **View 3** (via `--v3-npz` or by replacing `View3GraphEncoder` with GCN/GAT).
 4. Run the full **RQ1 $\rightarrow$ RQ2 $\rightarrow$ RQ3** experiment matrix and generate summary tables/figures.
 

@@ -37,73 +37,70 @@ Cách cài đặt và tái lập từng bước: [`README.md`](README.md) mục 
 | 20 | **EDA 17 tháng & Shared Splits** (RQ1) | ✅ (07/12/2026) | `scripts/benchmark/eda_17months.py` + `build_shared_splits.py` sinh 4 mốc temporal (`cut_2023_10_2024_01`, `cut_2023_11_2024_02`, `temporal_default`, `cut_2024_03_2024_05`) và 3 file `random_seed0/1/2.csv` theo `group_id` tại `data/processed/splits/set_<X>/` |
 | 21 | **View 2** (`src/view2_sequence/`) | ✅ (07/12/2026) | `v01_build_sequences.py` hỗ trợ `--split-file`/`--split-col` (chỉ fit vocab/quantiles trên `train`), tách `View2SequenceEncoder` & `View2Dataset` vào `src/view2_sequence/encoder.py`, cập nhật `v02_train_gru.py` |
 | 22 | **Khung Fusion** (`src/fusion/`) | ✅ (07/12/2026) | `encoders.py` (`View1MLPEncoder` `no_age_rec`, `View2SequenceEncoder`, slot `View3GraphEncoder`), `model.py` (`AttentionFusion` có `view_mask` cho 7 cấu hình `1, 2, 3, 12, 13, 23, 123`, khóa `alpha_2=0` khi `has_v2=False`), `trainer.py` (PN & nnPU với $\pi_U = \frac{(1-c)\pi}{1-c\pi}$), `evaluator.py` (PR-AUC, ROC-AUC, ECE 10-bin thô, Brier tại `t_val` & `0.5`), `train_fusion.py` (`--split-file` dùng `make_pu_masks` động, lưu `alpha_v1/v2/v3`) |
-| 23 | **Kiểm thử & Smoke test** | ✅ (07/12/2026) | **23/23 tests pass** (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`); smoke test Bộ A (`combos 1, 2, 12`, `temporal_default`) đạt `[OK]` |
+| 23 | **Kiểm thử & Smoke test** | ✅ (07/12/2026) | **23/23 tests pass** (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`); smoke test Set A (`temporal_default` & `random_seed0`) đạt `[OK]` |
 | 24 | Tích hợp **View 3** & chạy full **RQ1–RQ3** | ⬜ | Đang chờ encoder/embedding View 3 và chạy full ma trận thực nghiệm |
 
 ---
 
-## 2. Kết quả S00–S07
+## 2. Kết quả mới nhất: Task 1–3 (07/12/2026)
 
-Nguồn: `reports/daas/*.csv`, `reports/runs/`.
+### Task 1 – EDA 17 tháng & Shared Splits (`RQ1`)
+* **EDA 17 tháng (`2023-03` – `2024-07`):** Chạy `scripts/benchmark/eda_17months.py` trên Set A, B, C ([eda_17months.md](reports/benchmark_daas/eda_17months.md)).
+  * `2023-12`: chồng lấn `method_id` giảm từ `91–96%` xuống **`77,7%`** (22,3% hàm mới).
+  * `2024-01`: đỉnh mẫu (`581` ví) và `KS(share_erc20)` nhảy vọt lên **`0,1497`**.
+* **Shared Splits (không sửa `samples_*.csv`):** Chạy `scripts/benchmark/build_shared_splits.py` sinh 7 file/set tại `data/processed/splits/set_{A,B,C}/` ([shared_splits_summary.csv](reports/benchmark_daas/shared_splits_summary.csv)): `random_seed0/1/2.csv` (0 group chồng chéo) + 4 mốc temporal (`cut_2023_10_2024_01`, `cut_2023_11_2024_02`, `temporal_default`, `cut_2024_03_2024_05`).
+* **Chuỗi View 2 (`v01_build_sequences.py`):** Đã build xong cho Set A ở `temporal_default` (`3.299 / 1.561 / 1.723`), `cut_2023_10_2024_01` (`2.073 / 1.226 / 3.284`), và `random_seed0` (`3.287 / 1.574 / 1.722`), `0,0%` chuỗi rỗng.
 
-**S00:** bộ DaaS ở commit `fcbd9db2…`, đủ 56 / 6.087 / 1.910 / 87.077 dòng. Kích thước tệp trên Windows lớn hơn bản gốc do git đổi xuống dòng sang CRLF; số dòng không đổi.
+### Task 2 – Tái cấu trúc View 2 Encoder & Build View 1
+* Tách `View2SequenceEncoder` (`[B, 64]` qua `LayerNorm(64)`), `View2Dataset` và `collate_fn` (trả `has_v2`) vào `src/view2_sequence/encoder.py`; cập nhật `v02_train_gru.py`.
+* Đã build View 1 Set A (`src.view1_account.build_features --sets A`): **6.583 mẫu × 62 đặc trưng** (`data/processed/view1/set_A/features.parquet`, `[OK]`).
 
-**S01:** 1.910/1.910 hợp đồng chia lợi nhuận được tạo từ 02/2023 đến 04/2025. Hai đỉnh: 12/2023–01/2024 và 12/2024–03/2025.
-
-**S02:** 6.143 địa chỉ → 5.931 EOA + 210 EOA có mã EIP-7702 + 2 hợp đồng (loại).
-
-**S03:** 6.141/6.141 ví có `evidence_time`. Nguồn giao dịch bằng chứng: nội bộ 3.146, ERC-20 2.985, thường 10. Trung vị 55 sự kiện mỗi ví. Lần chạy cuối gần như đọc hết từ cache (1.513 lượt gọi mạng, 17.580 lượt đọc cache).
-
-**S04:**
-
-| Số giao dịch trước `evidence_time` | 0 | 1–2 | 3–9 | 10–99 | 100+ |
-|---|---|---|---|---|---|
-| Số ví | 3.225 | 1.006 | 838 | 901 | 171 |
-
-`evidence_time` tích lũy 51,6% đến hết 03/2024 và 80,7% đến hết 09/2024.
-
-**S05 (2.916 ví có lịch sử):** giao dịch đầu tiên luôn là nhận tiền (token 55,2%, ETH 44,8%). 31,4% số ví có đủ mọi loại hoạt động; 27,6% chỉ nhận token. Hàm hay gọi: `approve`, `transfer`, `execute`, `swap`, `setApprovalForAll`. Giả thuyết **chưa kiểm chứng**: nhóm "chỉ nhận token" có thể là tiền lừa từ những lần trước không có trong danh sách DaaS.
-
-**S06:**
-
-| Δ | % giao dịch chia lợi nhuận còn lại sau t\* | Trung vị mỗi ví | % ví đã "xong việc" |
-|---|---|---|---|
-| 1 giờ | 95,1 | 75 | 26,2 |
-| **1 ngày** | **89,8** | **60** | **33,2** |
-| 7 ngày | 70,7 | 20 | 47,1 |
-| 30 ngày | 38,8 | 0 | 67,7 |
-
-→ Giữ Δ = 1 ngày làm thiết lập chính. Bên vận hành hoạt động lâu hơn hẳn (trung vị 33 ngày, 964 giao dịch chia lợi nhuận) so với bên thuê dịch vụ (9 ngày, 4 giao dịch).
-
-**S07:** 1.499 ví (toàn bộ thuộc nhóm dùng một lần, chiếm 46,5% nhóm này) không còn giao dịch nào trước t\* khi xóa giao dịch chia lợi nhuận → **bộ B có 4.642 ví P**.
-
-**Ghi chú về bằng chứng:** mọi lần chạy ghi `git_dirty: true` do lỗi của `scripts/run.py` (thư mục `reports/runs/` vừa tạo bị tính là thay đổi). Các lần chạy cùng commit `b012964c` nên vẫn truy được code. Bản sửa nằm trong mục 18. Các lần chạy hỏng (bị ngắt, thiếu pandas) được giữ lại làm bằng chứng quá trình.
+### Task 3 – Khung `src/fusion/` & Smoke test Set A (`fixed_epochs=2`, `seed=0`)
+* Sửa `train_fusion.py` dùng `make_pu_masks()` động khi có `--split-file` (tránh lỗi `NA` ở `val/test` cũ chuyển sang `train` mới) và lưu trọng số chú ý `alpha_v1/v2/v3`.
+* Kiểm thử unit test: **23/23 passed** (`tests/test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`).
+* **Kết quả smoke test Set A:**
+  * `temporal_default` (`combos 1, 2, 12`, `c=1.0, 0.5`, `pn/nnpu`): `combo=12 c=1.0 pn` đạt PR-AUC **`0,954`**, Macro-F1(`t_val`) **`0,911`** ([fusion_A_temporal_default.csv](reports/fusion/fusion_A_temporal_default.csv)).
+  * `random_seed0` (`combo=12`, `c=1.0`, `pn`): đạt PR-AUC **`0,959`**, Macro-F1(`t_val`) **`0,926`** ([fusion_A_random_seed0.csv](reports/fusion/fusion_A_random_seed0.csv)).
 
 ---
 
-## 3. Thiết kế đã chốt
+## 3. Phương pháp EDA Dataset 17 Tháng, Kết quả & Phân tích
 
-| Bộ | Δ | Ví P | Vai trò |
-|---|---|---|---|
-| A | 1 ngày | 6.141 | Chính |
-| B | 1 ngày, xóa mọi giao dịch chia lợi nhuận trước t\* ở P và U, cả 3 View | 4.642 | Kiểm tra vòng lặp nhãn |
-| C | 0 | 2.916 (≥ 1 giao dịch trước `evidence_time`) | Phát hiện trước lần lừa đầu |
+> **Script, Hình & Báo cáo:** `scripts/benchmark/eda_17months.py` · `plot_eda_17months.py` · [`eda_17months.md`](reports/benchmark_daas/eda_17months.md) · [`eda_17months_overview.png`](reports/benchmark_daas/figures/eda_17months_overview.png) · [`eda_17months_cutoffs.png`](reports/benchmark_daas/figures/eda_17months_cutoffs.png)
 
-- **Mốc chia** theo tháng của t\*: T1 = 01/04/2024, T2 = 01/10/2024; dùng chung cho A, B, C.
+### 3.1. Phương pháp thực hiện
+Trên toàn bộ 17 tháng (`2023-03` – `2024-07`) của 3 bộ A (6.583 mẫu), B (5.011 mẫu), C (2.366 mẫu) đọc qua `load_benchmark()`, hệ thống đo 3 nhóm chỉ số theo từng tháng `t*` và cho từng cặp `(Train, Test)` ứng viên:
+1. **Phân bố mẫu theo thời gian:** Số lượng $P$, $BE$, tỷ lệ $P$ (`p_rate`) và phần trăm tích lũy (`cum_pct`).
+2. **Độ chồng lấn & tỷ lệ xuất hiện mới của từ vựng (`method_id`, `token_address`):** Tỷ lệ hàm/token ở tháng $m$ đã xuất hiện trong các tháng trước `[2023-03 .. m-1]`, tính cả theo danh mục duy nhất (`vocab`) và theo số lượt giao dịch (`ev`).
+3. **Dịch chuyển phân phối hành vi (`PSI`, `KS`):** Tính **Population Stability Index (PSI)** trên `n_events` và **Kolmogorov–Smirnov (KS)** trên `share_erc20`, `share_internal`, `n_events` so với giai đoạn đầu kỳ (`2023-03` – `2023-05`), cũng như giữa `Train` và `Test` của từng mốc cutoff.
 
-  | Tập | Giai đoạn | Số ví P (bộ A) |
-  |---|---|---:|
-  | Train | đến hết 03/2024 | 3.169 |
-  | Validation | 04/2024 – 09/2024 | 1.784 |
-  | Test | 10/2024 – 04/2025 | 1.188 |
+### 3.2. Kết quả & Phân tích định lượng
 
-  (Tính theo tháng `evidence_time`; S08 sẽ tính lại chính xác.)
-- **Tập U:** ví người dùng ngẫu nhiên không thuộc DaaS, lấy ngược từ t\* của từng ví P (cửa sổ 24 giờ trước t\*), gán cùng t\* và cùng tập. Trước mắt dùng một phương pháp thu thập (Etherscan API). Chạy k = 2 trước; sau đó k = 10 (giữ nguyên 2 ví đầu).
-- **Quy tắc chung:** giữ ví có ≥ 1 giao dịch trước t\*; mọi xử lý giống nhau cho P và U; không dùng đặc trưng suy ra từ nhãn hoặc trạng thái hiện tại.
-- **Câu hỏi nghiên cứu** (chi tiết: [`docs/RESEARCH_DESIGN_VI.md`](docs/RESEARCH_DESIGN_VI.md)):
-  - **RQ1 – Khái quát hóa theo thời gian:** chia ngẫu nhiên vs chia theo thời gian, cùng đặc trưng và mô hình.
-  - **RQ2 – Nhãn không đầy đủ:** PN vs nnPU, cùng bộ mã hóa và bộ dữ liệu, nhiều mức thiếu nhãn, đặc biệt khi đánh giá ngoài khoảng thời gian huấn luyện.
-  - **RQ3 – Biểu diễn đa góc nhìn hợp nhất:** View 1, View 2, View 3 vs hợp nhất, cùng giao thức đánh giá.
+![EDA 17 tháng trên Bộ A](reports/benchmark_daas/figures/eda_17months_overview.png)
+
+* **Panel A – Phân bố mẫu theo tháng (`n_p`, `n_be`):** Đếm số tài khoản `P` và `BE` theo tháng `t*`. Tháng `2023-03..05` chỉ chiếm 8,7% dữ liệu (42–352 mẫu/tháng), rồi tăng ổn định và đạt đỉnh **`581` mẫu** tại **`2024-01`** (tỷ lệ P/BE giữ đều ~34,8% do cơ chế ghép `BE` theo `P`).
+* **Panel B – Độ chồng lấn từ vựng so với quá khứ (`method_overlap`, `token_overlap`):** Với mỗi tháng $m$, tính tỷ lệ `method_id` (lệnh gọi hợp đồng) và `token_address` (token ERC-20) đã từng xuất hiện trong các tháng trước `[2023-03 .. m-1]`. Từ `2023-06` đến `2023-11`, chồng lấn `method_id` theo lượt sự kiện giữ ở mức `91–96%`, nhưng đến **`2023-12`** tụt đột ngột xuống **`77,7%`** (tức **22,3%** lượt gọi hàm là hàm mới chưa từng xuất hiện trước đó — cho thấy thay đổi về công cụ/smart contract lừa đảo).
+* **Panel C – Dịch chuyển phân phối hành vi (`KS(share_erc20)`, `PSI(n_events)`):** So sánh phân phối hành vi của từng tháng với giai đoạn đầu kỳ (`2023-03..05`):
+  * **`KS(share_erc20)`** (khoảng cách lớn nhất giữa 2 hàm phân phối tích lũy tỷ trọng ERC-20) nhảy vọt từ `0,066` (`2023-12`) lên **`0,150`** (`2024-01`) và duy trì cao suốt Q1/2024 (`0,115–0,131`) $\rightarrow$ chứng minh cơ cấu giao dịch dịch chuyển mạnh sang ERC-20 từ đầu 2024.
+  * **`PSI(n_events)`** (Population Stability Index trên số sự kiện mỗi ví) tăng từ mức rất ổn định (`0,01–0,08`) lên **`0,10–0,15`** ở `2024-04..07` trên Bộ A (và lên tới `0,164–0,293` giữa Train–Test trên Bộ C), cho thấy quy mô hoạt động của ví ở cuối 2024 đã trôi dạt đáng kể so với năm 2023.
+
+### 3.3. Các mốc Temporal Cutoff đề xuất cho RQ1 (thay cho chia cứng 50/30/20)
+
+![4 kịch bản Temporal Cutoff trên Bộ A](reports/benchmark_daas/figures/eda_17months_cutoffs.png)
+
+| Kịch bản | `T1` (Val) | `T2` (Test) | Tỷ lệ A (Tr / Va / Te) | Chồng lấn `token` (Te $\cap$ Tr) | `PSI(n_events)` A / C | Ý nghĩa phân tích |
+|---|---|---|---:|---:|---:|---|
+| `cut_2023_10_2024_01` | `2023-10` | `2024-01` | 31.5% / 18.6% / 49.9% | 67.4% | 0.034 / **0.293** | Tổng quát hóa **dài hạn** (train 7 tháng đầu, test toàn bộ năm 2024) |
+| `cut_2023_11_2024_02` | `2023-11` | `2024-02` | 37.2% / 21.7% / 41.1% | 69.3% | 0.029 / **0.293** | Cắt ngay trước biến động `method_id` tháng `2023-12` |
+| `temporal_default` | `2024-01` | `2024-04` | 50.1% / 23.7% / 26.2% | 74.2% | 0.016 / 0.164 | Mốc **chuẩn** Benchmark v1 (train trọn 2023, val Q1/2024, test Q2–Q3/2024) |
+| `cut_2024_03_2024_05` | `2024-03` | `2024-05` | 65.8% / 15.0% / 19.2% | 79.8% | 0.030 / 0.179 | Kịch bản **mở rộng lịch sử train** (12 tháng train, 3 tháng test) |
+
+**Tại sao lại chọn 4 kịch bản này?**  
+Dữ liệu 17 tháng có 2 điểm chuyển pha rõ rệt là **`2023-12`** (chồng lấn `method_id` tụt xuống `77,7%`, xuất hiện 22,3% hàm mới) và **`2024-01`** (đỉnh 581 mẫu, `KS(share_erc20)` nhảy lên `0,150`). Vì vậy 4 kịch bản được đặt xoay quanh 2 điểm gãy này để kiểm tra đủ 4 mức độ khó:
+* **`cut_2023_10_2024_01` (Khắc nghiệt nhất — dự đoán xa 7 tháng):** Chỉ train 7 tháng đầu 2023 (trước mọi biến động), test toàn bộ năm 2024 (~50% mẫu, ~33% token mới) để đo khả năng tổng quát hóa dài hạn.
+* **`cut_2023_11_2024_02` (Ôm điểm gãy `2023-12` vào Val):** Đưa cú sốc hàm mới tháng `2023-12` vào `Val` (`2023-11..2024-01`), test từ `2024-02` trở đi để kiểm tra tác dụng của việc hiệu chỉnh ngưỡng/dừng sớm qua điểm chuyển pha.
+* **`temporal_default` (`2024-01` / `2024-04` — Mốc chuẩn cân bằng):** Train trọn năm 2023 (~50%), Val trên Q1/2024 (chuyển pha ERC-20), Test trên Q2–Q3/2024 (cuối kỳ); dùng làm mốc chính cho RQ2 & RQ3.
+* **`cut_2024_03_2024_05` (Mở rộng lịch sử train):** Train 12 tháng (chồng lấn token ~80%), test 3 tháng cuối (`2024-05..07`) để đo mức phục hồi hiệu năng khi hệ thống được cập nhật dữ liệu gần nhất.
 
 ---
 
@@ -116,7 +113,7 @@ Nguồn: `reports/daas/*.csv`, `reports/runs/`.
 ### Việc cần làm tiếp theo
 
 1. Partner xác nhận **7 điểm chốt protocol** ở Mục 8 trong `De_xuat_thong_nhat_RQ1_RQ2_RQ3_Fusion123.md`.
-2. Chạy smoke test `src/fusion/train_fusion.py` trên **Set A** (`combos 1, 2, 12` trên `temporal_default` và `random_seed0`).
+2. ~~Chạy smoke test `src/fusion/train_fusion.py` trên **Set A** (`combos 1, 2, 12` trên `temporal_default` và `random_seed0`).~~ ✅ **Đã xong (07/12/2026)**.
 3. Tích hợp **View 3** (qua `--v3-npz` hoặc thay `View3GraphEncoder` bằng GCN/GAT).
 4. Chạy full ma trận thực nghiệm **RQ1 $\rightarrow$ RQ2 $\rightarrow$ RQ3** và tổng hợp bảng/biểu đồ báo cáo.
 
