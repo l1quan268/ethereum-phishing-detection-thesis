@@ -27,9 +27,19 @@ Dau ra : reports/view1/mlp/{results.csv, summary.csv, hparam_search.csv, trainin
          (--quick ghi vao reports/view1/mlp_quick_v2 va data/processed/view1/mlp_quick_v2;
           thu muc mlp_quick cu duoc giu nguyen va bao ve)
 
+Dong bo giao thuc (2026-12-07, xem protocol.py):
+  --pn-weight grid (mac dinh)  : cach cu, luoi 16 to hop (pos_weight 1 va balanced), thu muc reports/view1/mlp (da freeze)
+  --pn-weight count            : PN tham chieu = BCE khong trong so (pos_weight = 1), luoi 8 to hop
+  --pn-weight balanced         : do nhay (pos_weight = n_am / n_duong quan sat), luoi 8 to hop
+     -> thu muc moi reports/view1/mlp_pn_<policy> | data/processed/view1/mlp_pn_<policy>
+        (quick: *_quick_v2_pn_<policy>); thu muc cu duoc bao ve.
+  Random (RQ1) o giao thuc moi BAT BUOC doc split chung data/processed/splits/set_<X>/random_seed<k>.csv;
+  nhan Train = PU mask c = 1 sinh bang make_pu_masks tren dung split (shared_split.py). Hash file split vao dau vao.
+
 Chay:   python -m src.view1_account.smoke_mlp --set A                       # smoke test truoc
         python -m src.view1_account.train_mlp --device cuda --plan-only      # kiem tra ke hoach
         python -m src.view1_account.train_mlp --device cuda                  # toan bo ma tran (117 lan chay)
+        python -m src.view1_account.train_mlp --device cuda --pn-weight count --configs no_age_rec --plan-only
 """
 from __future__ import annotations
 
@@ -51,6 +61,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from src.view1_account import mlp as MLP  # noqa: E402  (import dau tien: dat CUBLAS_WORKSPACE_CONFIG)
 from src.view1_account import metrics as M  # noqa: E402
+from src.view1_account import protocol as PC  # noqa: E402
 from src.view1_account import run_store as store  # noqa: E402
 from src.view1_account import spec  # noqa: E402
 from src.view1_account.preprocess import Preprocessor  # noqa: E402
@@ -76,6 +87,22 @@ QUICK_CFG = MLP.TrainConfig(max_epochs=40, patience=10)
 FULL_MATRIX_PER_SET = 39
 
 
+def policy_dirs(policy: str, quick: bool):
+    """(report_dir, data_out) mac dinh. grid -> thu muc cu; count/balanced -> thu muc moi, khong chong len cu."""
+    rep, dat = (QUICK_REPORT_DIR, QUICK_DATA_OUT) if quick else (REPORT_DIR, DATA_OUT)
+    if policy == PC.PN_LEGACY:
+        return rep, dat
+    return f"{rep}_pn_{policy}", f"{dat}_pn_{policy}"
+
+
+def policy_grid(policy: str, quick: bool) -> List[Dict]:
+    """Luoi theo chinh sach PN (giu thu tu). quick: to hop dau va cuoi cua luoi da loc (2 to hop)."""
+    if policy == PC.PN_LEGACY:
+        return list(QUICK_GRID) if quick else list(MLP.MLP_GRID)
+    g = PC.filter_grid(MLP.MLP_GRID, "mlp", policy)
+    return [g[0], g[-1]] if quick else g
+
+
 # ------------------------------------------------------------------ nhan cho tung lan chay
 @dataclass
 class RunLabels:
@@ -88,9 +115,12 @@ class RunLabels:
     mask_seed: Optional[int]
 
 
-def resolve_run_labels(sd: SetData, protocol: str, regime: str, rate: float, seed: int) -> RunLabels:
+def resolve_run_labels(sd: SetData, protocol: str, regime: str, rate: float, seed: int,
+                       shared: Optional[tuple] = None) -> RunLabels:
     """Temporal: Train lay tu PU mask (s_observed), Val/Test tu y_eval (khong chua Train).
-    KHONG goi sd.reference_labels o giao thuc temporal."""
+    KHONG goi sd.reference_labels o giao thuc temporal.
+    Random + shared=(ref, split, info): split chung; Train = mask c = 1 sinh tren dung split (khong doc nhan Train
+    truc tiep); shared=None -> cach cu (random_group_split cua View 1, ket qua da freeze)."""
     if protocol == "temporal":
         if regime == "pn_oracle" and not np.isclose(rate, 1.0):
             raise ValueError("pn_oracle phai co c = 1.0")
@@ -105,6 +135,12 @@ def resolve_run_labels(sd: SetData, protocol: str, regime: str, rate: float, see
     if protocol == "random":
         if regime != "pn_oracle":
             raise ValueError("giao thuc random chi dung pn_oracle")
+        if shared is not None:
+            from src.view1_account import shared_split as SS
+            ref, split, _info = shared
+            tr, va, te = (split.index[split == s] for s in ("train", "val", "test"))
+            s_train = SS.observed_labels_for_split(ref, split, 1.0, ORACLE_MASK_SEED, tr)
+            return RunLabels(tr, va, te, s_train, sd.reference_labels(va), sd.reference_labels(te), ORACLE_MASK_SEED)
         split = random_group_split(sd.meta.reset_index(), seed).set_axis(sd.meta.index)
         tr, va, te = (split.index[split == s] for s in ("train", "val", "test"))
         return RunLabels(tr, va, te, sd.reference_labels(tr), sd.reference_labels(va), sd.reference_labels(te), None)
@@ -224,17 +260,24 @@ def load_run_checkpoint(path, device: str = "cpu"):
 
 
 # ------------------------------------------------------------------ luu tru, chay tiep
-def experiment_fingerprint(grid, tcfg: MLP.TrainConfig, use_ind: bool, device: str, info: dict, quick: bool) -> dict:
-    """Moi thu quyet dinh ket qua cua mot run (ngoai du lieu dau vao, kiem tra rieng theo set)."""
-    return {"model": MODEL_NAME, "architecture": ARCHITECTURE, "grid": grid,
-            "train_config": MLP.train_config_dict(tcfg), "missing_indicators": bool(use_ind),
-            "feature_spec_version": spec.VERSION, "primary_config": spec.PRIMARY_CONFIG,
-            "oracle_mask_seed": ORACLE_MASK_SEED, "device": device, "torch": info.get("torch"), "quick": bool(quick)}
+def experiment_fingerprint(grid, tcfg: MLP.TrainConfig, use_ind: bool, device: str, info: dict, quick: bool,
+                           policy: str = PC.PN_LEGACY, random_split: str = "legacy") -> dict:
+    """Moi thu quyet dinh ket qua cua mot run (ngoai du lieu dau vao, kiem tra rieng theo set).
+    Chinh sach cu (grid + random legacy) -> dau van tay GIU NGUYEN nhu truoc (resume/aggregate thu muc cu van khop)."""
+    fp = {"model": MODEL_NAME, "architecture": ARCHITECTURE, "grid": grid,
+          "train_config": MLP.train_config_dict(tcfg), "missing_indicators": bool(use_ind),
+          "feature_spec_version": spec.VERSION, "primary_config": spec.PRIMARY_CONFIG,
+          "oracle_mask_seed": ORACLE_MASK_SEED, "device": device, "torch": info.get("torch"), "quick": bool(quick)}
+    if policy != PC.PN_LEGACY or random_split != "legacy":
+        fp.update({"pn_weight": policy, "random_split": random_split, "protocol": PC.describe()})
+    return fp
 
 
-def protected_dirs(root: Path, quick: bool) -> List[Path]:
+def protected_dirs(root: Path, quick: bool, policy: str = PC.PN_LEGACY) -> List[Path]:
     rel = list(BASELINE_DIRS) + list(SMOKE_DIRS) + list(LEGACY_QUICK_DIRS) + list(INPUT_DIRS)
     rel += [REPORT_DIR, DATA_OUT] if quick else [QUICK_REPORT_DIR, QUICK_DATA_OUT]
+    if policy != PC.PN_LEGACY:                               # giao thuc moi: moi thu muc cu deu chi doc
+        rel += [REPORT_DIR, DATA_OUT, QUICK_REPORT_DIR, QUICK_DATA_OUT, PC.SPLIT_DIR]
     return [Path(root) / r for r in rel]
 
 
@@ -244,8 +287,29 @@ def set_input_paths(root: Path, set_name: str) -> Dict[str, Path]:
             "eval_labels": Path(root) / MASK_DIR / f"set_{set_name}" / "eval_labels.csv"}
 
 
-def input_hashes(root: Path, set_name: str) -> Dict[str, str]:
-    paths = set_input_paths(root, set_name)
+def shared_split_files(a, set_name: str, root: Path) -> Dict[str, Path]:
+    """File split chung can cho cac run random cua lan chay nay (rong neu khong dung split chung)."""
+    if a is None or getattr(a, "random_split", "legacy") != "shared" or "random" not in a.protocols:
+        return {}
+    from src.view1_account import shared_split as SS
+    return {f"random_seed{s}": SS.split_path(root, set_name, s, a.split_dir) for s in a.seeds}
+
+
+def load_shared(sd: SetData, root: Path, seed: int, a) -> Optional[tuple]:
+    """(ref, split theo thu tu sd.meta.index, info) cho run random; None neu dung cach cu."""
+    if a is None or getattr(a, "random_split", "legacy") != "shared":
+        return None
+    cache = sd.__dict__.setdefault("_shared_split_cache", {})
+    if seed not in cache:
+        from src.view1_account import shared_split as SS
+        ref = SS.reference_table(root, sd.set_name)
+        sp, info = SS.load_shared_split(root, sd.set_name, seed, a.split_dir, ref)
+        cache[seed] = (ref, sp.reindex(sd.meta.index.astype(str)).set_axis(sd.meta.index), info)
+    return cache[seed]
+
+
+def input_hashes(root: Path, set_name: str, a=None) -> Dict[str, str]:
+    paths = {**set_input_paths(root, set_name), **shared_split_files(a, set_name, root)}
     miss = [p.as_posix() for p in paths.values() if not p.exists()]
     if miss:
         raise store.StoreError(f"set {set_name}: thieu dau vao {miss}")
@@ -275,7 +339,8 @@ def train_and_record(sd: SetData, root: Path, out_dir: Path, set_name: str, run_
     protocol, cfg, regime, rate, seed = run_tuple
     t0 = time.time()
     cols = spec.feature_names(cfg)
-    lab = resolve_run_labels(sd, protocol, regime, rate, seed)
+    shared = load_shared(sd, root, seed, a) if protocol == "random" else None
+    lab = resolve_run_labels(sd, protocol, regime, rate, seed, shared)
     run_id = make_run_id(protocol, set_name, cfg, regime, rate, seed)
     slug = run_slug(run_id)
     out = run_one_mlp(sd, cols, lab, seed, device, grid, tcfg, a.missing_indicators)
@@ -290,6 +355,10 @@ def train_and_record(sd: SetData, root: Path, out_dir: Path, set_name: str, run_
             "best_epoch": fit.best_epoch, "epochs_run": fit.epochs_run, "pos_weight": fit.pos_weight,
             "n_train": out["n_train"], "n_train_pos_observed": out["n_train_pos_observed"],
             "device": device, "checkpoint": _rel(ckpt, root)}
+    if getattr(a, "pn_weight", PC.PN_LEGACY) != PC.PN_LEGACY or shared is not None:
+        info = shared[2] if shared is not None else {"split_mode": protocol, "split_file": "", "split_sha256": ""}
+        base.update({"pn_weight": getattr(a, "pn_weight", PC.PN_LEGACY), "split_mode": info["split_mode"],
+                     "split_file": info["split_file"], "split_sha256": info["split_sha256"]})
     parts = {"results": _ordered(pd.DataFrame([{**base, **r} for r in out["rows"]])),
              "search": pd.DataFrame([{"run_id": run_id, **r} for r in out["search"]]),
              "history": pd.DataFrame([{"run_id": run_id, **h} for h in fit.history]),
@@ -392,7 +461,7 @@ def _plan_only(a, root, rep_dir, out_dir, rep_rel, runs, grid, fp) -> int:
     tot_done = tot_pend = 0
     for s in a.sets:
         try:
-            h = input_hashes(root, s)
+            h = input_hashes(root, s, a)
             if exp is not None and s in exp.get("inputs", {}) and exp["inputs"][s] != h:
                 raise store.StoreError(f"set {s}: du lieu dau vao khac luc bat dau thuc nghiem")
             st = [store.run_status(store.run_dir(out_dir, s, run_slug(make_run_id(p, s, c, g, r, sd))),
@@ -423,7 +492,7 @@ def _train(a, argv, root, rep_dir, out_dir, rep_rel, runs, grid, tcfg, device, i
     # Pha 1: kiem tra toan bo truoc khi huan luyen (hash dau vao, run da xong con nguyen ven)
     todo = {}
     for s in a.sets:
-        store.check_inputs(exp, s, input_hashes(root, s))
+        store.check_inputs(exp, s, input_hashes(root, s, a))
         todo[s] = []
         for rt in runs:
             rid = make_run_id(rt[0], s, rt[1], rt[2], rt[3], rt[4])
@@ -502,6 +571,11 @@ def main(argv=None, root: Path = ROOT) -> int:
     ap.add_argument("--max-epochs", type=int, default=None)
     ap.add_argument("--patience", type=int, default=None)
     ap.add_argument("--batch-size", type=int, default=None)
+    ap.add_argument("--pn-weight", default=PC.PN_LEGACY, choices=list(PC.PN_POLICIES),
+                    help="grid = cach cu (mac dinh); count = PN tham chieu (pos_weight 1); balanced = do nhay")
+    ap.add_argument("--random-split", default="auto", choices=["auto", "legacy", "shared"],
+                    help="auto: legacy khi --pn-weight grid, shared khi count/balanced")
+    ap.add_argument("--split-dir", default=PC.SPLIT_DIR)
     ap.add_argument("--report-dir", default=None)
     ap.add_argument("--data-out", default=None)
     ap.add_argument("--plan-only", action="store_true", help="chi kiem tra va in ke hoach; khong huan luyen, khong ghi")
@@ -519,15 +593,30 @@ def main(argv=None, root: Path = ROOT) -> int:
     base_cfg = QUICK_CFG if a.quick else MLP.TrainConfig()
     tcfg = MLP.TrainConfig(max_epochs=a.max_epochs or base_cfg.max_epochs, patience=a.patience or base_cfg.patience,
                            batch_size=a.batch_size or base_cfg.batch_size)
-    grid = QUICK_GRID if a.quick else MLP.MLP_GRID
-    rep_rel = Path(a.report_dir or (QUICK_REPORT_DIR if a.quick else REPORT_DIR)).as_posix()
-    out_rel = Path(a.data_out or (QUICK_DATA_OUT if a.quick else DATA_OUT)).as_posix()
+    legacy = a.pn_weight == PC.PN_LEGACY
+    a.random_split = ("legacy" if legacy else "shared") if a.random_split == "auto" else a.random_split
+    if not legacy and a.random_split != "shared" and "random" in a.protocols:
+        print("[CRITICAL] giao thuc moi (--pn-weight count/balanced) bat buoc random split chung (--random-split shared)")
+        return 2
+    grid = policy_grid(a.pn_weight, a.quick)
+    d_rep, d_out = policy_dirs(a.pn_weight, a.quick)
+    rep_rel = Path(a.report_dir or d_rep).as_posix()
+    out_rel = Path(a.data_out or d_out).as_posix()
     rep_dir, out_dir = root / rep_rel, root / out_rel
     try:
-        store.guard_dirs({"--report-dir": rep_dir, "--data-out": out_dir}, protected_dirs(root, a.quick))
+        store.guard_dirs({"--report-dir": rep_dir, "--data-out": out_dir}, protected_dirs(root, a.quick, a.pn_weight))
     except store.StoreError as e:
         print(f"[CRITICAL] {e}")
         return 2
+    if a.random_split == "shared" and "random" in a.protocols:
+        from src.view1_account import shared_split as SS
+        for s in a.sets:
+            for k in a.seeds:
+                try:
+                    SS.load_shared_split(root, s, k, a.split_dir)
+                except (SS.SplitError, FileNotFoundError) as e:
+                    print(f"[CRITICAL] {e}")
+                    return 2
     device = MLP.resolve_device(a.device)
     if a.device == "cuda" and device != "cuda":
         print("[CRITICAL] --device cuda nhung khong thay GPU CUDA -> dung (khong tu chuyen sang CPU)")
@@ -539,9 +628,10 @@ def main(argv=None, root: Path = ROOT) -> int:
     except ValueError as e:
         print(f"[CRITICAL] {e}")
         return 2
-    fp = experiment_fingerprint(grid, tcfg, a.missing_indicators, device, info, a.quick)
+    fp = experiment_fingerprint(grid, tcfg, a.missing_indicators, device, info, a.quick, a.pn_weight, a.random_split)
     print(f"[OK] torch {info['torch']} | thiet bi {device} {info.get('device_name', '')} | max_epochs {tcfg.max_epochs}, "
-          f"patience {tcfg.patience}, luoi {len(grid)} | {rep_rel} | {out_rel}" + (" | QUICK" if a.quick else ""))
+          f"patience {tcfg.patience}, luoi {len(grid)} | PN {a.pn_weight} | random {a.random_split} | {rep_rel} | {out_rel}"
+          + (" | QUICK" if a.quick else ""))
 
     if a.plan_only:
         return _plan_only(a, root, rep_dir, out_dir, rep_rel, runs, grid, fp)

@@ -18,8 +18,19 @@ Dau ra  : reports/view1/baselines/{results.csv, summary.csv, hparam_search.csv, 
                                    run_manifest.json}
           data/processed/view1/baselines/{predictions_set_X.parquet, preprocessors.jsonl}
 
+Dong bo giao thuc (2026-12-07, xem src/view1_account/protocol.py):
+  --pn-weight grid     : CACH CU (mac dinh) - chon class_weight / scale_pos_weight trong luoi theo PR-AUC Val.
+                         Ghi vao reports/view1/baselines (ket qua da freeze; random dung split cu cua View 1).
+  --pn-weight count    : PN tham chieu = khong trong so (LR class_weight=None, XGB scale_pos_weight=1).
+  --pn-weight balanced : phan tich do nhay (class_weight / scale_pos_weight = "balanced").
+     -> thu muc moi reports/view1/baselines_pn_<policy>, data/processed/view1/baselines_pn_<policy>;
+        KHONG duoc ghi vao thu muc baseline cu; random BAT BUOC doc split chung
+        data/processed/splits/set_<X>/random_seed<k>.csv (shared_split.py), mask theo dung split.
+  Luoi duoc loc giu nguyen thu tu -> quy tac chon / tie-break khong doi.
+
 Chay:   python -m src.view1_account.train_baselines
         python -m src.view1_account.train_baselines --sets A --configs no_age_rec --models lr   # nhanh
+        python -m src.view1_account.train_baselines --pn-weight count                            # giao thuc chung
 """
 from __future__ import annotations
 
@@ -40,6 +51,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from src.view1_account import metrics as M  # noqa: E402
+from src.view1_account import protocol as PC  # noqa: E402
+from src.view1_account import run_store as store  # noqa: E402
 from src.view1_account import spec  # noqa: E402
 from src.view1_account.build_features import load_features  # noqa: E402
 from src.view1_account.models import LR_GRID, XGB_GRID, NumpyLogReg, XGBModel, xgboost_version  # noqa: E402
@@ -49,6 +62,16 @@ FEAT_DIR = "data/processed/view1"
 MASK_DIR = "data/processed/pu_masks"
 REPORT_DIR = "reports/view1/baselines"
 DATA_OUT = "data/processed/view1/baselines"
+LEGACY_DIRS = (REPORT_DIR, DATA_OUT, "reports/view1/mlp", "data/processed/view1/mlp",
+               "data/processed/view1/set_A", "data/processed/view1/set_B", "data/processed/view1/set_C",
+               MASK_DIR, "data/processed/splits", "data/interim", "data/raw")
+
+
+def policy_dirs(policy: str):
+    """Thu muc mac dinh theo chinh sach PN: grid -> thu muc cu; count/balanced -> thu muc moi."""
+    if policy == PC.PN_LEGACY:
+        return REPORT_DIR, DATA_OUT
+    return f"{REPORT_DIR}_pn_{policy}", f"{DATA_OUT}_pn_{policy}"
 YOUNG = {"<1d", "1-7d", "7-30d"}
 NAIVE_RATES = (0.5, 0.25)
 SEEDS = (0, 1, 2)
@@ -125,14 +148,16 @@ def make_model(name: str, params: Dict, seed: int, n_jobs: int):
 
 
 def run_one(sd: SetData, cols: List[str], model_name: str, s_train: pd.Series, val_ids, test_ids,
-            y_val: pd.Series, y_test: pd.Series, seed: int, n_jobs: int, age_bucket: pd.Series) -> dict:
+            y_val: pd.Series, y_test: pd.Series, seed: int, n_jobs: int, age_bucket: pd.Series,
+            grid: Optional[List[Dict]] = None) -> dict:
     train_ids = s_train.index
     pre = Preprocessor(cols, mode="linear" if model_name == "lr" else "tree").fit(sd.X.loc[train_ids])
     Xtr, Xva, Xte = (pre.transform(sd.X.loc[i]) for i in (train_ids, val_ids, test_ids))
     ytr = s_train.to_numpy()
     if ytr.sum() == 0 or ytr.sum() == len(ytr):
         raise ValueError("Train chi co mot lop")
-    grid = LR_GRID if model_name == "lr" else XGB_GRID
+    if grid is None:
+        grid = LR_GRID if model_name == "lr" else XGB_GRID
     search, best = [], None
     for k, params in enumerate(grid):
         m = make_model(model_name, params, seed, n_jobs).fit(Xtr, ytr)
@@ -219,10 +244,39 @@ def main(argv=None, root: Path = ROOT) -> int:
     ap.add_argument("--protocols", nargs="+", default=["temporal", "random"], choices=["temporal", "random"])
     ap.add_argument("--random-configs", nargs="+", default=[spec.PRIMARY_CONFIG], choices=list(spec.ABLATIONS))
     ap.add_argument("--n-jobs", type=int, default=4, help="so luong CPU cho XGBoost")
-    ap.add_argument("--report-dir", default=REPORT_DIR)
-    ap.add_argument("--data-out", default=DATA_OUT)
+    ap.add_argument("--pn-weight", default=PC.PN_LEGACY, choices=list(PC.PN_POLICIES),
+                    help="grid = cach cu (mac dinh); count = PN tham chieu; balanced = do nhay")
+    ap.add_argument("--random-split", default="auto", choices=["auto", "legacy", "shared"],
+                    help="auto: legacy khi --pn-weight grid, shared khi count/balanced")
+    ap.add_argument("--split-dir", default=PC.SPLIT_DIR)
+    ap.add_argument("--report-dir", default=None)
+    ap.add_argument("--data-out", default=None)
     a = ap.parse_args(argv)
     root = Path(root)
+    legacy = a.pn_weight == PC.PN_LEGACY
+    a.random_split = ("legacy" if legacy else "shared") if a.random_split == "auto" else a.random_split
+    if not legacy and a.random_split != "shared" and "random" in a.protocols:
+        print("[CRITICAL] giao thuc moi (--pn-weight count/balanced) bat buoc random split chung (--random-split shared)")
+        return 2
+    d_rep, d_out = policy_dirs(a.pn_weight)
+    a.report_dir, a.data_out = a.report_dir or d_rep, a.data_out or d_out
+    if not legacy:
+        try:
+            store.guard_dirs({"--report-dir": root / a.report_dir, "--data-out": root / a.data_out},
+                             [root / d for d in LEGACY_DIRS])
+        except store.StoreError as e:
+            print(f"[CRITICAL] {e}")
+            return 2
+    grids = {m: PC.filter_grid(LR_GRID if m == "lr" else XGB_GRID, m, a.pn_weight) for m in a.models}
+    if "random" in a.protocols and a.random_split == "shared":         # kiem tra split chung TRUOC khi huan luyen
+        from src.view1_account import shared_split as SS
+        for s in a.sets:
+            for k in a.seeds:
+                try:
+                    SS.load_shared_split(root, s, k, a.split_dir)
+                except (SS.SplitError, FileNotFoundError) as e:
+                    print(f"[CRITICAL] {e}")
+                    return 2
     if "xgb" in a.models and xgboost_version() is None:
         print("[CRITICAL] chua cai xgboost. Cai: .\\.venv\\Scripts\\python.exe -m pip install xgboost "
               "(hoac chay voi --models lr).")
@@ -232,7 +286,8 @@ def main(argv=None, root: Path = ROOT) -> int:
     rep_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
     runs = plan_runs(a.protocols, a.configs, a.random_configs, a.models, a.rates, a.seeds)
-    print(f"[OK] {len(a.sets)} set x {len(runs)} lan chay/set | xgboost {xgboost_version()} | cau hinh chinh {spec.PRIMARY_CONFIG}")
+    print(f"[OK] {len(a.sets)} set x {len(runs)} lan chay/set | xgboost {xgboost_version()} | cau hinh chinh {spec.PRIMARY_CONFIG}"
+          f" | PN {a.pn_weight} | random split {a.random_split} | {a.report_dir}")
 
     results, searches, imps, inputs = [], [], [], {}
     pre_lines = []
@@ -245,9 +300,23 @@ def main(argv=None, root: Path = ROOT) -> int:
             inputs[set_name]["benchmark_samples_sha256"] = json.loads(spec_json.read_text(encoding="utf-8")).get(
                 "benchmark_samples_sha256")
         preds_all = []
+        shared = {}
         for (protocol, cfg, model_name, regime, rate, seed) in runs:
             cols = spec.feature_names(cfg)
-            if protocol == "temporal":
+            split_info = {"split_mode": protocol, "split_file": "", "split_sha256": ""}
+            if protocol == "random" and a.random_split == "shared":
+                from src.view1_account import shared_split as SS
+                if seed not in shared:
+                    ref = SS.reference_table(root, set_name)
+                    sp, info = SS.load_shared_split(root, set_name, seed, a.split_dir, ref)
+                    shared[seed] = (ref, sp.reindex(sd.meta.index.astype(str)).set_axis(sd.meta.index), info)
+                ref, split, split_info = shared[seed]
+                inputs[set_name][f"random_seed{seed}"] = {"path": split_info["split_file"],
+                                                          "sha256": split_info["split_sha256"]}
+                train_ids, val_ids, test_ids = (split.index[split == s] for s in ("train", "val", "test"))
+                s_train = SS.observed_labels_for_split(ref, split, 1.0, 0, train_ids)   # pn_oracle: mask c=1 theo split
+                y_val, y_test = sd.reference_labels(val_ids), sd.reference_labels(test_ids)
+            elif protocol == "temporal":
                 split = sd.meta.split
                 train_ids, val_ids, test_ids = sd.ids("train"), sd.ids("val"), sd.ids("test")
                 s_train = sd.observed_train_labels(rate, seed, train_ids)     # khong doc nhan that cua Train
@@ -259,12 +328,15 @@ def main(argv=None, root: Path = ROOT) -> int:
                 y_val, y_test = sd.reference_labels(val_ids), sd.reference_labels(test_ids)
             run_id = f"{protocol}|{set_name}|{cfg}|{model_name}|{regime}|c{rate}|s{seed}"
             out = run_one(sd, cols, model_name, s_train, val_ids, test_ids, y_val, y_test, seed, a.n_jobs,
-                          sd.meta.age_bucket)
+                          sd.meta.age_bucket, grids[model_name])
             base = {"run_id": run_id, "set": set_name, "protocol": protocol, "config": cfg,
                     "n_features": len(cols), "model": model_name, "regime": regime, "label_rate": rate,
                     "seed": seed, "selected_params": json.dumps(out["params"]), "threshold": out["threshold"],
                     "val_macro_f1_at_thr": out["val_macro_f1_at_thr"], "n_train": out["n_train"],
                     "n_train_pos_observed": out["n_train_pos_observed"]}
+            if not legacy:                                   # cot moi chi cho giao thuc moi (ket qua cu giu dinh dang)
+                base.update({"pn_weight": a.pn_weight, "split_mode": split_info["split_mode"],
+                             "split_file": split_info["split_file"], "split_sha256": split_info["split_sha256"]})
             for r in out["rows"]:
                 results.append({**base, **r})
             for r in out["search"]:
@@ -295,6 +367,9 @@ def main(argv=None, root: Path = ROOT) -> int:
                 "versions": {"python": sys.version.split()[0], "numpy": np.__version__, "pandas": pd.__version__,
                              "xgboost": xgboost_version()},
                 "inputs": inputs, "n_runs": len(runs) * len(a.sets)}
+    if not legacy:
+        manifest["protocol"] = {**PC.describe(), "pn_weight": a.pn_weight, "random_split": a.random_split,
+                                "grids": grids}
     (rep_dir / "run_manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
 
     t = summ[(summ.protocol == "temporal") & (summ.config == spec.PRIMARY_CONFIG) & (summ.eval_split == "test")

@@ -38,6 +38,12 @@ SOURCES: Dict[str, tuple] = {
     "ps_ablation_mlp": ("reports/view1/ps/ablation_mlp", "data/processed/view1/ps_ablation_mlp"),
     "negative_control_lr_xgb": ("reports/view1/negative_control/lr_xgb", "data/processed/view1/negative_control_lr_xgb"),
     "negative_control_mlp": ("reports/view1/negative_control/mlp", "data/processed/view1/negative_control_mlp"),
+    # giao thuc dong bo (2026-12-07): PN tham chieu count, do nhay balanced, nnPU A prior formula
+    "baselines_pn_count": ("reports/view1/baselines_pn_count", "data/processed/view1/baselines_pn_count"),
+    "baselines_pn_balanced": ("reports/view1/baselines_pn_balanced", "data/processed/view1/baselines_pn_balanced"),
+    "mlp_pn_count": ("reports/view1/mlp_pn_count", "data/processed/view1/mlp_pn_count"),
+    "mlp_pn_balanced": ("reports/view1/mlp_pn_balanced", "data/processed/view1/mlp_pn_balanced"),
+    "mlp_nnpu_A": ("reports/view1/mlp_nnpu_A", "data/processed/view1/mlp_nnpu_A"),
 }
 BUCKETS = ["<1d", "1-7d", "7-30d", ">=30d"]
 YOUNG = {"<1d", "1-7d", "7-30d"}

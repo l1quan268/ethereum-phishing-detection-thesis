@@ -5,6 +5,9 @@ oracle_prior : dung so dem tong hop cua Train (so P that) -> gia dinh "biet prio
                Nguon 1: data/processed/pu_masks/set_X/mask_summary.csv (dong split=train, dung c va seed).
                Nguon 2 (du phong, khi chua co mask_summary): so P = so s=1 cua mask c = 1.0 (moi P deu co nhan).
                B: pi = n_P / n          A: pi_U = (n_P - n_L) / (n - n_L)
+formula_prior : GIAO THUC CHUNG voi View 2 / Fusion (chi phuong an A, U = {s = 0}):
+               pi_U = (1 - c) pi / (1 - c pi), pi = n_P / n (so dem Train tong hop), c = muc giu nhan danh nghia.
+               Ghi kem pi_U theo so dem (n_keep lam tron) de doi chieu; KHONG dung so dem thay cong thuc.
 estimate_prior_elkan_noto : CHI dung nhan quan sat s va dac trung Train (khong nhan an, khong Val/Test).
                Cross-fit 5 fold theo group_id; moi fold fit Preprocessor + NumpyLogReg (s=1 vs s=0) tren 4 fold,
                du doan g(x) ~ P(s=1|x) cho fold giu ra; c_hat = trung binh g tren mau L giu ra (e1, Elkan & Noto 2008);
@@ -18,6 +21,7 @@ from typing import Dict, List
 import numpy as np
 import pandas as pd
 
+from src.view1_account import protocol as PC
 from src.view1_account.models import NumpyLogReg
 from src.view1_account.preprocess import Preprocessor
 
@@ -64,6 +68,20 @@ def train_counts(root: Path, set_name: str, rate: float, seed: int, n_train: int
 def oracle_prior(root: Path, set_name: str, rate: float, seed: int, n_train: int, n_labeled: int, mode: str) -> Dict:
     c = train_counts(root, set_name, rate, seed, n_train, n_labeled)
     return {"prior": prior_from_counts(c["n"], c["n_p"], c["n_l"], mode), "prior_source": "oracle", **c}
+
+
+def formula_prior(root: Path, set_name: str, rate: float, seed: int, n_train: int, n_labeled: int,
+                  mode: str = "A") -> Dict:
+    """Prior theo giao thuc chung: pi_U = (1 - c) pi / (1 - c pi). Chi dinh nghia cho phuong an A (U = s = 0)."""
+    if mode != "A":
+        raise ValueError("prior 'formula' chi dung voi phuong an A (U = {s = 0}); phuong an B dung pi = n_P / n")
+    c = train_counts(root, set_name, rate, seed, n_train, n_labeled)
+    pi_full = PC.pi_full_from_counts(c["n"], c["n_p"])
+    value = PC.prior_u_formula(float(rate), pi_full)
+    counts_value = PC.prior_u_counts(c["n"], c["n_p"], c["n_l"])
+    return {"prior": float(value), "prior_source": "formula", "pi_full": float(pi_full), "c_nominal": float(rate),
+            "c_effective": c["n_l"] / c["n_p"] if c["n_p"] else float("nan"),
+            "prior_counts_value": float(counts_value), "prior_formula_minus_counts": float(value - counts_value), **c}
 
 
 def group_folds(groups: pd.Series, n_folds: int, seed: int) -> np.ndarray:

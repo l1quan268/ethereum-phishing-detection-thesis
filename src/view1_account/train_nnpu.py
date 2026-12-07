@@ -1,5 +1,11 @@
 """
-Huan luyen MLP-nnPU cho View 1 (phuong an prior B la chinh). Co resume, khoa, dau van tay (exp_runner).
+Huan luyen MLP-nnPU cho View 1. Co resume, khoa, dau van tay (exp_runner).
+
+GIAO THUC CHUNG (2026-12-07, dong bo View 2 / Fusion): phuong an A (U = {s = 0}) voi prior 'formula'
+  pi_U = (1 - c) pi / (1 - c pi), pi = n_P / n Train  -> --prior-mode A (mac dinh --prior-source formula)
+  Ket qua phuong an B (U = toan Train, pi = n_P / n) DA FREEZE, giu nguyen lam phan tich; thu muc rieng.
+  Ma tran chinh A: 3 set x c {0.5, 0.25} x seed {0, 1, 2} x prior formula = 18 run (luoi 8 to hop).
+  Tuy chon A: --prior-source est (Elkan-Noto, pi_U_hat), sens (he so x formula), oracle (pi_U theo so dem).
 
 Ma tran (temporal, no_age_rec):
   chinh  : 3 set x c {0.5, 0.25} x seed {0, 1, 2} x prior {oracle, est}            = 36 run
@@ -18,6 +24,8 @@ Chay:  python -m src.view1_account.train_nnpu --prior-mode B --device cuda --pla
        python -m src.view1_account.train_nnpu --prior-mode B --device cuda --p0-check
        python -m src.view1_account.train_nnpu --prior-mode B --device cuda --prior-source oracle est
        python -m src.view1_account.train_nnpu --prior-mode B --device cuda --prior-source sens --seeds 0
+       python -m src.view1_account.train_nnpu --prior-mode A --device cuda --plan-only     # giao thuc chung
+       python -m src.view1_account.train_nnpu --prior-mode A --device cuda                 # 18 run formula
 """
 from __future__ import annotations
 
@@ -38,6 +46,7 @@ from src.view1_account import exp_runner as ER  # noqa: E402
 from src.view1_account import metrics as M  # noqa: E402
 from src.view1_account import nnpu as NN  # noqa: E402
 from src.view1_account import prior as PR  # noqa: E402
+from src.view1_account import protocol as PC  # noqa: E402
 from src.view1_account import run_store as store  # noqa: E402
 from src.view1_account import spec  # noqa: E402
 from src.view1_account import train_mlp as T  # noqa: E402
@@ -50,6 +59,11 @@ SENS_FACTORS = (0.5, 0.75, 1.25, 1.5)
 QUICK_GRID = [NN.NNPU_GRID[0], NN.NNPU_GRID[-1]]
 QUICK_CFG = MLP.TrainConfig(max_epochs=40, patience=10)
 P0_MODES = {"p0_nnpu": "nnpu", "p0_upu": "upu", "p0_bce": "bce"}
+PRIOR_SOURCES = ("oracle", "est", "sens", "formula")
+MAIN_SOURCES = {"A": ("formula",), "B": ("oracle", "est")}       # nguon prior cua ma tran chinh theo phuong an
+FROZEN_B_DIRS = ("reports/view1/mlp_nnpu_B", "data/processed/view1/mlp_nnpu_B",
+                 "reports/view1/mlp_nnpu_B_p0", "data/processed/view1/mlp_nnpu_B_p0",
+                 "reports/view1/mlp_nnpu_B_smoke", "data/processed/view1/mlp_nnpu_B_smoke")
 
 
 def dirs(prior_mode: str, kind: str = "main"):
@@ -68,6 +82,8 @@ def plan_nnpu(prior_mode, sets, configs, rates, seeds, sources, factors=SENS_FAC
             for r in rates:
                 if prior_mode == "A" and np.isclose(r, 1.0):
                     raise ValueError("phuong an A suy bien khi c = 1 (pi_U = 0)")
+                if "formula" in sources and prior_mode != "A":
+                    raise ValueError("prior 'formula' chi dung voi phuong an A (U = {s = 0})")
                 for sd in seeds:
                     for src in sources:
                         for f in (factors if src == "sens" else (1.0,)):
@@ -84,15 +100,20 @@ def plan_p0(prior_mode: str) -> List[ER.RunSpec]:
 
 
 def expected_main(prior_mode: str) -> List[ER.RunSpec]:
+    if prior_mode == "A":                                   # giao thuc chung: chi prior formula la ma tran chinh
+        return plan_nnpu("A", ["A", "B", "C"], [spec.PRIMARY_CONFIG], RATES, SEEDS, list(MAIN_SOURCES["A"]))
     return (plan_nnpu(prior_mode, ["A", "B", "C"], [spec.PRIMARY_CONFIG], RATES, SEEDS, ["oracle", "est"])
             + plan_nnpu(prior_mode, ["A", "B", "C"], [spec.PRIMARY_CONFIG], RATES, (0,), ["sens"]))
 
 
 def fingerprint(prior_mode, grid, tcfg, device, info, quick) -> Dict:
-    return {"model": MODEL, "architecture": ARCHITECTURE, "loss": "logistic", "beta": NN.BETA, "gamma": NN.GAMMA,
-            "prior_mode": prior_mode, "grid": grid, "train_config": MLP.train_config_dict(tcfg),
-            "batching": "stratified L/U", "missing_indicators": False, "feature_spec_version": spec.VERSION,
-            "prior_estimator": PR.ESTIMATOR_CONFIG, "device": device, "torch": info.get("torch"), "quick": bool(quick)}
+    fp = {"model": MODEL, "architecture": ARCHITECTURE, "loss": "logistic", "beta": NN.BETA, "gamma": NN.GAMMA,
+          "prior_mode": prior_mode, "grid": grid, "train_config": MLP.train_config_dict(tcfg),
+          "batching": "stratified L/U", "missing_indicators": False, "feature_spec_version": spec.VERSION,
+          "prior_estimator": PR.ESTIMATOR_CONFIG, "device": device, "torch": info.get("torch"), "quick": bool(quick)}
+    if prior_mode == "A":                                   # B giu nguyen dau van tay cu (ket qua da freeze)
+        fp["prior_protocol"] = PC.describe()["nnpu"]
+    return fp
 
 
 # ------------------------------------------------------------------ prior cua mot run
@@ -102,10 +123,21 @@ def resolve_prior(sd, r: ER.RunSpec, lab, cols, prior_mode: str, root: Path, out
     src, f = r.extra["prior_source"], float(r.extra.get("prior_factor", 1.0))
     info = {"prior_mode": prior_mode, "prior_source": src, "prior_factor": f, "prior_oracle": orc["prior"],
             "prior_counts_source": orc["source"]}
+    base = orc["prior"]
+    if prior_mode == "A":                                    # giao thuc chung: moc la cong thuc pi_U
+        fm = PR.formula_prior(root, r.set, r.label_rate, lab.mask_seed, n, n_l, "A")
+        base = fm["prior"]
+        info.update({"prior_formula": fm["prior"], "pi_full": fm["pi_full"], "c_nominal": fm["c_nominal"],
+                     "c_effective": fm["c_effective"], "prior_formula_minus_counts": fm["prior_formula_minus_counts"],
+                     "n_train_counts": fm["n"], "n_p_train_counts": fm["n_p"], "n_l_train_counts": fm["n_l"]})
     if src == "oracle":
         info["prior_value"] = orc["prior"]
+    elif src == "formula":
+        if prior_mode != "A":
+            raise ValueError("prior 'formula' chi dung voi phuong an A")
+        info["prior_value"] = base
     elif src == "sens":
-        info["prior_value"] = float(np.clip(orc["prior"] * f, 0.01, 0.99))
+        info["prior_value"] = float(np.clip(base * f, 0.01, 0.99))
     elif src == "est":
         p = out_dir / "priors" / f"set_{r.set}" / f"{r.config}_c{r.label_rate}_s{r.seed}.json"
         if p.exists():
@@ -242,7 +274,8 @@ def smoke_checks(root: Path, prior_mode: str, device: str) -> int:
     res = pd.read_csv(rep / "results.csv")
     hist = pd.read_csv(rep / "training_history.csv")
     preds = pd.read_parquet(dat / "predictions_set_B.parquet")
-    r = plan_nnpu(prior_mode, ["B"], [spec.PRIMARY_CONFIG], [0.5], [0], ["oracle"])[0]
+    r = plan_nnpu(prior_mode, ["B"], [spec.PRIMARY_CONFIG], [0.5], [0],
+                  ["formula"] if prior_mode == "A" else ["oracle"])[0]
     sd = SetData("B", root)
     lab = T.resolve_run_labels(sd, "temporal", "pn_naive", 0.5, 0)
     model, pre, cols, meta = T.load_run_checkpoint(dat / "checkpoints" / "set_B" / f"{r.slug}.pt", device)
@@ -258,7 +291,10 @@ def smoke_checks(root: Path, prior_mode: str, device: str) -> int:
     n_l, n_u = int(s.sum()), int((s == 0).sum())
     checks = [
         ("nhan Train tu mask", n_l == meta["n_train_pos_observed"], f"n_L={n_l}, khong nhan={n_u}"),
-        ("prior oracle hop le", 0 < meta["prior_value"] < 1, f"{meta['prior_value']:.4f} ({meta['prior_counts_source']})"),
+        (("prior oracle hop le", 0 < meta["prior_value"] < 1, f"{meta['prior_value']:.4f} ({meta['prior_counts_source']})")
+         if prior_mode == "B" else
+         ("prior formula hop le", 0 < meta["prior_value"] < 1,
+          f"{meta['prior_value']:.4f} (formula; lech so dem {meta.get('prior_formula_minus_counts', float('nan')):+.2e})")),
         ("rui ro huu han", bool(np.isfinite(hist[["full_r_pos", "full_r_neg", "full_risk_nnpu"]]).all().all()), ""),
         ("rui ro nnPU >= 0", bool((hist.full_risk_nnpu >= -1e-12).all()), f"so buoc di nguoc: {int(hist.n_ascent.sum())}"),
         ("xac suat trong [0, 1]", bool(preds.prob.between(0, 1).all() and np.isfinite(preds.prob).all()), ""),
@@ -291,7 +327,8 @@ def main(argv=None, root: Path = ROOT) -> int:
     ap.add_argument("--configs", nargs="+", default=[spec.PRIMARY_CONFIG], choices=list(spec.ABLATIONS))
     ap.add_argument("--rates", nargs="+", type=float, default=list(RATES))
     ap.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS))
-    ap.add_argument("--prior-source", nargs="+", default=["oracle", "est"], choices=["oracle", "est", "sens"])
+    ap.add_argument("--prior-source", nargs="+", default=None, choices=list(PRIOR_SOURCES),
+                    help="mac dinh: A -> formula (giao thuc chung); B -> oracle est (nhu cu)")
     ap.add_argument("--sens-factors", nargs="+", type=float, default=list(SENS_FACTORS))
     ap.add_argument("--pilot", action="store_true")
     ap.add_argument("--p0-check", action="store_true")
@@ -306,6 +343,8 @@ def main(argv=None, root: Path = ROOT) -> int:
     ap.add_argument("--data-out", default=None)
     a = ap.parse_args(argv)
     root = Path(root)
+    if a.prior_source is None:
+        a.prior_source = list(MAIN_SOURCES[a.prior_mode])
     if sum([a.pilot, a.p0_check, a.smoke]) > 1:
         print("[CRITICAL] chon toi da mot trong --pilot / --p0-check / --smoke")
         return 2
@@ -332,9 +371,11 @@ def main(argv=None, root: Path = ROOT) -> int:
                 return 2
             runs = plan_p0("B")
         elif a.smoke:
-            runs = plan_nnpu(a.prior_mode, ["B"], [spec.PRIMARY_CONFIG], [0.5], [0], ["oracle"])
+            runs = plan_nnpu(a.prior_mode, ["B"], [spec.PRIMARY_CONFIG], [0.5], [0],
+                             ["formula"] if a.prior_mode == "A" else ["oracle"])
         elif a.pilot:
-            runs = plan_nnpu(a.prior_mode, ["B"], [spec.PRIMARY_CONFIG], [0.5], [0], ["oracle", "est"])
+            runs = plan_nnpu(a.prior_mode, ["B"], [spec.PRIMARY_CONFIG], [0.5], [0],
+                             ["formula"] if a.prior_mode == "A" else ["oracle", "est"])
         else:
             runs = plan_nnpu(a.prior_mode, a.sets, a.configs, a.rates, a.seeds, a.prior_source, a.sens_factors)
     except ValueError as e:
@@ -342,7 +383,7 @@ def main(argv=None, root: Path = ROOT) -> int:
         return 2
     exp = ER.Experiment(name=f"{MODEL}_{a.prior_mode}_{kind}", report_dir=rep, data_out=dat,
                         fingerprint=fingerprint(a.prior_mode, grid, tcfg, device, info, a.smoke),
-                        protected=list(ER.PROTECTED_BASE))
+                        protected=list(ER.PROTECTED_BASE) + (list(FROZEN_B_DIRS) if a.prior_mode == "A" else []))
     expected = expected_main(a.prior_mode) if kind == "main" else runs
     print(f"[OK] torch {info['torch']} | {device} {info.get('device_name', '')} | prior {a.prior_mode} | {kind} | "
           f"{len(runs)} run x {len(grid)} to hop | {rep}")
