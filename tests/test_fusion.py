@@ -1,0 +1,112 @@
+"""Unit test cho src/fusion/ (7 cau hinh, has_v2 masking, PUTrainer, Evaluator)."""
+import numpy as np
+import pandas as pd
+import pytest
+from torch.utils.data import DataLoader
+
+torch = pytest.importorskip("torch")
+
+from src.fusion.dataset import MultiViewDataset, fusion_collate_fn  # noqa: E402
+from src.fusion.encoders import View1MLPEncoder, View2SequenceEncoder, View3GraphEncoder  # noqa: E402
+from src.fusion.evaluator import evaluate_logits  # noqa: E402
+from src.fusion.model import VALID_COMBOS, FusionClassifier  # noqa: E402
+from src.fusion.trainer import PUTrainer, TrainConfig, nnpu_prior_u, resolve_prior  # noqa: E402
+from src.view2_sequence.encoder import TOKENS  # noqa: E402
+
+
+def _make_dummy_inputs(n=12, max_len=6, seed=0):
+    rng = np.random.default_rng(seed)
+    sids = [f"S{i}" for i in range(n)]
+    x1 = rng.normal(size=(n, 55)).astype(np.float32)
+    x3 = rng.normal(size=(n, 64)).astype(np.float32)
+    v2 = {k: np.zeros((n, max_len), dtype=np.int32) for k in TOKENS}
+    mask = np.zeros((n, max_len), dtype=np.uint8)
+    for i in range(n):
+        slen = 0 if i == 0 else int(rng.integers(2, max_len + 1))
+        if slen > 0:
+            for k in TOKENS:
+                v2[k][i, :slen] = rng.integers(1, 5, size=slen)
+            mask[i, :slen] = 1
+    v2["mask"] = mask
+    idx2 = pd.DataFrame({"sample_id": sids})
+    y = np.array([1 if i % 3 == 0 else 0 for i in range(n)], dtype=int)
+    return sids, x1, v2, idx2, x3, y
+
+
+@pytest.mark.parametrize("combo", VALID_COMBOS)
+def test_all_7_combos_forward_and_backward(combo):
+    sids, x1, v2, idx2, x3, y = _make_dummy_inputs()
+    vocab = {k: 6 for k in TOKENS}
+    ds = MultiViewDataset(sids, x1=x1, v2_data=v2, v2_index=idx2, x3=x3, labels=y)
+    batch = next(iter(DataLoader(ds, batch_size=6, shuffle=False, collate_fn=fusion_collate_fn)))
+
+    model = FusionClassifier(
+        combo=combo,
+        v1_encoder=View1MLPEncoder(55, hidden_dim=64) if "1" in combo else None,
+        v2_encoder=View2SequenceEncoder(vocab, emb=16, hidden=64) if "2" in combo else None,
+        v3_encoder=View3GraphEncoder(64, hidden_dim=64) if "3" in combo else None,
+    )
+    z = model(batch)
+    assert z.shape == (6,)
+    assert torch.isfinite(z).all()
+    z.pow(2).mean().backward()
+
+
+def test_has_v2_empty_sequence_gets_zero_attention_weight():
+    sids, x1, v2, idx2, x3, y = _make_dummy_inputs(n=4)
+    vocab = {k: 6 for k in TOKENS}
+    ds = MultiViewDataset(sids, x1=x1, v2_data=v2, v2_index=idx2, x3=x3, labels=y)
+    batch = next(iter(DataLoader(ds, batch_size=4, shuffle=False, collate_fn=fusion_collate_fn)))
+    assert batch["has_v2"].tolist() == [False, True, True, True]
+
+    enc2 = View2SequenceEncoder(vocab, emb=16, hidden=64, dropout=0.0)
+    with torch.no_grad():
+        enc2.norm.bias.fill_(5.0)  # ngay ca khi LayerNorm.bias != 0
+    model = FusionClassifier(
+        combo="123",
+        v1_encoder=View1MLPEncoder(55, hidden_dim=64, dropout=0.0),
+        v2_encoder=enc2,
+        v3_encoder=View3GraphEncoder(64, hidden_dim=64, dropout=0.0),
+        dropout=0.0,
+    )
+    _, alpha, view_mask = model.encode_views(batch)
+    assert view_mask[0].tolist() == [True, False, True]
+    assert alpha[0, 1].item() == 0.0
+    assert torch.isclose(alpha[0].sum(), torch.tensor(1.0))
+
+
+def test_nnpu_prior_formula_and_trainer_evaluator():
+    pi = 0.35
+    c = 0.5
+    assert abs(nnpu_prior_u(c, pi) - ((1 - c) * pi / (1 - c * pi))) < 1e-12
+    y_tr = np.array([1, 1, 0, 0, 0, 0])
+    p_val, src = resolve_prior(0.5, "nnpu", y_train=y_tr, prior_mode="formula")
+    assert "formula" in src and abs(p_val - nnpu_prior_u(0.5, 2 / 6)) < 1e-6
+
+    sids, x1, v2, idx2, x3, y = _make_dummy_inputs(n=30, seed=1)
+    vocab = {k: 6 for k in TOKENS}
+    ds_tr = MultiViewDataset(sids[:18], x1=x1[:18], v2_data=v2, v2_index=idx2, labels=y[:18])
+    ds_va = MultiViewDataset(sids[18:24], x1=x1[18:24], v2_data=v2, v2_index=idx2, labels=y[18:24])
+    ds_te = MultiViewDataset(sids[24:], x1=x1[24:], v2_data=v2, v2_index=idx2, labels=y[24:])
+
+    tr_loader = DataLoader(ds_tr, batch_size=9, shuffle=True, collate_fn=fusion_collate_fn)
+    va_loader = DataLoader(ds_va, batch_size=6, shuffle=False, collate_fn=fusion_collate_fn)
+    te_loader = DataLoader(ds_te, batch_size=6, shuffle=False, collate_fn=fusion_collate_fn)
+
+    model = FusionClassifier(
+        combo="12",
+        v1_encoder=View1MLPEncoder(55, hidden_dim=64),
+        v2_encoder=View2SequenceEncoder(vocab, emb=16, hidden=64),
+    )
+    trainer = PUTrainer(TrainConfig(fixed_epochs=2, loss="nnpu", seed=0))
+    res = trainer.fit_eval(
+        model, tr_loader, va_loader, te_loader,
+        y_val=y[18:24], y_test=y[24:], prior=0.2, prior_source="test",
+        meta_extra={"view_combination": "12", "cutoff": "temporal_default", "c": 0.5},
+    )
+    mt = res["metrics"]
+    for key in ("pr_auc", "roc_auc", "ece", "brier", "macro_f1_tval", "macro_f1_05",
+                "recall_p_tval", "recall_p_05", "prior_mode", "prior_value", "view_combination", "cutoff"):
+        assert key in mt
+    ev = evaluate_logits(y[24:], res["z_test"], res["t_val"])
+    assert abs(ev["ece"] - mt["ece"]) < 1e-6

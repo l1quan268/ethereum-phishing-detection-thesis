@@ -174,11 +174,31 @@ def encode(seq: list[dict], spec: dict, max_len: int) -> dict[str, np.ndarray]:
 
 
 # ----------------------------------------------------------------- chay 1 bo
+def load_split_override(split_file: str | Path, split_col: str = "split") -> dict[str, str]:
+    """Doc file split ngoai (sample_id -> split) de dung chung giua cac View."""
+    df = pd.read_csv(split_file, dtype={"sample_id": str})
+    if "sample_id" not in df.columns or split_col not in df.columns:
+        raise ValueError(f"split_file thieu cot sample_id hoac {split_col}")
+    if df["sample_id"].duplicated().any():
+        raise ValueError("split_file co sample_id bi trung")
+    splits = df[split_col].astype(str)
+    if not set(splits).issubset({"train", "val", "test"}):
+        raise ValueError(f"gia tri split khong hop le trong {split_col}: {set(splits) - {'train', 'val', 'test'}}")
+    return dict(zip(df["sample_id"].astype(str), splits))
+
+
 def build_set(bd, mode: str = "extended", use_dup: bool = True, max_len: int = 256,
-              min_method_count: int = 5) -> tuple[dict, pd.DataFrame, dict]:
+              min_method_count: int = 5, split_override: dict[str, str] | None = None) -> tuple[dict, pd.DataFrame, dict]:
     seqs, idx = [], []
-    for split in ("train", "val", "test"):
-        for row, ev in bd.iter_accounts(split):
+    for orig_split in ("train", "val", "test"):
+        for row, ev in bd.iter_accounts(orig_split):
+            sid = str(row["sample_id"])
+            if split_override is not None:
+                if sid not in split_override:
+                    raise ValueError(f"sample_id {sid} khong co trong split_override")
+                split = split_override[sid]
+            else:
+                split = orig_split
             raw = account_elements(ev, str(row["address"]), mode)
             el = dedup(raw) if use_dup else raw
             s = order_truncate(el, max_len)
@@ -216,23 +236,33 @@ def main(argv=None):
     ap.add_argument("--no-dup", action="store_true", help="tat gop lap 3 ngay")
     ap.add_argument("--max-len", type=int, default=256)
     ap.add_argument("--min-method-count", type=int, default=5)
+    ap.add_argument("--split-file", default=None, help="file CSV anh xa sample_id -> split (khong sua samples_*.csv)")
+    ap.add_argument("--split-col", default="split", help="ten cot split trong --split-file")
+    ap.add_argument("--split-tag", default=None, help="nhan thu muc con cho kich ban split (mac dinh = ten file)")
     ap.add_argument("--out-dir", default=str(ROOT / "data/processed/view2"))
     ap.add_argument("--report-dir", default=str(ROOT / "reports/view2"))
     a = ap.parse_args(argv)
 
     from src.benchmark.dataset_loader import load_benchmark
     use_dup = not a.no_dup
-    arrays, index, spec = build_set(load_benchmark(a.set), a.mode, use_dup, a.max_len, a.min_method_count)
+    split_override = load_split_override(a.split_file, a.split_col) if a.split_file else None
+    arrays, index, spec = build_set(load_benchmark(a.set), a.mode, use_dup, a.max_len, a.min_method_count,
+                                    split_override=split_override)
     tag = f"{a.mode}_dup{int(use_dup)}"
-    out = Path(a.out_dir) / tag / f"set_{a.set}"
+    split_tag = a.split_tag or (Path(a.split_file).stem if a.split_file else None)
+    out = (Path(a.out_dir) / tag / split_tag / f"set_{a.set}") if split_tag else (Path(a.out_dir) / tag / f"set_{a.set}")
     out.mkdir(parents=True, exist_ok=True)
+    if a.split_file:
+        spec["split_file"] = str(a.split_file)
+        spec["split_col"] = str(a.split_col)
     np.savez_compressed(out / "view2_sequences.npz", **arrays)
     index.to_csv(out / "view2_index.csv", index=False)
     (out / "view2_spec.json").write_text(json.dumps(spec, indent=1), encoding="utf-8")
     rep = length_report(index, a.set, a.mode, use_dup)
     Path(a.report_dir).mkdir(parents=True, exist_ok=True)
-    rep.to_csv(Path(a.report_dir) / f"v01_{tag}_{a.set}.csv", index=False)
-    print(f"bo {a.set} | {tag} | {len(index)} chuoi | L = {a.max_len} -> {out}")
+    rep_name = f"v01_{tag}_{split_tag}_{a.set}.csv" if split_tag else f"v01_{tag}_{a.set}.csv"
+    rep.to_csv(Path(a.report_dir) / rep_name, index=False)
+    print(f"bo {a.set} | {tag}" + (f" | {split_tag}" if split_tag else "") + f" | {len(index)} chuoi | L = {a.max_len} -> {out}")
     print(rep.to_string(index=False))
 
 

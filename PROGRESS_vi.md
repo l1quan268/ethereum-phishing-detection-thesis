@@ -2,8 +2,8 @@
 # Tiến Độ Dự Án Khóa Luận Tốt Nghiệp
 
 > **Đề tài:** Learning Unified Graph Representations for Ethereum Phishing Detection under Incomplete Labels and Temporal Shifts  
-> **Cập nhật:** 22/11/2026  
-> **Trạng thái tổng thể:** Đã chuyển sang **cấp tài khoản** với nhãn DaaS (IMC 2025). Pipeline dữ liệu xong **S00–S07**: 6.141 ví P, lịch sử giao dịch đầy đủ, `evidence_time`, và các bước kiểm tra dữ liệu. **Đang chuẩn bị tập U** (S08, S09 đã viết, chưa đưa vào repo). Chưa dựng 3 View cấp tài khoản, chưa có baseline.
+> **Cập nhật:** 07/12/2026  
+> **Trạng thái tổng thể:** Đã hoàn thiện **Benchmark & PU Masks** (bộ A/B/C), **View 1** (`src/view1_account/`), **EDA 17 tháng & Shared Splits** (`data/processed/splits/`), **View 2** (`src/view2_sequence/` tách `View2SequenceEncoder` & hỗ trợ `--split-file`), và **khung Fusion end-to-end** (`src/fusion/` hỗ trợ đủ 7 cấu hình ablation + PN/nnPU). Kiểm thử đạt **23/23 passed**; đã smoke test thành công trên Bộ A (`combos 1, 2, 12`). Đang chờ ghép **View 3** và chạy full ma trận thực nghiệm **RQ1–RQ3**.
 
 Cách cài đặt và tái lập từng bước: [`README.md`](README.md) mục 4–5.
 
@@ -32,10 +32,13 @@ Cách cài đặt và tái lập từng bước: [`README.md`](README.md) mục 
 | 15 | **S00–S03**: tải DaaS, lọc EOA, thu lịch sử, `evidence_time` | ✅ (28–29/10/2026) | 6.141 ví P (210 có mã EIP-7702, loại 2 hợp đồng); 6.141/6.141 có `evidence_time` |
 | 16 | **S04–S07**: thống kê và kiểm tra dữ liệu | ✅ (29/10/2026) | Xem mục 2 |
 | 17 | Thiết kế benchmark (t\*, Δ, bộ A/B/C, T1/T2, cách lấy U) | ✅ Đã chốt | Xem mục 3 |
-| 18 | **S08** (đếm tập) và **S09** (lấy mẫu U) | 🟡 Đã viết và test offline, **chưa đưa vào repo, chưa chạy** | Kèm sửa `src/view2/etherscan_client.py` và `scripts/run.py` |
-| 19 | S10–S13: lịch sử U, gộp và cắt dữ liệu, View 1, View 2 | ⬜ | |
-| 20 | Baseline View 1 / View 2 | ⬜ | |
-| 21 | View 3, hợp nhất, nnPU vs PN, hiệu chỉnh, đánh giá | ⬜ | |
+| 18 | **Benchmark & PU Masks**: `dataset_loader.py`, `pu_masks.py`, audit SHA-256 | ✅ | Hoàn thành cho Set A, B, C (`samples_{A,B,C}.csv` khóa SHA-256; `pu_masks.csv` dùng chung) |
+| 19 | **View 1** (`src/view1_account/`) | ✅ | 62 đặc trưng (`spec.py`: `full` & `no_age_rec`), `Preprocessor`, baselines LR & XGBoost |
+| 20 | **EDA 17 tháng & Shared Splits** (RQ1) | ✅ (07/12/2026) | `scripts/benchmark/eda_17months.py` + `build_shared_splits.py` sinh 4 mốc temporal (`cut_2023_10_2024_01`, `cut_2023_11_2024_02`, `temporal_default`, `cut_2024_03_2024_05`) và 3 file `random_seed0/1/2.csv` theo `group_id` tại `data/processed/splits/set_<X>/` |
+| 21 | **View 2** (`src/view2_sequence/`) | ✅ (07/12/2026) | `v01_build_sequences.py` hỗ trợ `--split-file`/`--split-col` (chỉ fit vocab/quantiles trên `train`), tách `View2SequenceEncoder` & `View2Dataset` vào `src/view2_sequence/encoder.py`, cập nhật `v02_train_gru.py` |
+| 22 | **Khung Fusion** (`src/fusion/`) | ✅ (07/12/2026) | `encoders.py` (`View1MLPEncoder` `no_age_rec`, `View2SequenceEncoder`, slot `View3GraphEncoder`), `model.py` (`AttentionFusion` có `view_mask` cho 7 cấu hình `1, 2, 3, 12, 13, 23, 123`, khóa `alpha_2=0` khi `has_v2=False`), `trainer.py` (PN & nnPU với $\pi_U = \frac{(1-c)\pi}{1-c\pi}$), `evaluator.py` (PR-AUC, ROC-AUC, ECE 10-bin thô, Brier tại `t_val` & `0.5`), `train_fusion.py` (`--split-file` dùng `make_pu_masks` động, lưu `alpha_v1/v2/v3`) |
+| 23 | **Kiểm thử & Smoke test** | ✅ (07/12/2026) | **23/23 tests pass** (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`); smoke test Bộ A (`combos 1, 2, 12`, `temporal_default`) đạt `[OK]` |
+| 24 | Tích hợp **View 3** & chạy full **RQ1–RQ3** | ⬜ | Đang chờ encoder/embedding View 3 và chạy full ma trận thực nghiệm |
 
 ---
 
@@ -104,18 +107,18 @@ Nguồn: `reports/daas/*.csv`, `reports/runs/`.
 
 ---
 
-## 4. Việc cần làm tiếp (theo thứ tự)
+## 4. Quy trình phối hợp & Lưu ý khi Merge cho Partner View 1
 
-1. **Đưa S08, S09 vào repo** cùng bản sửa `scripts/run.py` và `src/view2/etherscan_client.py`; chạy test; commit.
-2. **Chạy S08** để có số ví mỗi tập cho bộ A và C (không gọi API).
-3. **Chạy thử S09** với 20 ví P (`--limit-p 20 --k 2`), kiểm tra kết quả, rồi chạy toàn bộ bộ A với k = 2 (khoảng 25 nghìn lượt gọi).
-4. **Viết S10**: thu lịch sử U giống hệt P, có quy tắc loại ví hoạt động cực nhiều áp dụng cho cả P và U.
-5. **Viết S11**: `samples.csv` + bảng giao dịch đã cắt tại t\* cho bộ A, B, C.
-6. **Viết S12, S13**: đặc trưng View 1 cấp tài khoản; chuỗi View 2 (bỏ `is_pre_deploy`, thêm `is_new_counterparty`, `log_cum_net_eth`).
-7. **Baseline**: LR / XGBoost trên View 1, GRU trên View 2; chia ngẫu nhiên vs theo thời gian.
-8. View 3, hợp nhất 3 View, nnPU vs PN, hiệu chỉnh xác suất, đánh giá theo bộ A/B/C và theo nhóm (vai trò, độ dài lịch sử).
+* **Bảo toàn dữ liệu gốc:** Tuyệt đối **không sửa** `samples_{A,B,C}.csv` (`dataset_loader.py` kiểm tra SHA-256). Mọi kịch bản split mới phải đọc từ `data/processed/splits/set_<X>/` (gồm `random_seed0/1/2.csv` và 4 file temporal).
+* **Đồng bộ Baseline LR/XGB (RQ1):** Khi chạy lại `src/view1_account/train_baselines.py` để đối chiếu RQ1, cần đọc chung split từ `random_seed0/1/2.csv` và 4 file temporal tại `data/processed/splits/set_<X>/` thay vì tự chia random nội bộ.
+* **Interface View 1 trong Fusion:** `src/fusion/` đang dùng `Preprocessor(no_age_rec, mode="linear")` fit riêng trên `train` + `View1MLPEncoder` trả về tensor `[B, 64]` qua `LayerNorm(64)`. Nếu View 1 chỉnh sửa feature hoặc MLP, cần giữ nguyên contract đầu ra `[B, 64]`.
 
-**Dọn repo:** thêm `.venv-*/`, `source_dump.txt`, `daas_results.zip` vào `.gitignore` (hiện đang nằm ở thư mục gốc và chưa bị ignore).
+### Việc cần làm tiếp theo
+
+1. Partner xác nhận **7 điểm chốt protocol** ở Mục 8 trong `De_xuat_thong_nhat_RQ1_RQ2_RQ3_Fusion123.md`.
+2. Chạy smoke test `src/fusion/train_fusion.py` trên **Set A** (`combos 1, 2, 12` trên `temporal_default` và `random_seed0`).
+3. Tích hợp **View 3** (qua `--v3-npz` hoặc thay `View3GraphEncoder` bằng GCN/GAT).
+4. Chạy full ma trận thực nghiệm **RQ1 $\rightarrow$ RQ2 $\rightarrow$ RQ3** và tổng hợp bảng/biểu đồ báo cáo.
 
 ---
 

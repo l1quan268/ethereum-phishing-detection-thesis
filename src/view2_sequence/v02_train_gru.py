@@ -39,8 +39,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.view2_sequence.encoder import TOKENS, View2SequenceEncoder
+
 ROOT = Path(__file__).resolve().parents[2]
-TOKENS = ["dir", "src", "amt", "cnt", "dt", "newcp", "err", "method"]
 LEN_BINS = [(-1, 2, "<=2"), (2, 20, "3-20"), (20, 10**9, ">20")]
 
 
@@ -100,27 +101,16 @@ def metrics(y, z, thr, cal):
 
 # ----------------------------------------------------------------- mo hinh
 def build_model(vocab_sizes: dict, emb: int, hidden: int, dropout: float):
-    import torch
     from torch import nn
 
     class SeqModel(nn.Module):
         def __init__(self):
             super().__init__()
-            self.emb = nn.ModuleDict({k: nn.Embedding(vocab_sizes[k], emb, padding_idx=0) for k in TOKENS})
-            self.pos = nn.Embedding(512, emb)
-            self.drop = nn.Dropout(dropout)
-            self.gru = nn.GRU(emb, hidden, batch_first=True)
-            self.att = nn.Linear(hidden, 1)
+            self.encoder = View2SequenceEncoder(vocab_sizes, emb=emb, hidden=hidden, dropout=dropout)
             self.head = nn.Sequential(nn.Linear(hidden, hidden), nn.ReLU(), nn.Dropout(dropout), nn.Linear(hidden, 1))
 
         def encode(self, x: dict, mask):
-            h = sum(self.emb[k](x[k]) for k in TOKENS)
-            L = mask.shape[1]
-            h = h + self.pos(torch.arange(L, device=mask.device)).unsqueeze(0)   # vi tri nhu BERT4ETH
-            h, _ = self.gru(self.drop(h))
-            s = self.att(h).squeeze(-1).masked_fill(mask == 0, -1e9)
-            w = torch.softmax(s, dim=1) * (mask.sum(1, keepdim=True) > 0)
-            return (w.unsqueeze(-1) * h).sum(1)                                  # [B, hidden]
+            return self.encoder(x, mask)                                         # [B, hidden]
 
         def forward(self, x, mask):
             return self.head(self.encode(x, mask)).squeeze(-1)

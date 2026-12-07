@@ -84,3 +84,25 @@ def test_length_report():
     rep = v.length_report(index, "A", "extended", True)
     assert list(rep.split) == ["train", "val", "test"]
     assert rep.loc[0, "n"] == 2
+
+
+def test_split_override_fits_spec_only_on_train(tmp_path):
+    e_tr = pd.DataFrame([ev_row("normal", A, "0xeee", 1000, 0, mid="0xaaaaaaaa")])
+    e_te = pd.DataFrame([ev_row("normal", "0xa2", "0xeee", 2000, 0, mid="0xbbbbbbbb")])
+    bd = FakeBD({
+        "train": [({"sample_id": "S_1", "address": A, "t_star_ts": 10**9}, e_tr),
+                  ({"sample_id": "S_2", "address": "0xa2", "t_star_ts": 10**9}, e_te)],
+        "val": [], "test": [],
+    })
+    sf = tmp_path / "split.csv"
+    pd.DataFrame([
+        {"sample_id": "S_1", "custom_split": "train"},
+        {"sample_id": "S_2", "custom_split": "test"},
+    ]).to_csv(sf, index=False)
+
+    ov = v.load_split_override(sf, split_col="custom_split")
+    arrays, index, spec = v.build_set(bd, max_len=4, min_method_count=1, split_override=ov)
+    assert index.set_index("sample_id")["split"].to_dict() == {"S_1": "train", "S_2": "test"}
+    assert "0xaaaaaaaa" in spec["method_vocab"]
+    assert "0xbbbbbbbb" not in spec["method_vocab"]
+    assert arrays["method"][1, 0] == spec["method_vocab"]["<unk>"]

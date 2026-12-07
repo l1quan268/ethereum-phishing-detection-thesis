@@ -2,8 +2,8 @@
 # Thesis Project Progress
 
 > **Thesis:** Learning Unified Graph Representations for Ethereum Phishing Detection under Incomplete Labels and Temporal Shifts  
-> **Updated:** 2026-11-22  
-> **Overall status:** Moved to the **account level** with DaaS labels (IMC 2025). Data pipeline **S00–S07** is done: 6,141 P accounts, full transaction histories, `evidence_time`, and data checks. **Currently preparing the U set** (S08 and S09 are written but not yet in the repo). The three account-level views and baselines are not built yet.
+> **Updated:** 2026-12-07  
+> **Overall status:** Completed **Benchmark & PU Masks** (Sets A/B/C), **View 1** (`src/view1_account/`), **17-month EDA & Shared Splits** (`data/processed/splits/`), **View 2** (`src/view2_sequence/` with `View2SequenceEncoder` & `--split-file`), and the **end-to-end Fusion framework** (`src/fusion/` supporting all 7 ablation combos + PN/nnPU). All **23/23 unit tests pass**, and Set A smoke test (`combos 1, 2, 12`) succeeded. Next: integrate **View 3** and run the full **RQ1–RQ3** experiment matrix.
 
 Setup and step-by-step reproduction: [`README.md`](README.md), Sections 4–5.
 
@@ -32,10 +32,13 @@ Setup and step-by-step reproduction: [`README.md`](README.md), Sections 4–5.
 | 15 | **S00–S03**: download DaaS, filter EOAs, collect histories, `evidence_time` | ✅ (2026-10-28/29) | 6,141 P accounts (210 with EIP-7702 code, 2 contracts removed); 6,141/6,141 have `evidence_time` |
 | 16 | **S04–S07**: statistics and data checks | ✅ (2026-10-29) | See Section 2 |
 | 17 | Benchmark design (t\*, Δ, sets A/B/C, T1/T2, U sampling) | ✅ Agreed | See Section 3 |
-| 18 | **S08** (split counts) and **S09** (U sampling) | 🟡 Written and tested offline, **not yet in the repo, not yet run** | Includes fixes to `src/view2/etherscan_client.py` and `scripts/run.py` |
-| 19 | S10–S13: U histories, merge and cut, View 1, View 2 | ⬜ | |
-| 20 | View 1 / View 2 baselines | ⬜ | |
-| 21 | View 3, fusion, nnPU vs PN, calibration, evaluation | ⬜ | |
+| 18 | **Benchmark & PU Masks**: `dataset_loader.py`, `pu_masks.py`, SHA-256 audit | ✅ | Completed for Sets A, B, C (`samples_{A,B,C}.csv` SHA-256 frozen; shared `pu_masks.csv`) |
+| 19 | **View 1** (`src/view1_account/`) | ✅ | 62 features (`spec.py`: `full` & `no_age_rec`), `Preprocessor`, LR & XGBoost baselines |
+| 20 | **17-month EDA & Shared Splits** (RQ1) | ✅ (2026-12-07) | `scripts/benchmark/eda_17months.py` + `build_shared_splits.py` generated 4 temporal cutoffs (`cut_2023_10_2024_01`, `cut_2023_11_2024_02`, `temporal_default`, `cut_2024_03_2024_05`) and 3 group-isolated `random_seed0/1/2.csv` files in `data/processed/splits/set_<X>/` |
+| 21 | **View 2** (`src/view2_sequence/`) | ✅ (2026-12-07) | `v01_build_sequences.py` supports `--split-file`/`--split-col` (fits vocab/quantiles on `train` only), extracted `View2SequenceEncoder` & `View2Dataset` to `src/view2_sequence/encoder.py`, updated `v02_train_gru.py` |
+| 22 | **Fusion Framework** (`src/fusion/`) | ✅ (2026-12-07) | `encoders.py` (`View1MLPEncoder` `no_age_rec`, `View2SequenceEncoder`, `View3GraphEncoder` slot), `model.py` (`AttentionFusion` with `view_mask` for all 7 combos `1, 2, 3, 12, 13, 23, 123`, enforcing `alpha_2=0` when `has_v2=False`), `trainer.py` (PN & nnPU with $\pi_U = \frac{(1-c)\pi}{1-c\pi}$), `evaluator.py` (PR-AUC, ROC-AUC, raw 10-bin ECE, Brier at `t_val` & `0.5`), `train_fusion.py` (dynamic `make_pu_masks` for `--split-file`, saves `alpha_v1/v2/v3`) |
+| 23 | **Tests & Smoke test** | ✅ (2026-12-07) | **23/23 tests pass** (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`); Set A smoke test (`combos 1, 2, 12`, `temporal_default`) passed |
+| 24 | Integrate **View 3** & run full **RQ1–RQ3** | ⬜ | Pending View 3 encoder/embeddings and full experiment matrix execution |
 
 ---
 
@@ -104,18 +107,18 @@ Cumulative `evidence_time`: 51.6% by end of Mar 2024 and 80.7% by end of Sep 202
 
 ---
 
-## 4. Next steps (in order)
+## 4. Collaboration Workflow & Merge Notes for View 1 Partner
 
-1. **Add S08 and S09 to the repo**, together with the fixes to `scripts/run.py` and `src/view2/etherscan_client.py`; run tests; commit.
-2. **Run S08** to get per-split counts for sets A and C (no API calls).
-3. **Pilot S09** with 20 P accounts (`--limit-p 20 --k 2`), check the output, then run all of set A with k = 2 (about 25,000 API calls).
-4. **Write S10**: collect U histories exactly like P, with a heavy-account exclusion rule applied to both P and U.
-5. **Write S11**: `samples.csv` + transactions cut at t\* for sets A, B, C.
-6. **Write S12, S13**: account-level View 1 features; View 2 sequences (drop `is_pre_deploy`, add `is_new_counterparty`, `log_cum_net_eth`).
-7. **Baselines**: LR / XGBoost on View 1, GRU on View 2; random vs temporal split.
-8. View 3, 3-view fusion, nnPU vs PN, probability calibration, evaluation per set A/B/C and per subgroup (role, history length).
+* **Preserve raw benchmark files:** Never modify `samples_{A,B,C}.csv` (`dataset_loader.py` enforces SHA-256 verification). All new split scenarios must be read from `data/processed/splits/set_<X>/` (`random_seed0/1/2.csv` and the 4 temporal cutoff files).
+* **Align LR/XGB Baselines (RQ1):** When re-running `src/view1_account/train_baselines.py` for RQ1 comparison, read the shared splits from `random_seed0/1/2.csv` and the 4 temporal files in `data/processed/splits/set_<X>/` instead of generating internal random splits.
+* **View 1 Interface in Fusion:** `src/fusion/` uses `Preprocessor(no_age_rec, mode="linear")` fitted strictly on `train` + `View1MLPEncoder` returning `[B, 64]` via `LayerNorm(64)`. If View 1 features or MLP are updated, preserve the `[B, 64]` output contract.
 
-**Repo cleanup:** add `.venv-*/`, `source_dump.txt`, `daas_results.zip` to `.gitignore` (they currently sit in the repo root and are not ignored).
+### Next steps
+
+1. Partner confirms the **7 protocol items** in Section 8 of `De_xuat_thong_nhat_RQ1_RQ2_RQ3_Fusion123.md`.
+2. Run `src/fusion/train_fusion.py` smoke test on **Set A** (`combos 1, 2, 12` on `temporal_default` and `random_seed0`).
+3. Integrate **View 3** (via `--v3-npz` or by replacing `View3GraphEncoder` with GCN/GAT).
+4. Run the full **RQ1 $\rightarrow$ RQ2 $\rightarrow$ RQ3** experiment matrix and generate summary tables/figures.
 
 ---
 

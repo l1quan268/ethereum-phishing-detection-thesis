@@ -137,3 +137,39 @@ def test_best_threshold_rules():
     mf1 = lambda t: (f1_bin(y, (p >= t).astype(int)) + f1_bin(1 - y, (p < t).astype(int))) / 2
     assert mf1(t_m) >= mf1(t_p) - 1e-12
     assert f1_bin(y, (p >= t_p).astype(int)) >= f1_bin(y, (p >= t_m).astype(int)) - 1e-12
+
+
+def test_view2_sequence_encoder_shape_grad_and_empty():
+    from torch.utils.data import DataLoader
+    from src.view2_sequence.encoder import TOKENS, View2Dataset, View2SequenceEncoder, collate_fn
+
+    n, max_len = 4, 8
+    vocab = {k: 6 for k in TOKENS}
+    rng = np.random.default_rng(7)
+    data = {k: np.zeros((n, max_len), dtype=np.int32) for k in TOKENS}
+    mask = np.zeros((n, max_len), dtype=np.uint8)
+    # Mau 0, 1, 2 co du lieu; mau 3 rong hoan toan (seq_len == 0)
+    for i, slen in enumerate([3, 5, 2, 0]):
+        if slen > 0:
+            for k in TOKENS:
+                data[k][i, :slen] = rng.integers(1, 6, size=slen)
+            mask[i, :slen] = 1
+    data["mask"] = mask
+    index = pd.DataFrame({"sample_id": ["S0", "S1", "S2", "S3"]})
+
+    # Can chinh theo thu tu sample_id dao nguoc (dua mau rong S3 len dau)
+    ds = View2Dataset(data, index, sample_ids=["S3", "S1", "S0"], labels=[0, 1, 0])
+    batch = next(iter(DataLoader(ds, batch_size=3, shuffle=False, collate_fn=collate_fn)))
+    assert batch["sample_id"] == ["S3", "S1", "S0"]
+    assert batch["mask"].shape == (3, 5)
+    assert batch["has_v2"].tolist() == [False, True, True]
+
+    enc = View2SequenceEncoder(vocab, emb=16, hidden=64, dropout=0.0)
+    h2 = enc(batch["x"], batch["mask"])
+    assert h2.shape == (3, 64)
+    assert torch.isfinite(h2).all()
+
+    loss = h2[batch["has_v2"]].pow(2).mean()
+    loss.backward()
+    assert enc.gru.weight_ih_l0.grad is not None
+    assert enc.gru.weight_ih_l0.grad.abs().sum().item() > 0

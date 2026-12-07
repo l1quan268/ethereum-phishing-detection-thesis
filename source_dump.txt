@@ -72,8 +72,23 @@ ethereum-phishing-detection-thesis/
 ├── .git/
 ├── .pytest_cache/
 ├── .venv/
-├── .venv-1/
 ├── .vscode/
+├── Claude outputs/
+│   ├── view2_rq12_v2/
+│   │   ├── src/
+│   │   │   └── view2_sequence/
+│   │   │       ├── __init__.py
+│   │   │       ├── v01_build_sequences.py
+│   │   │       ├── v02_train_gru.py
+│   │   │       └── v04_rq_tables.py
+│   │   └── tests/
+│   │       ├── test_view2_v01.py
+│   │       └── test_view2_v02.py
+│   ├── architecture_figures.zip
+│   ├── fig_system_architecture.png
+│   ├── fig_system_architecture_v2.png
+│   ├── fig_view2_architecture.png
+│   └── system_architecture_v2.zip
 ├── configs/
 │   └── label_schema.csv
 ├── data/
@@ -27002,6 +27017,9 @@ ethereum-phishing-detection-thesis/
 │   │   │   │   │   │   ├── emb_c1.0_s2_pn.npz
 │   │   │   │   │   │   ├── predictions.csv
 │   │   │   │   │   │   └── run_config.json
+│   │   │   │   │   ├── preds_random/
+│   │   │   │   │   │   ├── predictions.csv
+│   │   │   │   │   │   └── run_config.json
 │   │   │   │   │   ├── view2_index.csv
 │   │   │   │   │   ├── view2_sequences.npz
 │   │   │   │   │   └── view2_spec.json
@@ -27024,6 +27042,9 @@ ethereum-phishing-detection-thesis/
 │   │   │   │   │   │   ├── emb_c1.0_s2_pn.npz
 │   │   │   │   │   │   ├── predictions.csv
 │   │   │   │   │   │   └── run_config.json
+│   │   │   │   │   ├── preds_random/
+│   │   │   │   │   │   ├── predictions.csv
+│   │   │   │   │   │   └── run_config.json
 │   │   │   │   │   ├── view2_index.csv
 │   │   │   │   │   ├── view2_sequences.npz
 │   │   │   │   │   └── view2_spec.json
@@ -27044,6 +27065,9 @@ ethereum-phishing-detection-thesis/
 │   │   │   │       │   ├── emb_c1.0_s0_pn.npz
 │   │   │   │       │   ├── emb_c1.0_s1_pn.npz
 │   │   │   │       │   ├── emb_c1.0_s2_pn.npz
+│   │   │   │       │   ├── predictions.csv
+│   │   │   │       │   └── run_config.json
+│   │   │   │       ├── preds_random/
 │   │   │   │       │   ├── predictions.csv
 │   │   │   │       │   └── run_config.json
 │   │   │   │       ├── view2_index.csv
@@ -27085,6 +27109,10 @@ ethereum-phishing-detection-thesis/
 │   ├── pipeline_view1_latest.pdf
 │   ├── three_views_spec.md
 │   └── view1_feature_spec.md
+├── legacy/
+│   └── contract_pilot/
+│       └── tests/
+│           └── test_view2_pipeline.py
 ├── reports/
 │   ├── audit/
 │   │   └── dataset_audit.md
@@ -27162,7 +27190,61 @@ ethereum-phishing-detection-thesis/
 │   │   ├── 2026-12-02T102823Z_view2_gru_B/
 │   │   │   ├── meta.json
 │   │   │   └── stdout.txt
-│   │   └── 2026-12-02T103724Z_view2_gru_C/
+│   │   ├── 2026-12-02T103724Z_view2_gru_C/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T045048Z_view2_seq_A/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T045106Z_view2_seq_B/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T045123Z_view2_seq_C/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T045136Z_view2_seq_A_strict/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T151013Z_view2_gru_A/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T152221Z_view2_gru_B/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T153119Z_view2_gru_C/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T153608Z_view2_gru_A_random/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T154909Z_view2_gru_B_random/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T155848Z_view2_gru_C_random/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T160741Z_view2_rq_tables/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T163744Z_view2_gru_A/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T164951Z_view2_gru_B/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T170038Z_view2_gru_C/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T170507Z_view2_gru_A_random/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T171858Z_view2_gru_B_random/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   ├── 2026-12-03T172802Z_view2_gru_C_random/
+│   │   │   ├── meta.json
+│   │   │   └── stdout.txt
+│   │   └── 2026-12-03T173232Z_view2_rq_tables/
 │   │       ├── meta.json
 │   │       └── stdout.txt
 │   ├── view1/
@@ -27177,14 +27259,82 @@ ethereum-phishing-detection-thesis/
 │   │   ├── feature_report_set_B.csv
 │   │   └── feature_report_set_C.csv
 │   ├── view2/
+│   │   ├── _old_f1p/
+│   │   │   ├── rq/
+│   │   │   │   ├── rq1/
+│   │   │   │   │   ├── months_extended_dup1_A.csv
+│   │   │   │   │   ├── months_extended_dup1_B.csv
+│   │   │   │   │   ├── months_extended_dup1_C.csv
+│   │   │   │   │   └── rq1_temporal_vs_random_extended_dup1.csv
+│   │   │   │   ├── rq2/
+│   │   │   │   │   ├── rq2_pn_vs_nnpu_extended_dup1.csv
+│   │   │   │   │   ├── summary_extended_dup1_A.csv
+│   │   │   │   │   ├── summary_extended_dup1_A_random.csv
+│   │   │   │   │   ├── summary_extended_dup1_B.csv
+│   │   │   │   │   ├── summary_extended_dup1_B_random.csv
+│   │   │   │   │   ├── summary_extended_dup1_C.csv
+│   │   │   │   │   └── summary_extended_dup1_C_random.csv
+│   │   │   │   └── README.md
+│   │   │   ├── v02_extended_dup1_A.csv
+│   │   │   ├── v02_extended_dup1_A_groups.csv
+│   │   │   ├── v02_extended_dup1_A_months.csv
+│   │   │   ├── v02_extended_dup1_A_random.csv
+│   │   │   ├── v02_extended_dup1_A_random_groups.csv
+│   │   │   ├── v02_extended_dup1_A_random_summary.csv
+│   │   │   ├── v02_extended_dup1_A_summary.csv
+│   │   │   ├── v02_extended_dup1_B.csv
+│   │   │   ├── v02_extended_dup1_B_groups.csv
+│   │   │   ├── v02_extended_dup1_B_months.csv
+│   │   │   ├── v02_extended_dup1_B_random.csv
+│   │   │   ├── v02_extended_dup1_B_random_groups.csv
+│   │   │   ├── v02_extended_dup1_B_random_summary.csv
+│   │   │   ├── v02_extended_dup1_B_summary.csv
+│   │   │   ├── v02_extended_dup1_C.csv
+│   │   │   ├── v02_extended_dup1_C_groups.csv
+│   │   │   ├── v02_extended_dup1_C_months.csv
+│   │   │   ├── v02_extended_dup1_C_random.csv
+│   │   │   ├── v02_extended_dup1_C_random_groups.csv
+│   │   │   ├── v02_extended_dup1_C_random_summary.csv
+│   │   │   └── v02_extended_dup1_C_summary.csv
+│   │   ├── rq/
+│   │   │   ├── rq1/
+│   │   │   │   ├── months_extended_dup1_A.csv
+│   │   │   │   ├── months_extended_dup1_B.csv
+│   │   │   │   ├── months_extended_dup1_C.csv
+│   │   │   │   └── rq1_temporal_vs_random_extended_dup1.csv
+│   │   │   ├── rq2/
+│   │   │   │   ├── rq2_pn_vs_nnpu_extended_dup1.csv
+│   │   │   │   ├── summary_extended_dup1_A.csv
+│   │   │   │   ├── summary_extended_dup1_A_random.csv
+│   │   │   │   ├── summary_extended_dup1_B.csv
+│   │   │   │   ├── summary_extended_dup1_B_random.csv
+│   │   │   │   ├── summary_extended_dup1_C.csv
+│   │   │   │   └── summary_extended_dup1_C_random.csv
+│   │   │   └── README.md
+│   │   ├── v01_extended_dup1_A.csv
+│   │   ├── v01_extended_dup1_B.csv
+│   │   ├── v01_extended_dup1_C.csv
+│   │   ├── v01_strict_dup1_A.csv
 │   │   ├── v02_extended_dup1_A.csv
 │   │   ├── v02_extended_dup1_A_groups.csv
+│   │   ├── v02_extended_dup1_A_months.csv
+│   │   ├── v02_extended_dup1_A_random.csv
+│   │   ├── v02_extended_dup1_A_random_groups.csv
+│   │   ├── v02_extended_dup1_A_random_summary.csv
 │   │   ├── v02_extended_dup1_A_summary.csv
 │   │   ├── v02_extended_dup1_B.csv
 │   │   ├── v02_extended_dup1_B_groups.csv
+│   │   ├── v02_extended_dup1_B_months.csv
+│   │   ├── v02_extended_dup1_B_random.csv
+│   │   ├── v02_extended_dup1_B_random_groups.csv
+│   │   ├── v02_extended_dup1_B_random_summary.csv
 │   │   ├── v02_extended_dup1_B_summary.csv
 │   │   ├── v02_extended_dup1_C.csv
 │   │   ├── v02_extended_dup1_C_groups.csv
+│   │   ├── v02_extended_dup1_C_months.csv
+│   │   ├── v02_extended_dup1_C_random.csv
+│   │   ├── v02_extended_dup1_C_random_groups.csv
+│   │   ├── v02_extended_dup1_C_random_summary.csv
 │   │   └── v02_extended_dup1_C_summary.csv
 │   ├── README.md
 │   └── migration_manifest.json
@@ -27228,9 +27378,16 @@ ethereum-phishing-detection-thesis/
 │   │   ├── preprocess.py
 │   │   ├── spec.py
 │   │   └── train_baselines.py
+│   ├── view2/
+│   │   ├── __pycache__/
+│   │   ├── __init__.py
+│   │   ├── collect_events.py
+│   │   └── etherscan_client.py
 │   ├── view2_sequence/
+│   │   ├── __pycache__/
 │   │   ├── v01_build_sequences.py
-│   │   └── v02_train_gru.py
+│   │   ├── v02_train_gru.py
+│   │   └── v04_rq_tables.py
 │   ├── __init__.py
 │   ├── build_view1.py
 │   ├── collect_etherscan.py
@@ -27245,7 +27402,6 @@ ethereum-phishing-detection-thesis/
 │   ├── test_view1.py
 │   ├── test_view1_baselines.py
 │   ├── test_view1_features.py
-│   ├── test_view2_pipeline.py
 │   ├── test_view2_v01.py
 │   └── test_view2_v02.py
 ├── .env
@@ -27259,8 +27415,7 @@ ethereum-phishing-detection-thesis/
 ├── daas_results.zip
 ├── image.png
 ├── requirements-view1.txt
-├── requirements.txt
-└── source_dump.txt
+└── requirements.txt
 ```
 
 ## FILE CONTENTS
@@ -29740,6 +29895,1245 @@ if __name__ == "__main__":
     run_all_tests()
 
 
+```
+
+### Claude outputs\view2_rq12_v2\src\view2_sequence\v01_build_sequences.py
+```py
+#!/usr/bin/env python3
+"""
+V01 - Dung chuoi giao dich View 2 cap tai khoan tu benchmark chung (theo BERT4ETH, co dieu chinh).
+
+Dau vao : src.benchmark.dataset_loader.load_benchmark(set)  (da cat timestamp < t*, bo PS o bo B, bo dong trung)
+Dau ra  : data/processed/view2/<mode>_dup<0|1>/set_<X>/
+            view2_sequences.npz  cac mang token [N, L] (0 = pad) + mask [N, L]   (KHONG chua nhan, dia chi, hash)
+            view2_index.csv      sample_id, split, seq_len, n_elem_raw, n_elem_after_dup, truncated
+            view2_spec.json      tu vung, nguong chia khoang, tham so (fit tren train)
+          reports/view2/v01_<mode>_dup<0|1>_<X>.csv   thong ke do dai chuoi theo split (commit)
+
+Quy tac (doi chieu BERT4ETH gen_seq.py, git-disl/BERT4ETH):
+  1. Phan tu = 1 lan chuyen co doi tac: [doi tac, block, ts, gia tri, IN/OUT, cnt=1] nhu BERT4ETH,
+     them loai nguon (normal / internal / erc20).  --mode strict: chi normal (dung BERT4ETH);
+     --mode extended: normal + internal + erc20 (che do chinh, vi tien lua cua P chu yeu qua internal/ERC-20).
+  2. Gop lap (--dup, mac dinh bat) GIONG BERT4ETH: tach theo (chieu, nguon, token), sap tang dan, 2 phan tu
+     LIEN KE cung doi tac va cach nhau <= 3 ngay -> gop vao phan tu truoc (cong gia tri, cong cnt, giu ts som).
+  3. KHONG loc vi (BERT4ETH bo vi < 3 giao dich / khong co OUT; benchmark cam tu bo mau).
+  4. Thu tu TANG DAN theo thoi gian; giu L phan tu gan t* nhat (mac dinh 256).
+  5. Gia tri ETH: 12 khoang dung nguong BERT4ETH (don vi micro-ETH). Token ERC-20: 12 khoang theo phan vi
+     log10(value / 10^decimals) fit tren train, ma 13..24 de khong trung nghia voi ETH.
+  6. cnt: 11 khoang nhu BERT4ETH, SUA loi goc (cnt == 8 roi vao khoang 10).
+  7. Thoi gian: khoang cach toi phan tu truoc (giay), chia khoang log co dinh (BERT4ETH luu timestamp goc).
+  8. Doi tac KHONG dua vao tensor; chi dung de gop lap va tinh co "doi tac moi" trong chuoi.
+  9. method_id: chi normal OUT, tu vung fit tren train (min-count), con lai <unk>.
+Chay    : python -m scripts.run --name view2_seq_A --outputs reports/view2/v01_extended_dup1_A.csv
+              -- src.view2_sequence.v01_build_sequences --set A
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+DAY = 86400
+
+# BERT4ETH gen_seq.py: nguong gia tri (micro-ETH), khoang 1 = 0, 2..12
+ETH_EDGES_MICRO = [591, 6195, 21255, 50161, 100120, 208727, 508961, 1360574, 6500000, 143791433950]
+DT_EDGES = [0, 60, 600, 3600, 6 * 3600, DAY, 3 * DAY, 7 * DAY, 30 * DAY, 90 * DAY]   # giay
+DIR = {"in": 1, "out": 2, "self": 3}
+SRC = {"normal": 1, "internal": 2, "erc20": 3}
+TOKENS = ["dir", "src", "amt", "cnt", "dt", "newcp", "err", "method"]
+
+
+def eth_bucket(micro: float) -> int:
+    if micro == 0:
+        return 1
+    for i, e in enumerate(ETH_EDGES_MICRO):
+        if micro <= e:
+            return i + 2
+    return 12
+
+
+def cnt_bucket(c: int) -> int:
+    """BERT4ETH: 0..7 giu nguyen, 8-10 -> 8, 11-20 -> 9, >20 -> 10. Ban goc dung '8 < cnt' (loi voi cnt=8)."""
+    if c <= 7:
+        return int(c)
+    if c <= 10:
+        return 8
+    if c <= 20:
+        return 9
+    return 10
+
+
+def dt_bucket(dt) -> int:
+    if dt is None:
+        return 1                      # phan tu dau chuoi: khong co khoang cach
+    for i, e in enumerate(DT_EDGES[1:]):
+        if dt <= e:
+            return i + 2
+    return len(DT_EDGES) + 1
+
+
+def _int(v, default=0) -> int:
+    try:
+        return int(str(v))
+    except (TypeError, ValueError):
+        return default
+
+
+# ----------------------------------------------------------------- phan tu
+def account_elements(ev: pd.DataFrame, address: str, mode: str) -> list[dict]:
+    """Su kien cua 1 vi -> danh sach phan tu (chua gop)."""
+    a = address.lower()
+    out = []
+    for r in ev.itertuples(index=False):
+        src = str(r.source).lower()
+        if src not in SRC or (mode == "strict" and src != "normal"):
+            continue
+        fr, to = str(r.from_address or "").lower(), str(r.to_address or "").lower()
+        if fr == a and to == a:
+            d, cp = "self", a
+        elif to == a:
+            d, cp = "in", fr
+        elif fr == a:
+            d, cp = "out", to
+        else:
+            continue                  # vi chi la trung gian trong trace -> bo
+        if src == "erc20":
+            dec = _int(getattr(r, "token_decimal", None), 18)
+            val = _int(r.value_raw) / (10 ** max(dec, 0))
+            tok = str(getattr(r, "token_address", "") or "").lower()
+        else:
+            val = _int(r.value_raw) / 1e12          # micro-ETH nhu BERT4ETH
+            tok = ""
+        mid = str(getattr(r, "method_id", "") or "") if (src == "normal" and d == "out") else ""
+        out.append({"cp": cp, "ts": int(r.timestamp), "block": _int(r.block_number),
+                    "txi": _int(getattr(r, "tx_index", 0)), "val": val, "dir": d, "src": src, "tok": tok,
+                    "cnt": 1, "err": _int(getattr(r, "is_error", 0)), "mid": mid})
+    return out
+
+
+def dedup(elems: list[dict]) -> list[dict]:
+    """Gop lap kieu BERT4ETH, tach theo (chieu, nguon, token)."""
+    groups: dict[tuple, list[dict]] = {}
+    for e in elems:
+        groups.setdefault((e["dir"], e["src"], e["tok"]), []).append(e)
+    merged = []
+    for g in groups.values():
+        s = [dict(e) for e in sorted(g, key=lambda x: (x["ts"], x["block"], x["txi"]))]
+        for i in range(len(s) - 1, 0, -1):
+            if s[i]["cp"] == s[i - 1]["cp"] and s[i]["ts"] - s[i - 1]["ts"] <= 3 * DAY:
+                s[i - 1]["val"] += s[i]["val"]
+                s[i - 1]["cnt"] += s[i]["cnt"]
+                s[i - 1]["err"] = max(s[i - 1]["err"], s[i]["err"])
+                del s[i]
+        merged += s
+    return merged
+
+
+def order_truncate(elems: list[dict], max_len: int) -> list[dict]:
+    s = sorted(elems, key=lambda x: (x["ts"], x["block"], x["txi"], SRC[x["src"]]))
+    return s[-max_len:]
+
+
+# ----------------------------------------------------------------- fit tren train
+def fit_spec(train_seqs: list[list[dict]], min_method_count: int) -> dict:
+    tok_vals = [np.log10(e["val"]) for s in train_seqs for e in s if e["src"] == "erc20" and e["val"] > 0]
+    tok_edges = np.unique(np.quantile(tok_vals, np.linspace(0, 1, 12)[1:-1])).tolist() if tok_vals else []
+    mc = Counter(e["mid"] for s in train_seqs for e in s if e["mid"])
+    vocab = {"<pad>": 0, "<none>": 1, "<unk>": 2}
+    for m, c in sorted(mc.items(), key=lambda kv: (-kv[1], kv[0])):
+        if c >= min_method_count:
+            vocab[m] = len(vocab)
+    return {"token_edges_log10": tok_edges, "method_vocab": vocab}
+
+
+def encode(seq: list[dict], spec: dict, max_len: int) -> dict[str, np.ndarray]:
+    arr = {k: np.zeros(max_len, dtype=np.int32) for k in TOKENS}
+    seen, prev = set(), None
+    edges, vocab = spec["token_edges_log10"], spec["method_vocab"]
+    for i, e in enumerate(seq):
+        arr["dir"][i] = DIR[e["dir"]]
+        arr["src"][i] = SRC[e["src"]]
+        if e["src"] == "erc20":
+            arr["amt"][i] = 13 if e["val"] <= 0 else 14 + int(np.searchsorted(edges, np.log10(e["val"]), side="left"))
+        else:
+            arr["amt"][i] = eth_bucket(e["val"])
+        arr["cnt"][i] = cnt_bucket(e["cnt"]) + 1          # +1 de 0 danh cho pad
+        arr["dt"][i] = dt_bucket(None if prev is None else e["ts"] - prev)
+        arr["newcp"][i] = 1 if e["cp"] in seen else 2
+        arr["err"][i] = 2 if e["err"] else 1
+        arr["method"][i] = vocab.get(e["mid"], 2) if e["mid"] else 1
+        seen.add(e["cp"])
+        prev = e["ts"]
+    arr["mask"] = np.zeros(max_len, dtype=np.uint8)
+    arr["mask"][:len(seq)] = 1
+    return arr
+
+
+# ----------------------------------------------------------------- chay 1 bo
+def build_set(bd, mode: str = "extended", use_dup: bool = True, max_len: int = 256,
+              min_method_count: int = 5) -> tuple[dict, pd.DataFrame, dict]:
+    seqs, idx = [], []
+    for split in ("train", "val", "test"):
+        for row, ev in bd.iter_accounts(split):
+            raw = account_elements(ev, str(row["address"]), mode)
+            el = dedup(raw) if use_dup else raw
+            s = order_truncate(el, max_len)
+            seqs.append(s)
+            idx.append({"sample_id": row["sample_id"], "split": split, "seq_len": len(s),
+                        "n_elem_raw": len(raw), "n_elem_after_dup": len(el), "truncated": int(len(el) > max_len)})
+    index = pd.DataFrame(idx)
+    spec = fit_spec([s for s, r in zip(seqs, idx) if r["split"] == "train"], min_method_count)
+    enc = [encode(s, spec, max_len) for s in seqs]
+    arrays = {k: np.stack([e[k] for e in enc]) if enc else np.zeros((0, max_len)) for k in TOKENS + ["mask"]}
+    spec.update(mode=mode, dup=use_dup, max_len=max_len, tokens=TOKENS,
+                eth_edges_micro=ETH_EDGES_MICRO, dt_edges_s=DT_EDGES,
+                vocab_sizes={"dir": 4, "src": 4, "amt": 14 + len(spec["token_edges_log10"]) + 1,
+                             "cnt": 12, "dt": len(DT_EDGES) + 2, "newcp": 3, "err": 3,
+                             "method": len(spec["method_vocab"])})
+    return arrays, index, spec
+
+
+def length_report(index: pd.DataFrame, set_name: str, mode: str, dup: bool) -> pd.DataFrame:
+    g = index.groupby("split")
+    rep = pd.DataFrame({"n": g.size(), "len_median": g.seq_len.median(), "len_p90": g.seq_len.quantile(0.9),
+                        "pct_len_le_2": g.seq_len.apply(lambda s: round((s <= 2).mean() * 100, 1)),
+                        "pct_empty": g.seq_len.apply(lambda s: round((s == 0).mean() * 100, 1)),
+                        "pct_truncated": g.truncated.mean().mul(100).round(1),
+                        "dup_ratio": (g.n_elem_after_dup.sum() / g.n_elem_raw.sum().clip(lower=1)).round(3)})
+    rep = rep.reindex(["train", "val", "test"]).reset_index()
+    rep.insert(0, "set", set_name); rep.insert(1, "mode", mode); rep.insert(2, "dup", int(dup))
+    return rep
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--set", default="A", choices=["A", "B", "C"])
+    ap.add_argument("--mode", default="extended", choices=["extended", "strict"])
+    ap.add_argument("--no-dup", action="store_true", help="tat gop lap 3 ngay")
+    ap.add_argument("--max-len", type=int, default=256)
+    ap.add_argument("--min-method-count", type=int, default=5)
+    ap.add_argument("--out-dir", default=str(ROOT / "data/processed/view2"))
+    ap.add_argument("--report-dir", default=str(ROOT / "reports/view2"))
+    a = ap.parse_args(argv)
+
+    from src.benchmark.dataset_loader import load_benchmark
+    use_dup = not a.no_dup
+    arrays, index, spec = build_set(load_benchmark(a.set), a.mode, use_dup, a.max_len, a.min_method_count)
+    tag = f"{a.mode}_dup{int(use_dup)}"
+    out = Path(a.out_dir) / tag / f"set_{a.set}"
+    out.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(out / "view2_sequences.npz", **arrays)
+    index.to_csv(out / "view2_index.csv", index=False)
+    (out / "view2_spec.json").write_text(json.dumps(spec, indent=1), encoding="utf-8")
+    rep = length_report(index, a.set, a.mode, use_dup)
+    Path(a.report_dir).mkdir(parents=True, exist_ok=True)
+    rep.to_csv(Path(a.report_dir) / f"v01_{tag}_{a.set}.csv", index=False)
+    print(f"bo {a.set} | {tag} | {len(index)} chuoi | L = {a.max_len} -> {out}")
+    print(rep.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
+
+```
+
+### Claude outputs\view2_rq12_v2\src\view2_sequence\v02_train_gru.py
+```py
+#!/usr/bin/env python3
+"""
+V02 - Huan luyen View 2: GRU + attention pooling tren chuoi V01, loss PN va nnPU theo PU mask chung.
+
+Dau vao : data/processed/view2/<tag>/set_<X>/view2_sequences.npz, view2_index.csv   (V01)
+          src.benchmark.pu_masks.load_pu_view(set, label_rate, seed)   -> s_observed (chi train)
+          src.benchmark.pu_masks.load_eval_labels(set)                 -> y_true, age_bucket (val/test)
+Dau ra  : reports/view2/v02_<tag>_<X>.csv           1 dong / (c, seed, loss): chi so test + val
+          reports/view2/v02_<tag>_<X>_summary.csv   trung binh +- do lech chuan qua seed
+          reports/view2/v02_<tag>_<X>_groups.csv    ROC-AUC / PR-AUC test theo nhom tuoi va nhom do dai chuoi
+          data/processed/view2/<tag>/set_<X>/preds/  diem du doan (+ embedding neu --save-emb), khoa theo sample_id
+
+RQ1 (--split random): chia NGAU NHIEN theo nhom (group_id: 1 P + BE ghep cung), giu dung kich thuoc
+          train/val/test cua chia theo thoi gian; P giu nhan trong train duoc rut lai theo c (SCAR, cung quy tac
+          voi PU mask). Ma hoa token (V01) giu nguyen cho ca hai che do de chi khac cach chia.
+          Dau ra them hau to _random. Che do temporal xuat them _months.csv (chi so test theo tung thang t*).
+Luoi chay mac dinh: c in {1, 0.5, 0.25} x seed in {0, 1, 2}; c = 1 chi PN (pi_U = 0 -> nnPU vo nghia),
+c < 1 chay PN va nnPU.
+Mo hinh : moi token (dir, src, amt, cnt, dt, newcp, err, method) -> embedding rieng, CONG lai (nhu BERT4ETH),
+          -> GRU 1 chieu -> attention pooling co mask -> MLP -> 1 logit.
+Loss    : l(z, +1) = softplus(-z), l(z, -1) = softplus(z).
+          PN   : mean_P l(g,+1) + mean_U l(g,-1)                           (coi U la am)
+          nnPU : pi mean_P l(g,+1) + max(0, mean_U l(g,-1) - pi mean_P l(g,-1))   [Kiryo et al., NeurIPS 2017]
+                 phan am < 0 -> buoc theo -grad(phan am) (beta = 0, gamma = 1).
+          pi mac dinh = ty le P an trong U cua tap train (biet duoc vi PU co kiem soat); --prior de ghi de.
+Chon epoch: theo PR-AUC tren val (nhan tham chieu), --fixed-epochs N de bo chon theo val
+          (khuyen nghi cho bo C, vi val cua C bi lech do dai chuoi).
+Nguong  : toi da F1 tren val; hieu chinh xac suat: Platt tren val.
+Chay    : python -m scripts.run --name view2_gru_A --outputs reports/view2/v02_extended_dup1_A_summary.csv
+              -- src.view2_sequence.v02_train_gru --set A
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+TOKENS = ["dir", "src", "amt", "cnt", "dt", "newcp", "err", "method"]
+LEN_BINS = [(-1, 2, "<=2"), (2, 20, "3-20"), (20, 10**9, ">20")]
+
+
+# ----------------------------------------------------------------- chi so (numpy)
+def average_precision(y, p):
+    o = np.argsort(-p, kind="mergesort"); y = y[o]
+    tp = np.cumsum(y)
+    return float(((tp / np.arange(1, len(y) + 1)) * y).sum() / max(y.sum(), 1))
+
+
+def roc_auc(y, p):
+    r = pd.Series(p).rank().to_numpy(); n1 = y.sum(); n0 = len(y) - n1
+    if n1 == 0 or n0 == 0:
+        return float("nan")
+    return float((r[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
+
+
+def f1_bin(y, yh):
+    tp = ((y == 1) & (yh == 1)).sum(); fp = ((y == 0) & (yh == 1)).sum(); fn = ((y == 1) & (yh == 0)).sum()
+    return 2 * tp / max(2 * tp + fp + fn, 1)
+
+
+def best_threshold(y, p, rule: str = "macro_f1"):
+    """Nguong toi uu tren val. macro_f1 (mac dinh, thong nhat voi View 1) hoac f1_p (F1 lop P)."""
+    cand = np.unique(np.quantile(p, np.linspace(0.01, 0.99, 99)))
+    if rule == "f1_p":
+        return float(max(cand, key=lambda t: f1_bin(y, (p >= t).astype(int))))
+    def mf1(t):
+        yh = (p >= t).astype(int)
+        return (f1_bin(y, yh) + f1_bin(1 - y, 1 - yh)) / 2
+    return float(max(cand, key=mf1))
+
+
+def ece(y, p, bins=10):
+    b = np.clip((p * bins).astype(int), 0, bins - 1)
+    return float(sum(abs(p[b == k].mean() - y[b == k].mean()) * (b == k).mean() for k in range(bins) if (b == k).any()))
+
+
+def platt(z, y, iters=500, lr=0.1):
+    a, c = 1.0, 0.0
+    for _ in range(iters):
+        q = 1 / (1 + np.exp(-(a * z + c)))
+        a -= lr * ((q - y) * z).mean(); c -= lr * (q - y).mean()
+    return a, c
+
+
+def metrics(y, z, thr, cal):
+    p = 1 / (1 + np.exp(-z)); pc = 1 / (1 + np.exp(-(cal[0] * z + cal[1])))
+    yh = (p >= thr).astype(int)
+    return {"pr_auc": average_precision(y, p), "roc_auc": roc_auc(y, p),
+            "f1_p": f1_bin(y, yh), "macro_f1": (f1_bin(y, yh) + f1_bin(1 - y, 1 - yh)) / 2,
+            "recall_p": float(yh[y == 1].mean()) if (y == 1).any() else np.nan,
+            "precision_p": float(y[yh == 1].mean()) if yh.any() else 0.0,
+            "ece": ece(y, p), "brier": float(((p - y) ** 2).mean()),
+            "ece_platt": ece(y, pc), "brier_platt": float(((pc - y) ** 2).mean()), "base_rate": float(y.mean())}
+
+
+# ----------------------------------------------------------------- mo hinh
+def build_model(vocab_sizes: dict, emb: int, hidden: int, dropout: float):
+    import torch
+    from torch import nn
+
+    class SeqModel(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.emb = nn.ModuleDict({k: nn.Embedding(vocab_sizes[k], emb, padding_idx=0) for k in TOKENS})
+            self.pos = nn.Embedding(512, emb)
+            self.drop = nn.Dropout(dropout)
+            self.gru = nn.GRU(emb, hidden, batch_first=True)
+            self.att = nn.Linear(hidden, 1)
+            self.head = nn.Sequential(nn.Linear(hidden, hidden), nn.ReLU(), nn.Dropout(dropout), nn.Linear(hidden, 1))
+
+        def encode(self, x: dict, mask):
+            h = sum(self.emb[k](x[k]) for k in TOKENS)
+            L = mask.shape[1]
+            h = h + self.pos(torch.arange(L, device=mask.device)).unsqueeze(0)   # vi tri nhu BERT4ETH
+            h, _ = self.gru(self.drop(h))
+            s = self.att(h).squeeze(-1).masked_fill(mask == 0, -1e9)
+            w = torch.softmax(s, dim=1) * (mask.sum(1, keepdim=True) > 0)
+            return (w.unsqueeze(-1) * h).sum(1)                                  # [B, hidden]
+
+        def forward(self, x, mask):
+            return self.head(self.encode(x, mask)).squeeze(-1)
+
+    return SeqModel()
+
+
+def pu_loss(z, s, loss: str, prior: float):
+    import torch.nn.functional as F
+    zp, zu = z[s == 1], z[s == 0]
+    if loss == "pn" or prior <= 0:
+        lp = F.softplus(-zp).mean() if len(zp) else z.sum() * 0
+        lu = F.softplus(zu).mean() if len(zu) else z.sum() * 0
+        return lp + lu, False
+    if len(zp) == 0 or len(zu) == 0:
+        return z.sum() * 0, False
+    r_pos = prior * F.softplus(-zp).mean()
+    r_neg = F.softplus(zu).mean() - prior * F.softplus(zp).mean()
+    if r_neg.item() < 0:
+        return -r_neg, True                       # buoc nguoc (gamma = 1, beta = 0)
+    return r_pos + r_neg, False
+
+
+# ----------------------------------------------------------------- 1 lan chay
+def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior: float, seed: int,
+            vocab_sizes: dict, a, split: np.ndarray | None = None) -> tuple[dict, np.ndarray, np.ndarray]:
+    import torch
+    torch.manual_seed(seed); np.random.seed(seed)
+    model = build_model(vocab_sizes, a.emb, a.hidden, a.dropout)
+    opt = torch.optim.Adam(model.parameters(), lr=a.lr, weight_decay=a.weight_decay)
+    X = {k: torch.as_tensor(data[k], dtype=torch.long) for k in TOKENS}
+    M = torch.as_tensor(data["mask"], dtype=torch.long)
+    sp = idx.split.values if split is None else split
+    tr = np.where(sp == "train")[0]; va = np.where(sp == "val")[0]
+    s_t = torch.as_tensor(s_train, dtype=torch.long)
+    y = idx.y_true.values.astype(int)
+
+    def batch(b):
+        """cat cot theo do dai lon nhat trong batch (chuoi can trai) -> nhanh hon nhieu"""
+        Lb = max(int(M[b].sum(1).max()), 1)
+        return {k: X[k][b, :Lb] for k in TOKENS}, M[b, :Lb]
+
+    def predict(rows, emb=False):
+        model.eval(); out, embs = [], []
+        with torch.no_grad():
+            for i in range(0, len(rows), 512):
+                xb, mb = batch(torch.as_tensor(rows[i:i + 512]))
+                e = model.encode(xb, mb)
+                out.append(model.head(e).squeeze(-1).numpy())
+                if emb:
+                    embs.append(e.numpy())
+        return (np.concatenate(out), np.concatenate(embs) if emb else None)
+
+    best, best_state, best_ep, bad, n_back = -1.0, None, 0, 0, 0
+    rng = np.random.default_rng(seed)
+    epochs = a.fixed_epochs or a.max_epochs
+    for ep in range(1, epochs + 1):
+        model.train()
+        perm = tr[rng.permutation(len(tr))]
+        for i in range(0, len(tr), a.batch_size):
+            b = torch.as_tensor(perm[i:i + a.batch_size])
+            xb, mb = batch(b)
+            z = model(xb, mb)
+            l, back = pu_loss(z, s_t[b], loss, prior)
+            n_back += int(back)
+            opt.zero_grad(); l.backward(); opt.step()
+        if a.fixed_epochs:
+            continue
+        zv, _ = predict(va)
+        ap = average_precision(y[va], 1 / (1 + np.exp(-zv)))
+        if ap > best:
+            best, best_ep, bad = ap, ep, 0
+            best_state = {k: v.clone() for k, v in model.state_dict().items()}
+        else:
+            bad += 1
+            if bad >= a.patience:
+                break
+    if best_state is not None:
+        model.load_state_dict(best_state)
+    else:
+        best_ep = epochs
+    z_all, e_all = predict(np.arange(len(idx)), emb=True)
+    return {"best_epoch": best_ep, "nnpu_back_steps": n_back}, z_all, e_all
+
+
+# ----------------------------------------------------------------- RQ1
+def random_group_split(idx: pd.DataFrame, seed: int) -> np.ndarray:
+    """Chia ngau nhien theo group_id, giu kich thuoc train/val/test nhu chia theo thoi gian."""
+    rng = np.random.default_rng(1000 + seed)
+    sizes = idx.split.value_counts()
+    g = idx.groupby("group_id").size()
+    order = rng.permutation(g.index.values)
+    cum = g.loc[order].cumsum().values
+    n_tr, n_va = sizes.get("train", 0), sizes.get("val", 0)
+    lab = np.where(cum <= n_tr, "train", np.where(cum <= n_tr + n_va, "val", "test"))
+    return idx.group_id.map(dict(zip(order, lab))).values
+
+
+def resample_labels(y: np.ndarray, split: np.ndarray, c: float, seed: int) -> np.ndarray:
+    """SCAR: giu nhan cho round(c * so P train), con lai vao U (cung quy tac voi PU mask chung)."""
+    s = np.zeros(len(y), dtype=int)
+    p = np.where((split == "train") & (y == 1))[0]
+    k = int(round(c * len(p)))
+    if k:
+        s[np.random.default_rng(2000 + seed * 100 + int(round(c * 100))).choice(p, k, replace=False)] = 1
+    return s
+
+
+def month_metrics(P: pd.DataFrame) -> pd.DataFrame:
+    out = []
+    for (c, l, sd, m), x in P[P.split == "test"].groupby(["c", "loss", "seed", "month"]):
+        y = x.y_true.values.astype(int); p = 1 / (1 + np.exp(-x.score.values))
+        out.append({"c": c, "loss": l, "seed": sd, "month": m, "n": len(x), "n_p": int(y.sum()),
+                    "roc_auc": roc_auc(y, p), "pr_auc": average_precision(y, p) if y.sum() else np.nan,
+                    "base_rate": float(y.mean())})
+    M = pd.DataFrame(out).groupby(["c", "loss", "month"])[["n", "n_p", "roc_auc", "pr_auc", "base_rate"]].agg(["mean", "std"])
+    M.columns = [f"{x}_{y}" for x, y in M.columns]
+    return M.round(4).reset_index()
+
+
+def load_months(set_name: str, samples_dir: Path):
+    f = samples_dir / f"samples_{set_name}.csv"
+    if not f.exists():
+        return None
+    S = pd.read_csv(f)
+    if not {"sample_id", "t_star_ts"} <= set(S.columns):
+        return None
+    t = pd.to_datetime(S.t_star_ts.astype("int64"), unit="s", utc=True).dt.strftime("%Y-%m")
+    return dict(zip(S.sample_id, t))
+
+
+# ----------------------------------------------------------------- nhom
+def group_metrics(df: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    df = df.assign(len_bin=pd.cut(df.seq_len, [b[0] for b in LEN_BINS] + [LEN_BINS[-1][1]],
+                                  labels=[b[2] for b in LEN_BINS]).astype(str))
+    for col in ("age_bucket", "len_bin"):
+        for g, x in df.groupby(col):
+            y = x.y_true.values.astype(int); p = 1 / (1 + np.exp(-x.score.values))
+            rows.append({"group_type": col, "group": g, "n": len(x), "n_p": int(y.sum()),
+                         "roc_auc": roc_auc(y, p), "pr_auc": average_precision(y, p) if y.sum() else np.nan,
+                         "base_rate": float(y.mean())})
+    return pd.DataFrame(rows)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--set", default="A", choices=["A", "B", "C"])
+    ap.add_argument("--tag", default="extended_dup1", help="thu muc V01, vd extended_dup1 / strict_dup1")
+    ap.add_argument("--label-rates", default="1.0,0.5,0.25")
+    ap.add_argument("--seeds", default="0,1,2")
+    ap.add_argument("--losses", default="pn,nnpu")
+    ap.add_argument("--prior", type=float, default=None, help="ghi de pi cho nnPU (mac dinh = pi_U thuc cua train)")
+    ap.add_argument("--emb", type=int, default=32)
+    ap.add_argument("--hidden", type=int, default=64)
+    ap.add_argument("--dropout", type=float, default=0.2)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--weight-decay", type=float, default=1e-5)
+    ap.add_argument("--batch-size", type=int, default=128)
+    ap.add_argument("--max-epochs", type=int, default=30)
+    ap.add_argument("--patience", type=int, default=5)
+    ap.add_argument("--fixed-epochs", type=int, default=0, help=">0: train dung N epoch, khong chon theo val")
+    ap.add_argument("--save-emb", action="store_true")
+    ap.add_argument("--thr-rule", default="macro_f1", choices=["macro_f1", "f1_p"],
+                    help="quy tac chon nguong tren val (macro_f1 = thong nhat voi View 1)")
+    ap.add_argument("--split", default="temporal", choices=["temporal", "random"], help="RQ1: cach chia tap")
+    ap.add_argument("--samples-dir", default=str(ROOT / "data/interim/benchmark_daas"))
+    ap.add_argument("--data-dir", default=str(ROOT / "data/processed/view2"))
+    ap.add_argument("--report-dir", default=str(ROOT / "reports/view2"))
+    a = ap.parse_args(argv)
+
+    import torch
+    from src.benchmark.pu_masks import load_pu_view, load_eval_labels
+
+    d = Path(a.data_dir) / a.tag / f"set_{a.set}"
+    data = dict(np.load(d / "view2_sequences.npz"))
+    idx = pd.read_csv(d / "view2_index.csv")
+    lab = load_eval_labels(a.set)[["sample_id", "group_id", "y_true", "age_bucket"]].drop_duplicates("sample_id")
+    idx = idx.merge(lab, on="sample_id", how="left", validate="one_to_one")
+    assert idx.y_true.notna().all(), "thieu nhan tham chieu cho mot so sample_id"
+    vocab = {k: int(max(data[k].max() + 1, 2)) for k in TOKENS}
+    months = load_months(a.set, Path(a.samples_dir))
+    idx["month"] = idx.sample_id.map(months).fillna("na") if months else "na"
+    print(f"bo {a.set} | {a.tag} | split={a.split} | {len(idx)} chuoi | torch {torch.__version__} | threads {torch.get_num_threads()}")
+
+    suffix = "" if a.split == "temporal" else "_random"
+    pdir = "preds" + suffix
+    rows, preds = [], []
+    for c in [float(x) for x in a.label_rates.split(",")]:
+        for seed in [int(x) for x in a.seeds.split(",")]:
+            if a.split == "random":
+                split = random_group_split(idx, seed)
+                tr = split == "train"
+                s = resample_labels(idx.y_true.values.astype(int), split, c, seed)
+            else:
+                split = idx.split.values
+                tr = split == "train"
+                m = load_pu_view(a.set, label_rate=c, seed=seed)[["sample_id", "s_observed"]].drop_duplicates("sample_id")
+                s = idx[["sample_id"]].merge(m, on="sample_id", how="left").s_observed.fillna(0).astype(int).values
+                s = np.where(tr, s, 0)
+            va, te = split == "val", split == "test"
+            unl = tr & (s == 0)
+            pi_u = float(idx.y_true.values[unl].mean()) if unl.any() else 0.0
+            for loss in a.losses.split(","):
+                if loss == "nnpu" and c >= 1.0:
+                    continue                                    # pi_U = 0 -> nnPU vo nghia
+                prior = a.prior if a.prior is not None else pi_u
+                t0 = time.time()
+                info, z, emb = run_one(data, idx, s, loss, prior, seed, vocab, a, split=split)
+                y = idx.y_true.values.astype(int)
+                thr = best_threshold(y[va], 1 / (1 + np.exp(-z[va])), a.thr_rule)
+                cal = platt(z[va], y[va])
+                mt = metrics(y[te], z[te], thr, cal)
+                rows.append({"set": a.set, "tag": a.tag, "split_mode": a.split, "c": c, "seed": seed, "loss": loss, "prior": round(prior, 4), "thr_rule": a.thr_rule, "threshold": round(thr, 6),
+                             **info, "val_pr_auc": average_precision(y[va], 1 / (1 + np.exp(-z[va]))),
+                             **mt, "secs": round(time.time() - t0, 1)})
+                print(f"  c={c} seed={seed} {loss:4s} pi={prior:.3f} ep={info['best_epoch']:2d} "
+                      f"test PR-AUC={mt['pr_auc']:.3f} ROC-AUC={mt['roc_auc']:.3f} MacroF1={mt['macro_f1']:.3f} F1_P={mt['f1_p']:.3f} "
+                      f"({rows[-1]['secs']}s)")
+                pr = idx[["sample_id", "seq_len", "y_true", "age_bucket", "month"]].assign(
+                    split=split, score=z, c=c, seed=seed, loss=loss)
+                preds.append(pr)
+                if a.save_emb:
+                    out = d / pdir; out.mkdir(parents=True, exist_ok=True)
+                    np.savez_compressed(out / f"emb_c{c}_s{seed}_{loss}.npz", emb=emb.astype(np.float32),
+                                        sample_id=idx.sample_id.values.astype(str))
+
+    R = pd.DataFrame(rows)
+    rep = Path(a.report_dir); rep.mkdir(parents=True, exist_ok=True)
+    base = f"v02_{a.tag}_{a.set}{suffix}"
+    R.to_csv(rep / f"{base}.csv", index=False)
+    cols = ["pr_auc", "roc_auc", "f1_p", "macro_f1", "recall_p", "precision_p", "ece", "brier", "ece_platt", "base_rate"]
+    S = R.groupby(["c", "loss"])[cols].agg(["mean", "std"]).round(4)
+    S.columns = [f"{x}_{y}" for x, y in S.columns]
+    S = S.reset_index(); S.insert(0, "set", a.set); S.insert(1, "tag", a.tag); S.insert(2, "split_mode", a.split)
+    S.to_csv(rep / f"{base}_summary.csv", index=False)
+    P = pd.concat(preds, ignore_index=True)
+    out = d / pdir; out.mkdir(parents=True, exist_ok=True)
+    P.to_csv(out / "predictions.csv", index=False)
+    G = pd.concat([group_metrics(x[x.split == "test"]).assign(c=c, loss=l, seed=sd)
+                   for (c, l, sd), x in P.groupby(["c", "loss", "seed"])], ignore_index=True)
+    G = G.groupby(["c", "loss", "group_type", "group"])[["n", "n_p", "roc_auc", "pr_auc", "base_rate"]].mean().round(4)
+    G.reset_index().to_csv(rep / f"{base}_groups.csv", index=False)
+    if a.split == "temporal" and (P.month != "na").any():
+        month_metrics(P).to_csv(rep / f"{base}_months.csv", index=False)
+    (out / "run_config.json").write_text(json.dumps(vars(a), indent=1), encoding="utf-8")
+    print("\n" + S[["c", "loss", "pr_auc_mean", "pr_auc_std", "roc_auc_mean", "f1_p_mean", "recall_p_mean",
+                    "ece_mean", "base_rate_mean"]].to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
+
+```
+
+### Claude outputs\view2_rq12_v2\src\view2_sequence\v04_rq_tables.py
+```py
+#!/usr/bin/env python3
+"""
+V04 - Bang ket qua RQ1 / RQ2 cho View 2 tu cac file V02 (khong can torch).
+
+Dau vao : reports/view2/v02_<tag>_<X>.csv          (chia theo thoi gian)
+          reports/view2/v02_<tag>_<X>_random.csv   (chia ngau nhien theo nhom, --split random)
+Dau ra  : reports/view2/rq/                      (gom toan bo ket qua RQ cua View 2 vao mot cho)
+            rq1/rq1_temporal_vs_random_<tag>.csv   temporal vs random, ghep cap theo (bo, c, loss, seed)
+                                                   delta = temporal - random (am: chia ngau nhien danh gia cao hon)
+            rq1/months_<tag>_<X>.csv               chi so test theo tung thang t* (sao chep tu V02)
+            rq2/rq2_pn_vs_nnpu_<tag>.csv           nnPU - PN, ghep cap theo (bo, split, c, seed); so seed nnPU thang
+            rq2/summary_<tag>_<X>[_random].csv     bang tong hop V02 (sao chep)
+            README.md                              muc luc cac file va cach doc
+Ghi chu : moi cap chi co n = so seed (mac dinh 3) -> bao cao trung binh +- do lech chuan va so lan thang,
+          khong ket luan co y nghia thong ke.
+Chay    : python -m scripts.run --name view2_rq_tables --outputs reports/view2/rq/README.md
+              -- src.view2_sequence.v04_rq_tables
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+METRICS = ["pr_auc", "roc_auc", "macro_f1", "f1_p", "ece", "brier"]
+LOWER_BETTER = {"ece", "brier"}
+
+
+def load(rep: Path, tag: str) -> pd.DataFrame:
+    parts = []
+    for s in "ABC":
+        for suf, mode in (("", "temporal"), ("_random", "random")):
+            f = rep / f"v02_{tag}_{s}{suf}.csv"
+            if f.exists():
+                parts.append(pd.read_csv(f).assign(split_mode=mode))
+    if not parts:
+        raise SystemExit(f"khong thay reports/view2/v02_{tag}_*.csv")
+    return pd.concat(parts, ignore_index=True)
+
+
+def fmt(x: pd.Series) -> str:
+    return f"{x.mean():.3f} ± {x.std(ddof=1):.3f}" if len(x) > 1 else f"{x.mean():.3f}"
+
+
+def rq1(R: pd.DataFrame) -> pd.DataFrame:
+    key = ["set", "c", "loss", "seed"]
+    T = R[R.split_mode == "temporal"].set_index(key)[METRICS]
+    Q = R[R.split_mode == "random"].set_index(key)[METRICS]
+    J = T.join(Q, lsuffix="_temporal", rsuffix="_random", how="inner").reset_index()
+    if J.empty:
+        return J
+    rows = []
+    for (s, c, l), x in J.groupby(["set", "c", "loss"]):
+        r = {"set": s, "c": c, "loss": l, "n_seeds": len(x)}
+        for m in ["pr_auc", "roc_auc", "macro_f1", "f1_p"]:
+            d = x[f"{m}_temporal"] - x[f"{m}_random"]
+            r[f"{m}_temporal"] = fmt(x[f"{m}_temporal"]); r[f"{m}_random"] = fmt(x[f"{m}_random"])
+            r[f"{m}_delta"] = round(d.mean(), 4); r[f"{m}_random_higher"] = f"{int((d < 0).sum())}/{len(d)}"
+        rows.append(r)
+    return pd.DataFrame(rows).sort_values(["set", "c", "loss"], ascending=[True, False, False])
+
+
+def rq2(R: pd.DataFrame) -> pd.DataFrame:
+    key = ["set", "split_mode", "c", "seed"]
+    A = R[R.loss == "pn"].set_index(key)[METRICS]
+    B = R[R.loss == "nnpu"].set_index(key)[METRICS]
+    J = A.join(B, lsuffix="_pn", rsuffix="_nnpu", how="inner").reset_index()
+    rows = []
+    for (s, sp, c), x in J.groupby(["set", "split_mode", "c"]):
+        r = {"set": s, "split_mode": sp, "c": c, "n_seeds": len(x)}
+        for m in METRICS:
+            d = x[f"{m}_nnpu"] - x[f"{m}_pn"]
+            better = (d < 0) if m in LOWER_BETTER else (d > 0)    # ECE, Brier: thap hon la tot hon
+            r[f"{m}_pn"] = fmt(x[f"{m}_pn"]); r[f"{m}_nnpu"] = fmt(x[f"{m}_nnpu"])
+            r[f"{m}_diff"] = round(d.mean(), 4); r[f"{m}_nnpu_wins"] = f"{int(better.sum())}/{len(d)}"
+        rows.append(r)
+    return pd.DataFrame(rows).sort_values(["split_mode", "set", "c"], ascending=[False, True, False])
+
+
+def write_readme(out: Path, tag: str, files: list[str]):
+    lines = [f"# Ket qua RQ1 / RQ2 - View 2 ({tag})", "",
+             "Sinh tu dong boi `python -m src.view2_sequence.v04_rq_tables`. Khong sua tay.", "",
+             "| File | Noi dung |", "|---|---|"]
+    desc = {"rq1_temporal": "RQ1: chia theo thoi gian vs ngau nhien; delta = temporal - random (am: random danh gia cao hon)",
+            "months_": "RQ1: PR-AUC / ROC-AUC tren test theo tung thang t*",
+            "rq2_pn": "RQ2: nnPU - PN ghep cap theo seed; nnpu_wins = so seed nnPU tot hon (ECE, Brier: thap hon la tot)",
+            "summary_": "Bang tong hop V02 (mean +- std qua seed)"}
+    for f in files:
+        d = next((v for k, v in desc.items() if Path(f).name.startswith(k)), "")
+        lines.append(f"| `{f}` | {d} |")
+    lines += ["", "Moi cap so sanh chi co n = so seed: bao cao xu huong, khong ket luan y nghia thong ke."]
+    (out / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="extended_dup1")
+    ap.add_argument("--report-dir", default=str(ROOT / "reports/view2"))
+    ap.add_argument("--out-dir", default=None, help="mac dinh <report-dir>/rq")
+    a = ap.parse_args(argv)
+    rep = Path(a.report_dir)
+    out = Path(a.out_dir) if a.out_dir else rep / "rq"
+    (out / "rq1").mkdir(parents=True, exist_ok=True); (out / "rq2").mkdir(parents=True, exist_ok=True)
+    R = load(rep, a.tag)
+    t1, t2 = rq1(R), rq2(R)
+    f1 = out / "rq1" / f"rq1_temporal_vs_random_{a.tag}.csv"
+    f2 = out / "rq2" / f"rq2_pn_vs_nnpu_{a.tag}.csv"
+    t1.to_csv(f1, index=False)
+    t2.to_csv(f2, index=False)
+    copied = []
+    for s in "ABC":
+        for src, dst in ((rep / f"v02_{a.tag}_{s}_months.csv", out / "rq1" / f"months_{a.tag}_{s}.csv"),
+                         (rep / f"v02_{a.tag}_{s}_summary.csv", out / "rq2" / f"summary_{a.tag}_{s}.csv"),
+                         (rep / f"v02_{a.tag}_{s}_random_summary.csv", out / "rq2" / f"summary_{a.tag}_{s}_random.csv")):
+            if src.exists():
+                dst.write_bytes(src.read_bytes()); copied.append(dst.relative_to(out).as_posix())
+    write_readme(out, a.tag, [f1.relative_to(out).as_posix(), f2.relative_to(out).as_posix()] + copied)
+    pd.set_option("display.width", 200)
+    for m in ["pr_auc", "macro_f1"]:
+        print(f"== RQ1: temporal vs random ({m}; delta = temporal - random)")
+        if len(t1):
+            print(t1[["set", "c", "loss", f"{m}_temporal", f"{m}_random", f"{m}_delta", f"{m}_random_higher"]].to_string(index=False))
+        else:
+            print("  (chua co file *_random.csv - chay V02 voi --split random)")
+        print()
+    for m in ["pr_auc", "macro_f1", "ece"]:
+        print(f"== RQ2: nnPU - PN ({m})")
+        print(t2[["set", "split_mode", "c", f"{m}_pn", f"{m}_nnpu", f"{m}_diff", f"{m}_nnpu_wins"]].to_string(index=False))
+        print()
+    print(f"\n-> {out}  (xem {out / 'README.md'})")
+
+
+if __name__ == "__main__":
+    main()
+
+```
+
+### Claude outputs\view2_rq12_v2\src\view2_sequence\__init__.py
+```py
+
+```
+
+### Claude outputs\view2_rq12_v2\tests\test_view2_v01.py
+```py
+"""Test V01 (View 2 cap tai khoan) tren du lieu gia, khong can benchmark that."""
+import numpy as np
+import pandas as pd
+
+from src.view2_sequence import v01_build_sequences as v
+
+A = "0xaaa"
+DAY = 86400
+
+
+def ev_row(src, fr, to, ts, val, tok="", dec=18, mid="", err=0, block=None, txi=0):
+    return {"sample_id": "s", "source": src, "tx_hash": f"h{ts}{fr}{to}", "block_number": block or ts,
+            "timestamp": ts, "tx_index": txi, "trace_id": "", "from_address": fr, "to_address": to,
+            "value_raw": str(val), "token_address": tok, "token_decimal": dec, "method_id": mid,
+            "function_name": "", "call_type": "", "is_error": err, "contract_created": "", "gas_used": 0}
+
+
+class FakeBD:
+    def __init__(self, data):
+        self.data = data                                   # split -> list[(row, ev)]
+
+    def iter_accounts(self, split):
+        yield from self.data.get(split, [])
+
+
+def make_bd():
+    e1 = pd.DataFrame([
+        ev_row("normal", "0xbbb", A, 1000, 10**17),                  # in 0.1 ETH
+        ev_row("normal", "0xbbb", A, 1000 + DAY, 10**17),            # lap, < 3 ngay -> gop
+        ev_row("normal", "0xbbb", A, 1000 + 5 * DAY, 10**17),        # > 3 ngay -> khong gop
+        ev_row("internal", "0xccc", A, 2000, 2 * 10**18),            # internal in
+        ev_row("erc20", "0xddd", A, 3000, 500 * 10**6, tok="0xusdt", dec=6),
+        ev_row("normal", A, "0xeee", 4000, 0, mid="0x095ea7b3"),     # out, approve
+        ev_row("internal", "0xx1", "0xx2", 4500, 1),                 # vi khong tham gia -> bo
+    ])
+    e2 = pd.DataFrame([ev_row("erc20", "0xfff", "0xa2", 100, 10**18, tok="0xtok")])  # chi 1 su kien
+    rows = [({"sample_id": "A_1_P", "address": A, "t_star_ts": 10**9}, e1),
+            ({"sample_id": "A_2_BE", "address": "0xa2", "t_star_ts": 10**9}, e2)]
+    return FakeBD({"train": rows, "val": [], "test": []})
+
+
+def test_dedup_like_bert4eth():
+    raw = v.account_elements(make_bd().data["train"][0][1], A, "extended")
+    assert len(raw) == 6                                              # bo su kien trung gian
+    merged = v.dedup(raw)
+    nin = [e for e in merged if e["src"] == "normal" and e["dir"] == "in"]
+    assert len(nin) == 2 and nin[0]["cnt"] == 2 and nin[0]["ts"] == 1000
+    assert abs(nin[0]["val"] - 2 * 10**5) < 1e-6                      # micro-ETH cong lai
+
+
+def test_strict_mode_only_normal():
+    raw = v.account_elements(make_bd().data["train"][0][1], A, "strict")
+    assert {e["src"] for e in raw} == {"normal"}
+
+
+def test_buckets():
+    assert v.eth_bucket(0) == 1 and v.eth_bucket(591) == 2 and v.eth_bucket(592) == 3
+    assert v.eth_bucket(10**12) == 12
+    assert v.cnt_bucket(8) == 8                                       # sua loi goc cua BERT4ETH
+    assert v.cnt_bucket(7) == 7 and v.cnt_bucket(11) == 9 and v.cnt_bucket(21) == 10
+    assert v.dt_bucket(None) == 1 and v.dt_bucket(0) == 2
+
+
+def test_build_set_shapes_order_and_no_leak():
+    arrays, index, spec = v.build_set(make_bd(), max_len=4, min_method_count=1)
+    assert arrays["dir"].shape == (2, 4) and arrays["mask"].shape == (2, 4)
+    assert index.loc[0, "seq_len"] == 4 and index.loc[0, "truncated"] == 1   # 5 phan tu sau gop, L = 4
+    assert index.loc[1, "seq_len"] == 1 and arrays["mask"][1].tolist() == [1, 0, 0, 0]
+    # chi con so nguyen, khong co chuoi dia chi / hash
+    for k in v.TOKENS:
+        assert np.issubdtype(arrays[k].dtype, np.integer)
+    # thu tu tang dan: phan tu cuoi la giao dich muon nhat (normal in tai 1000 + 5 ngay)
+    last = index.loc[0, "seq_len"] - 1
+    assert arrays["dir"][0, last] == v.DIR["in"] and arrays["src"][0, last] == v.SRC["normal"]
+    assert spec["method_vocab"]["0x095ea7b3"] in arrays["method"][0].tolist()
+    # pad = 0 o moi token
+    assert all(arrays[k][1, 1:].sum() == 0 for k in v.TOKENS)
+    # erc20 dung ma rieng >= 13
+    assert set(arrays["amt"][arrays["src"] == v.SRC["erc20"]]) <= set(range(13, 30))
+
+
+def test_length_report():
+    _, index, _ = v.build_set(make_bd(), max_len=4, min_method_count=1)
+    rep = v.length_report(index, "A", "extended", True)
+    assert list(rep.split) == ["train", "val", "test"]
+    assert rep.loc[0, "n"] == 2
+
+```
+
+### Claude outputs\view2_rq12_v2\tests\test_view2_v02.py
+```py
+"""Test V02 tren du lieu gia: chay duoc, khong loi, hoc duoc tin hieu ro rang. Can torch."""
+import json
+import sys
+import types
+
+import numpy as np
+import pandas as pd
+import pytest
+
+torch = pytest.importorskip("torch")
+from src.view2_sequence import v01_build_sequences as v1   # noqa: E402
+from src.view2_sequence import v02_train_gru as v2         # noqa: E402
+from tests.test_view2_v01 import ev_row, FakeBD      # noqa: E402
+
+
+def make_world(n=240, seed=0):
+    rng = np.random.default_rng(seed)
+    data, lab = {"train": [], "val": [], "test": []}, []
+    for i in range(n):
+        y = int(i % 3 == 0)
+        split = ["train", "train", "val", "test"][i % 4]
+        a = f"0xa{i}"
+        evs = []
+        for t in range(int(rng.integers(3, 12))):
+            if y:   # P: nhan token tu nhieu nguon
+                evs.append(ev_row("erc20", f"0xs{rng.integers(1000)}", a, 1000 + t * 50, 10**18, tok="0xt"))
+            else:   # BE: gui ETH cho it doi tac, cach xa
+                evs.append(ev_row("normal", a, f"0xc{rng.integers(3)}", 1000 + t * 5 * 86400, 10**17))
+        sid = f"S{i}"
+        data[split].append(({"sample_id": sid, "address": a, "t_star_ts": 10**9}, pd.DataFrame(evs)))
+        lab.append({"sample_id": sid, "group_id": i, "split": split, "y_true": y, "age_bucket": "<1d"})
+    return FakeBD(data), pd.DataFrame(lab)
+
+
+def test_v02_end_to_end(tmp_path, monkeypatch):
+    bd, lab = make_world()
+    arrays, index, spec = v1.build_set(bd, max_len=16, min_method_count=1)
+    d = tmp_path / "view2" / "extended_dup1" / "set_A"
+    d.mkdir(parents=True)
+    np.savez_compressed(d / "view2_sequences.npz", **arrays)
+    index.to_csv(d / "view2_index.csv", index=False)
+    (d / "view2_spec.json").write_text(json.dumps(spec))
+
+    def load_pu_view(s, label_rate, seed):
+        rng = np.random.default_rng(seed)
+        m = lab[["sample_id", "split", "y_true"]].copy()
+        keep = rng.random(len(m)) < label_rate
+        m["s_observed"] = ((m.split == "train") & (m.y_true == 1) & keep).astype(int)
+        return m
+
+    pkg = types.ModuleType("src.benchmark"); mod = types.ModuleType("src.benchmark.pu_masks")
+    mod.load_pu_view = load_pu_view; mod.load_eval_labels = lambda s: lab
+    monkeypatch.setitem(sys.modules, "src.benchmark", pkg)
+    monkeypatch.setitem(sys.modules, "src.benchmark.pu_masks", mod)
+
+    rep = tmp_path / "rep"
+    v2.main(["--set", "A", "--label-rates", "1.0,0.5", "--seeds", "0", "--max-epochs", "15",
+             "--data-dir", str(tmp_path / "view2"), "--report-dir", str(rep)])
+    R = pd.read_csv(rep / "v02_extended_dup1_A.csv")
+    assert set(zip(R.c, R.loss)) == {(1.0, "pn"), (0.5, "pn"), (0.5, "nnpu")}   # c = 1 khong chay nnPU
+    assert (R[R.c == 1.0].prior == 0).all() and (R[R.c == 0.5].prior > 0).all()
+    assert R.roc_auc.min() > 0.9                                                 # tin hieu ro -> hoc duoc
+    assert (rep / "v02_extended_dup1_A_summary.csv").exists()
+    G = pd.read_csv(rep / "v02_extended_dup1_A_groups.csv")
+    assert {"age_bucket", "len_bin"} <= set(G.group_type)
+    P = pd.read_csv(d / "preds" / "predictions.csv")
+    assert len(P) == len(index) * 3 and P.score.notna().all()
+
+
+def test_nnpu_loss_nonnegative_branch():
+    z = torch.tensor([5.0, -5.0, -5.0, -5.0], requires_grad=True)
+    s = torch.tensor([1, 0, 0, 0])
+    l, back = v2.pu_loss(z, s, "nnpu", prior=0.9)        # P diem cao, U diem thap -> phan am < 0 -> buoc nguoc
+    assert back and l.item() > 0
+    l2, back2 = v2.pu_loss(z, s, "pn", prior=0.9)
+    assert not back2
+
+
+def test_random_group_split_keeps_groups_and_sizes():
+    idx = pd.DataFrame({"sample_id": [f"S{i}" for i in range(300)],
+                        "group_id": [i // 3 for i in range(300)],
+                        "split": ["train"] * 150 + ["val"] * 60 + ["test"] * 90})
+    sp = v2.random_group_split(idx, seed=0)
+    d = idx.assign(new=sp)
+    assert (d.groupby("group_id").new.nunique() == 1).all()            # khong tach nhom
+    cnt = d.new.value_counts()
+    assert abs(cnt["train"] - 150) <= 3 and abs(cnt["val"] - 60) <= 3
+    assert not (sp == idx.split.values).all()                          # thuc su xao tron
+    y = np.array([1, 0, 0] * 100)
+    s = v2.resample_labels(y, sp, 0.5, seed=0)
+    assert s[sp != "train"].sum() == 0 and s.sum() == round(0.5 * ((sp == "train") & (y == 1)).sum())
+
+
+def test_v02_random_split_and_rq_tables(tmp_path, monkeypatch):
+    bd, lab = make_world()
+    arrays, index, spec = v1.build_set(bd, max_len=16, min_method_count=1)
+    d = tmp_path / "view2" / "extended_dup1" / "set_A"
+    d.mkdir(parents=True)
+    np.savez_compressed(d / "view2_sequences.npz", **arrays)
+    index.to_csv(d / "view2_index.csv", index=False)
+    pkg = types.ModuleType("src.benchmark"); mod = types.ModuleType("src.benchmark.pu_masks")
+
+    def load_pu_view(s, label_rate, seed):
+        m = lab[["sample_id", "split", "y_true"]].copy()
+        m["s_observed"] = ((m.split == "train") & (m.y_true == 1)).astype(int)
+        return m
+    mod.load_pu_view = load_pu_view; mod.load_eval_labels = lambda s: lab
+    monkeypatch.setitem(sys.modules, "src.benchmark", pkg)
+    monkeypatch.setitem(sys.modules, "src.benchmark.pu_masks", mod)
+    pd.DataFrame({"sample_id": lab.sample_id, "t_star_ts": 1712000000 + (lab.group_id % 3) * 2700000}).to_csv(
+        tmp_path / "samples_A.csv", index=False)
+    rep = tmp_path / "rep"
+    common = ["--set", "A", "--label-rates", "1.0,0.5", "--seeds", "0,1", "--max-epochs", "5",
+              "--data-dir", str(tmp_path / "view2"), "--report-dir", str(rep), "--samples-dir", str(tmp_path)]
+    v2.main(common)
+    v2.main(common + ["--split", "random"])
+    assert (rep / "v02_extended_dup1_A_months.csv").exists()
+    assert (rep / "v02_extended_dup1_A_random.csv").exists() and (d / "preds_random" / "predictions.csv").exists()
+    from src.view2_sequence import v04_rq_tables as v4
+    v4.main(["--report-dir", str(rep)])
+    rq = rep / "rq"
+    t1 = pd.read_csv(rq / "rq1" / "rq1_temporal_vs_random_extended_dup1.csv")
+    t2 = pd.read_csv(rq / "rq2" / "rq2_pn_vs_nnpu_extended_dup1.csv")
+    assert (rq / "README.md").exists() and (rq / "rq1" / "months_extended_dup1_A.csv").exists()
+    assert (rq / "rq2" / "summary_extended_dup1_A_random.csv").exists()
+    assert set(t1.c) == {1.0, 0.5} and (t1.n_seeds == 2).all()
+    assert set(t2.split_mode) == {"temporal", "random"} and (t2.c == 0.5).all()
+
+
+def test_best_threshold_rules():
+    import numpy as np
+    from src.view2_sequence.v02_train_gru import best_threshold, f1_bin
+    rng = np.random.default_rng(0)
+    y = (rng.random(400) < 0.3).astype(int)
+    p = np.clip(0.35 * y + rng.random(400) * 0.65, 0, 1)
+    t_m, t_p = best_threshold(y, p, "macro_f1"), best_threshold(y, p, "f1_p")
+    mf1 = lambda t: (f1_bin(y, (p >= t).astype(int)) + f1_bin(1 - y, (p < t).astype(int))) / 2
+    assert mf1(t_m) >= mf1(t_p) - 1e-12
+    assert f1_bin(y, (p >= t_p).astype(int)) >= f1_bin(y, (p >= t_m).astype(int)) - 1e-12
+
+```
+
+### legacy\contract_pilot\tests\test_view2_pipeline.py
+```py
+# File: tests/test_view2_pipeline.py
+"""Kiem thu pipeline View 2 (src/view2). Chay: pytest tests/test_view2_pipeline.py -q"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from src.view2.build_sequences import (NUM_FEATS, assign_split, build_elements, compute_windows,  # noqa: E402
+                                       dedupe, filter_window, run)
+from src.view2.etherscan_client import EtherscanClient  # noqa: E402
+
+DAY = 86400
+A, B = "0x" + "a" * 40, "0x" + "b" * 40
+VICTIM, FACTORY, X = "0x" + "1" * 40, "0x" + "2" * 40, "0x" + "3" * 40
+WEI = 10 ** 18
+
+
+def ev(target, source, h, block, ts, frm, to, value="0", tx_index=None, **kw):
+    row = dict(target_address=target, source=source, tx_hash=h, block_number=block, timestamp=ts,
+               tx_index=tx_index, trace_id=kw.get("trace_id"), from_address=frm, to_address=to,
+               value_raw=str(value), token_address=kw.get("token", ""), token_decimal=kw.get("dec"),
+               method_id=kw.get("method_id", ""), function_name=kw.get("fn", ""),
+               call_type=kw.get("call_type", ""), is_error=kw.get("is_error", 0),
+               contract_created=kw.get("created", ""), gas_used=kw.get("gas"),
+               in_sigmetrics_tx_log=kw.get("sig", False))
+    return row
+
+
+def frame(rows):
+    df = pd.DataFrame(rows)
+    df["tx_index"] = df["tx_index"].astype("Int64")
+    df["gas_used"] = df["gas_used"].astype("Int64")
+    return df
+
+
+T0 = 1_700_000_000
+
+
+@pytest.fixture
+def toy():
+    """A: nan nhan gui ETH 12s TRUOC khi hop dong duoc tao bang create2 (dia chi CREATE2), roi 1 giao dich
+    sau cutoff. B: hop dong binh thuong, 3 giao dich."""
+    rows = [
+        ev(A, "normal", "0xh1", 100, T0 - 12, VICTIM, A, WEI // 10, 5, method_id="0xaad3ec96",
+           fn="claim(address _buyer, uint256 _amount)", gas=50000, sig=True),
+        ev(A, "internal", "0xh2", 101, T0, FACTORY, "", 0, None, trace_id="0", call_type="create2", created=A),
+        ev(A, "normal", "0xh3", 500, T0 - 12 + 7 * DAY, VICTIM, A, WEI, 0),  # dung tai cutoff -> loai
+        ev(B, "normal", "0xb1", 100, T0, X, "", 0, 1, created=B, gas=900000),
+        ev(B, "normal", "0xb3", 102, T0 + 90, B, X, 2 * WEI, 0, gas=21000),
+        ev(B, "normal", "0xb2", 102, T0 + 90, X, B, WEI, 3, method_id="0xa9059cbb", fn="transfer(address,uint256)", gas=30000),
+        ev(B, "erc20", "0xb2", 102, T0 + 90, X, B, 10 ** 30, 3, token="0xtok", dec=18),
+    ]
+    creation = pd.DataFrame([
+        {"address": A, "creation_tx": "0xh2", "creation_ts": T0},
+        {"address": B, "creation_tx": "0xb1", "creation_ts": T0},
+    ])
+    labels = pd.DataFrame([{"address": A, "label_status": "positive"}, {"address": B, "label_status": "unlabeled"}])
+    return creation, frame(rows), labels
+
+
+def test_window_anchor_includes_pre_deploy_and_excludes_cutoff(toy):
+    creation, events, _ = toy
+    w = compute_windows(creation, events, 7 * DAY)
+    wa = w.set_index("address").loc[A]
+    assert wa.obs_start == T0 - 12 and wa.pre_deploy_lead_s == 12
+    kept = filter_window(events, w)
+    a_hashes = set(kept.loc[kept.target_address == A, "tx_hash"])
+    assert a_hashes == {"0xh1", "0xh2"}          # 0xh3 nam dung tai cutoff -> bi loai (t < cutoff)
+
+
+def test_max_lookback_limits_pre_deploy(toy):
+    creation, events, _ = toy
+    w = compute_windows(creation, events, 7 * DAY, max_lookback_s=5)
+    assert w.set_index("address").loc[A, "obs_start"] == T0 - 5
+
+
+def test_elements_order_direction_dt_and_no_eth_token_mixing(toy):
+    creation, events, _ = toy
+    el = build_elements(filter_window(events, compute_windows(creation, events, 7 * DAY)))
+    a = el[el.target_address == A]
+    assert a["direction"].tolist() == ["in", "create"]
+    assert a["is_pre_deploy"].tolist() == [1, 0]
+    assert a["dt_mask"].tolist() == [0, 1] and a["dt"].tolist() == [0, 12]
+    b = el[el.target_address == B]
+    # cung block 102: tx_index 0 (0xb3) truoc tx_index 3 (0xb2)
+    assert b["tx_hash"].tolist() == ["0xb1", "0xb3", "0xb2"]
+    b2 = b.set_index("tx_hash").loc["0xb2"]
+    assert b2.eth_in == pytest.approx(1.0)       # 10**30 don vi token KHONG cong vao ETH
+    assert b2.n_tok_in == 1 and b2.direction == "in"
+    assert b.set_index("tx_hash").loc["0xb3"].eth_out == pytest.approx(2.0)
+
+
+def test_order_uncertain_flag_when_tx_index_missing():
+    rows = [ev(A, "internal", "0xp", 10, T0, FACTORY, A, 0, None, trace_id="0"),
+            ev(A, "normal", "0xq", 10, T0, VICTIM, A, 0, 7)]
+    creation = pd.DataFrame([{"address": A, "creation_tx": "", "creation_ts": T0}])
+    events = frame(rows)
+    el = build_elements(filter_window(events, compute_windows(creation, events, DAY)))
+    assert el["tx_hash"].tolist() == ["0xq", "0xp"]          # NA xep cuoi block
+    assert el["order_uncertain"].tolist() == [1, 1]
+
+
+def test_dedupe_internal_and_normal():
+    rows = [ev(A, "normal", "0xn", 1, T0, VICTIM, A, 1, 0)] * 2 + \
+           [ev(A, "internal", "0xi", 1, T0, A, X, 5, None, trace_id="0_1")] * 3
+    d, dropped = dedupe(frame(rows))
+    assert len(d) == 2 and dropped == 3
+
+
+def test_split_rules_gap_prevents_train_spilling_past_t1():
+    w = pd.DataFrame({"obs_start": [0, 90, 100, 150, 210, 300], "cutoff": [50, 120, 140, 205, 260, 350]})
+    assert assign_split(w, 100, 200).tolist() == ["train", "gap", "val", "gap", "test", "test"]
+
+
+def test_normalizer_fit_only_on_train_and_labels_not_in_tensors(toy):
+    creation, events, labels = toy
+    t1, t2 = "2023-11-14T22:13:20Z", "2023-11-30T00:00:00Z"   # T0 = 2023-11-14T22:13:20Z
+    # A, B deu bat dau tai/truoc T0 -> chinh lai de A la train, B la test
+    creation2 = creation.copy()
+    events2 = events.copy()
+    shift = 40 * DAY
+    events2.loc[events2.target_address == B, "timestamp"] += shift
+    creation2.loc[creation2.address == B, "creation_ts"] += shift
+    creation2.loc[creation2.address == A, "creation_ts"] -= 30 * DAY
+    events2.loc[events2.target_address == A, "timestamp"] -= 30 * DAY
+
+    T, meta, spec, _ = run(creation2, events2, labels, t1=t1, t2=t2)
+    assert dict(zip(meta.address, meta.split)) == {A: "train", B: "test"}
+    assert spec["normalizer_fit_split"] == "train"
+
+    # doi gia tri cua dia chi test -> tham so chuan hoa khong doi
+    events3 = events2.copy()
+    events3.loc[events3.target_address == B, "value_raw"] = str(10 ** 24)
+    _, _, spec3, _ = run(creation2, events3, labels, t1=t1, t2=t2)
+    assert spec3["normalizer"] == spec["normalizer"]
+
+    # dao nhan -> tensor giong het (nhan khong di vao tensor)
+    flipped = labels.assign(label_status=labels.label_status.map({"positive": "unlabeled", "unlabeled": "positive"}))
+    T2, _, _, _ = run(creation2, events2, flipped, t1=t1, t2=t2)
+    for k in T:
+        np.testing.assert_array_equal(T[k], T2[k])
+    assert set(T) == {"X_num", "X_dir", "X_method", "mask"}
+
+
+def test_padding_left_and_shapes(toy):
+    creation, events, labels = toy
+    T, meta, _, _ = run(creation, events, labels, max_len=4)
+    assert T["X_num"].shape == (2, 4, len(NUM_FEATS))
+    ia = meta.index[meta.address == A][0]
+    assert T["mask"][ia].tolist() == [0, 0, 1, 1]
+    assert (T["X_num"][ia][T["mask"][ia] == 0] == 0).all()
+
+
+def test_method_policies(toy):
+    creation, events, labels = toy
+    _, _, spec_keep, el_keep = run(creation, events, labels, method_policy="keep")
+    assert "0xaad3ec96" in spec_keep["method_vocab"]
+    T_drop, _, spec_drop, _ = run(creation, events, labels, method_policy="drop")
+    assert set(np.unique(T_drop["X_method"])) <= {0, 1}
+    _, _, spec_mask, el_mask = run(creation, events, labels, method_policy="mask_keywords", keywords=["claim"])
+    assert "0xaad3ec96" not in spec_mask["method_vocab"]      # claim(...) bi che
+    assert "0xa9059cbb" in spec_mask["method_vocab"]          # transfer khong khop tu khoa
+
+
+# ------------------------------------------------------------------ client
+class FakeResp:
+    def __init__(self, data):
+        self.status_code, self._d = 200, data
+
+    def json(self):
+        return self._d
+
+
+class FakeSession:
+    """Moi block co `per_block` ban ghi; tra ve dung theo startblock/endblock/page/offset."""
+    def __init__(self, per_block=3):
+        self.per_block, self.calls = per_block, []
+
+    def get(self, url, params, timeout):
+        self.calls.append(dict(params))
+        s, e, page, off = int(params["startblock"]), int(params["endblock"]), int(params["page"]), int(params["offset"])
+        rows = [{"hash": f"0x{b:04d}{k}", "blockNumber": str(b)} for b in range(s, e + 1) for k in range(self.per_block)]
+        chunk = rows[(page - 1) * off: page * off]
+        if not chunk:
+            return FakeResp({"status": "0", "message": "No transactions found", "result": []})
+        return FakeResp({"status": "1", "message": "OK", "result": chunk})
+
+
+def test_client_bisects_saturated_ranges_and_caches_by_params(tmp_path):
+    sess = FakeSession(per_block=3)
+    c = EtherscanClient("k", tmp_path, rate_limit=0, session=sess)
+    res = c.list_range("txlist", A, 0, 9, offset=4, max_records=8)   # 30 ban ghi > tran 8
+    hashes = [r["hash"] for r in res["rows"]]
+    assert len(set(hashes)) == 30 and res["saturated_ranges"] == []
+    assert all("apikey" not in json.loads(p.read_text()) for p in tmp_path.rglob("*.json"))
+    n = c.n_network_calls
+    c.list_range("txlist", A, 0, 9, offset=4, max_records=8)
+    assert c.n_network_calls == n                                    # lan 2 doc cache
+    queried = {(int(p["startblock"]), int(p["endblock"])) for p in sess.calls}
+    assert (1, 6) not in queried
+    c.list_range("txlist", A, 1, 6, offset=4, max_records=8)
+    assert c.n_network_calls > n                                     # khoang moi -> khong dung nham cache
+
+
+def test_client_reports_single_block_saturation(tmp_path):
+    c = EtherscanClient("k", tmp_path, rate_limit=0, session=FakeSession(per_block=20))
+    res = c.list_range("txlist", A, 5, 5, offset=4, max_records=8)
+    assert res["saturated_ranges"] == [(5, 5)]
+
+
+# ------------------------------------------------------------- pilot data
+PILOT = ROOT / "data/pilot/combined/pilot_20_transactions_before_cutoff.parquet"
+
+
+@pytest.mark.skipif(not PILOT.exists(), reason="Khong co du lieu pilot")
+def test_pilot_recovers_pre_deploy_victim_calls():
+    from src.view2.adapt_pilot import adapt
+    creation, events = adapt(pd.read_parquet(PILOT), pd.read_csv(ROOT / "data/processed/view1/view1_metadata_pilot.csv"))
+    labels = pd.read_csv(ROOT / "data/pilot/combined/pilot_20_addresses.csv")
+    _, meta, _, _ = run(creation, events, labels)
+    pos = meta[meta.label_status == "positive"]
+    assert (pos.n_pre_deploy > 0).sum() == 4
+    assert (meta.seq_len_raw > 0).all()
 ```
 
 ### scripts\run.py
@@ -35844,6 +37238,401 @@ if __name__ == "__main__":
 
 ```
 
+### src\view2\collect_events.py
+```py
+#!/usr/bin/env python3
+# File: src/view2/collect_events.py
+"""
+View 2 - Giai doan A: thu thap su kien on-chain cho tung dia chi hop dong.
+
+Dau vao : mot hay nhieu CSV co cot `address` (vd. danh sach P lay tu phishing_contracts.log,
+          danh sach U tu src/sample_unlabeled.py). Cot nhan (neu co) BI BO QUA o giai doan nay.
+Dau ra  : data/interim/view2/
+          creation.parquet          1 dong / dia chi: creation tx, creator, factory, block, timestamp
+          events.parquet            bang dai, 1 dong / su kien tho (normal | internal | erc20 | erc721)
+          collection_report.csv     trang thai thu thap tung dia chi
+
+Quy tac:
+- Khoang khoi lay = [0, block(T_creation + window)]. Bat dau tu 0 (khong phai block tao)
+  vi dia chi CREATE2 co the nhan giao dich TRUOC khi hop dong ton tai.
+  Moc observation_start / cutoff duoc tinh o giai doan B, khong o day.
+- Mac dinh lay normal + internal (positive tao qua factory chi xuat hien trong internal).
+  Token (erc20, erc721) la tuy chon.
+- Giao dich chi co su kien internal/token khong co transactionIndex trong ket qua
+  txlistinternal -> tra them eth_getTransactionByHash (tuy chon --resolve-tx-index).
+- `in_sigmetrics_tx_log` chi de KIEM TRA, khong duoc dung lam dac trung (ro ri nhan).
+
+Vi du:
+  python -m src.view2.collect_events \
+      --addresses data/pilot/combined/pilot_20_addresses.csv \
+      --sources normal,internal,erc20 --window-days 7
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+from typing import Dict, List, Set
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from src.view2.etherscan_client import EtherscanClient, EtherscanError  # noqa: E402
+
+SOURCE_ACTION = {"normal": "txlist", "internal": "txlistinternal",
+                 "erc20": "tokentx", "erc721": "tokennfttx"}
+
+EVENT_COLUMNS = [
+    "target_address", "source", "tx_hash", "block_number", "timestamp", "tx_index",
+    "trace_id", "from_address", "to_address", "value_raw", "token_address", "token_decimal",
+    "method_id", "function_name", "call_type", "is_error", "contract_created",
+    "gas_used", "in_sigmetrics_tx_log",
+]
+
+
+def _lower(x) -> str:
+    return (x or "").lower()
+
+
+def _int_or_none(x):
+    try:
+        return int(x) if x not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def normalize_rows(target: str, source: str, rows: List[dict], sig_tx: Set[str]) -> List[dict]:
+    """Chuan hoa ban ghi tho Etherscan ve schema EVENT_COLUMNS. Giu gia tri goc dang chuoi."""
+    out = []
+    for r in rows:
+        h = _lower(r.get("hash"))
+        inp = r.get("input") or ""
+        if source == "normal":
+            method_id = inp[:10].lower() if inp.startswith("0x") and len(inp) >= 10 else ""
+        else:
+            method_id = ""
+        out.append({
+            "target_address": target,
+            "source": source,
+            "tx_hash": h,
+            "block_number": int(r.get("blockNumber")),
+            "timestamp": int(r.get("timeStamp")),
+            "tx_index": _int_or_none(r.get("transactionIndex")),
+            "trace_id": r.get("traceId") if source == "internal" else None,
+            "from_address": _lower(r.get("from")),
+            "to_address": _lower(r.get("to")),
+            "value_raw": str(r.get("value") or "0"),
+            "token_address": _lower(r.get("contractAddress")) if source in ("erc20", "erc721") else "",
+            "token_decimal": _int_or_none(r.get("tokenDecimal")) if source == "erc20" else None,
+            "method_id": method_id,
+            "function_name": r.get("functionName") or "",
+            "call_type": (r.get("type") or "") if source == "internal" else "",
+            "is_error": int(r.get("isError") or 0) if source in ("normal", "internal") else 0,
+            "contract_created": _lower(r.get("contractAddress")) if source in ("normal", "internal") else "",
+            "gas_used": _int_or_none(r.get("gasUsed")) if source == "normal" else None,
+            "in_sigmetrics_tx_log": h in sig_tx,
+        })
+    return out
+
+
+def load_addresses(paths: List[str]) -> List[str]:
+    seen, out = set(), []
+    for p in paths:
+        df = pd.read_csv(p)
+        for a in df["address"].astype(str).str.lower():
+            if a not in seen:
+                seen.add(a); out.append(a)
+    return out
+
+
+def load_sig_tx(path: Path) -> Set[str]:
+    if not path.exists():
+        print(f"[WARN] Khong thay {path}; in_sigmetrics_tx_log se = False")
+        return set()
+    return {l.strip().lower() for l in path.read_text(encoding="utf-8").splitlines() if l.strip()}
+
+
+def collect(client: EtherscanClient, addresses: List[str], sources: List[str], window_days: int,
+            sig_tx: Set[str], resolve_tx_index: bool, max_tx_index_lookups: int):
+    window = window_days * 86400
+    creation_rows, event_rows, report = [], [], []
+
+    # 1) creation info, theo lo 5 dia chi
+    created: Dict[str, dict] = {}
+    for i in range(0, len(addresses), 5):
+        batch = addresses[i:i + 5]
+        try:
+            for r in client.contract_creation(batch):
+                created[_lower(r.get("contractAddress"))] = r
+        except EtherscanError as ex:
+            print(f"[ERROR] getcontractcreation {batch}: {ex}")
+
+    lookups = 0
+    for n, addr in enumerate(addresses, 1):
+        rec = {"address": addr, "status": "ok", "saturated_ranges": "", "n_events": 0}
+        c = created.get(addr)
+        if not c or not c.get("timestamp"):
+            rec["status"] = "no_creation_info"
+            report.append(rec); print(f"[{n}/{len(addresses)}] {addr}: khong co creation info -> bo qua")
+            continue
+        c_ts, c_block = int(c["timestamp"]), int(c["blockNumber"])
+        creation_rows.append({
+            "address": addr, "creation_tx": _lower(c.get("txHash")), "creator": _lower(c.get("contractCreator")),
+            "factory": _lower(c.get("contractFactory")), "creation_block": c_block, "creation_ts": c_ts,
+            "creation_in_sigmetrics_tx_log": _lower(c.get("txHash")) in sig_tx,
+        })
+        try:
+            end_block = client.block_by_time(c_ts + window, closest="before")
+            rows_addr = []
+            for s in sources:
+                res = client.list_range(SOURCE_ACTION[s], addr, 0, end_block)
+                if res["saturated_ranges"]:
+                    rec["saturated_ranges"] += f"{s}:{res['saturated_ranges']};"
+                rows_addr += normalize_rows(addr, s, res["rows"], sig_tx)
+        except EtherscanError as ex:
+            rec["status"] = f"error: {ex}"
+            report.append(rec); print(f"[{n}/{len(addresses)}] {addr}: LOI {ex}")
+            continue
+
+        # 2) bo sung tx_index cho giao dich khong co (internal-only)
+        if resolve_tx_index:
+            known = {r["tx_hash"]: r["tx_index"] for r in rows_addr if r["tx_index"] is not None}
+            for r in rows_addr:
+                if r["tx_index"] is None:
+                    if r["tx_hash"] not in known and lookups < max_tx_index_lookups:
+                        tx = client.tx_by_hash(r["tx_hash"]); lookups += 1
+                        known[r["tx_hash"]] = int(tx["transactionIndex"], 16) if tx and tx.get("transactionIndex") else None
+                    r["tx_index"] = known.get(r["tx_hash"])
+
+        event_rows += rows_addr
+        rec["n_events"] = len(rows_addr)
+        report.append(rec)
+        print(f"[{n}/{len(addresses)}] {addr}: {len(rows_addr)} su kien (den block {end_block})")
+
+    ev = pd.DataFrame(event_rows, columns=EVENT_COLUMNS)
+    ev["tx_index"] = ev["tx_index"].astype("Int64")
+    ev["token_decimal"] = ev["token_decimal"].astype("Int64")
+    ev["gas_used"] = ev["gas_used"].astype("Int64")
+    return pd.DataFrame(creation_rows), ev, pd.DataFrame(report)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--addresses", nargs="+", required=True, help="CSV co cot address (P va/hoac U)")
+    ap.add_argument("--sources", default="normal,internal", help="normal,internal,erc20,erc721")
+    ap.add_argument("--window-days", type=int, default=7)
+    ap.add_argument("--sig-tx-log", default=str(ROOT / "data/raw/phishing_transactions.log"))
+    ap.add_argument("--cache-dir", default=str(ROOT / "data/cache/view2"))
+    ap.add_argument("--out-dir", default=str(ROOT / "data/interim/view2"))
+    ap.add_argument("--rate-limit", type=float, default=2.0)
+    ap.add_argument("--no-resolve-tx-index", action="store_true")
+    ap.add_argument("--max-tx-index-lookups", type=int, default=100000)
+    a = ap.parse_args()
+
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(ROOT / ".env")
+    except ImportError:
+        pass
+    key = os.getenv("ETHERSCAN_API_KEY")
+    if not key or key == "your_etherscan_api_key_here":
+        sys.exit("[CRITICAL] Thieu ETHERSCAN_API_KEY trong .env")
+
+    sources = [s.strip() for s in a.sources.split(",") if s.strip()]
+    bad = set(sources) - set(SOURCE_ACTION)
+    if bad:
+        sys.exit(f"Nguon khong hop le: {bad}")
+    if "internal" not in sources:
+        print("[WARN] Khong lay 'internal': hop dong tao qua factory (CREATE2) se co chuoi rong.")
+
+    client = EtherscanClient(key, Path(a.cache_dir), rate_limit=a.rate_limit)
+    creation, events, report = collect(client, load_addresses(a.addresses), sources, a.window_days,
+                                       load_sig_tx(Path(a.sig_tx_log)), not a.no_resolve_tx_index,
+                                       a.max_tx_index_lookups)
+    out = Path(a.out_dir); out.mkdir(parents=True, exist_ok=True)
+    creation.to_parquet(out / "creation.parquet", index=False)
+    events.to_parquet(out / "events.parquet", index=False)
+    report.to_csv(out / "collection_report.csv", index=False)
+    print(f"[OK] {len(creation)} dia chi, {len(events)} su kien -> {out}  "
+          f"(goi mang: {client.n_network_calls}, cache: {client.n_cache_hits})")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### src\view2\etherscan_client.py
+```py
+"""
+Etherscan API V2 client cho pipeline View 2.
+
+Khac voi src/collect_etherscan.py:
+- Cache theo HASH CUA TOAN BO THAM SO (tru apikey), khong chi theo (address, action, page).
+  Doi startblock/endblock se khong doc nham cache cu.
+- Lay theo khoang khoi [startblock, endblock]; neu so ban ghi cham tran `max_records`
+  thi tu dong chia doi khoang khoi (khong cat cut am tham).
+- Khong log apikey.
+
+Endpoint dung (tai lieu: https://docs.etherscan.io/api-reference/endpoint/<action>.md):
+  account/txlist, account/txlistinternal, account/tokentx, account/tokennfttx,
+  contract/getcontractcreation (toi da 5 dia chi/lan), block/getblocknobytime,
+  proxy/eth_getTransactionByHash.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import random
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import requests
+
+ETHERSCAN_V2_URL = "https://api.etherscan.io/v2/api"
+
+
+class EtherscanError(RuntimeError):
+    pass
+
+
+class EtherscanClient:
+    def __init__(self, api_key: str, cache_dir: Path, rate_limit: float = 2.0,
+                 timeout: int = 20, max_retries: int = 5, chainid: int = 1,
+                 session: Optional[requests.Session] = None):
+        if not api_key:
+            raise ValueError("ETHERSCAN_API_KEY rong")
+        self.api_key = api_key
+        self.cache_dir = Path(cache_dir)
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self.interval = 1.0 / rate_limit if rate_limit > 0 else 0.0
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self.chainid = chainid
+        self.session = session or requests.Session()
+        self._last = 0.0
+        self.n_network_calls = 0
+        self.n_cache_hits = 0
+
+    # ------------------------------------------------------------------ core
+    def _cache_path(self, params: Dict[str, Any]) -> Path:
+        key = json.dumps(params, sort_keys=True, default=str)
+        h = hashlib.sha1(key.encode()).hexdigest()
+        return self.cache_dir / params.get("action", "x") / f"{h}.json"
+
+    def query(self, **params: Any) -> Dict[str, Any]:
+        params = {"chainid": self.chainid, **params}
+        path = self._cache_path(params)
+        if path.exists():
+            self.n_cache_hits += 1
+            return json.loads(path.read_text(encoding="utf-8"))
+
+        backoff = 2.0
+        last_err = ""
+        for _ in range(self.max_retries):
+            wait = self.interval - (time.time() - self._last)
+            if wait > 0:
+                time.sleep(wait)
+            self._last = time.time()
+            try:
+                self.n_network_calls += 1
+                r = self.session.get(ETHERSCAN_V2_URL, params={**params, "apikey": self.api_key},
+                                     timeout=self.timeout)
+                if r.status_code in (429, 500, 502, 503, 504):
+                    last_err = f"HTTP {r.status_code}"
+                    time.sleep(backoff + random.uniform(0, 0.5)); backoff *= 2
+                    continue
+                data = r.json()
+                res = data.get("result")
+                if str(data.get("status")) == "0" and isinstance(res, str) and "rate limit" in res.lower():
+                    last_err = res
+                    time.sleep(backoff + random.uniform(0, 0.5)); backoff *= 2
+                    continue
+                if not self._is_cacheable(data, params.get("action")):
+                    raise EtherscanError(f"{params.get('action')}: {str(res)[:200]}")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(data), encoding="utf-8")
+                return data
+            except (requests.RequestException, ValueError) as ex:
+                last_err = str(ex)
+                time.sleep(backoff); backoff *= 2
+        raise EtherscanError(f"{params.get('action')} that bai sau {self.max_retries} lan: {last_err[:200]}")
+
+    @staticmethod
+    def _is_cacheable(data: Dict[str, Any], action: Optional[str] = None) -> bool:
+        """Chi cache ket qua hop le: status=1, hoac status=0 voi 'No transactions/records found'.
+        Proxy (jsonrpc) tra ve 'result' khong co 'status'.
+        getcontractcreation: lo 5 dia chi deu khong phai contract -> status=0, result=None (khong co du lieu,
+        khong phai loi) -> cache de lan chay sau khong goi lai. Loi that (rate limit, sai key) co result la chuoi."""
+        if "jsonrpc" in data:
+            return "error" not in data
+        if str(data.get("status")) == "1":
+            return True
+        if action == "getcontractcreation" and data.get("result") is None:
+            return True
+        msg = f"{data.get('message', '')} {data.get('result', '')}".lower()
+        return "no transactions found" in msg or "no records found" in msg or "no token transfers" in msg
+
+    # ------------------------------------------------------------- endpoints
+    def contract_creation(self, addresses: List[str]) -> List[Dict[str, Any]]:
+        if not 1 <= len(addresses) <= 5:
+            raise ValueError("getcontractcreation nhan 1..5 dia chi/lan")
+        d = self.query(module="contract", action="getcontractcreation",
+                       contractaddresses=",".join(a.lower() for a in addresses))
+        if str(d.get("status")) != "1" or not isinstance(d.get("result"), list):
+            return []
+        return d["result"]
+
+    def block_by_time(self, ts: int, closest: str = "before") -> int:
+        d = self.query(module="block", action="getblocknobytime", timestamp=int(ts), closest=closest)
+        return int(d["result"])
+
+    def tx_by_hash(self, tx_hash: str) -> Optional[Dict[str, Any]]:
+        d = self.query(module="proxy", action="eth_getTransactionByHash", txhash=tx_hash)
+        return d.get("result")
+
+    def list_range(self, action: str, address: str, startblock: int, endblock: int,
+                   offset: int = 1000, max_records: int = 10000, _depth: int = 0) -> Dict[str, Any]:
+        """Lay toan bo ban ghi `action` cua `address` trong [startblock, endblock].
+
+        Neu tong so ban ghi trong mot khoang >= max_records (tran nghi van cua API,
+        CHUA kiem chung trong tai lieu chinh thuc) thi chia doi khoang khoi va lay lai.
+        Tra ve {"rows": [...], "saturated_ranges": [(s, e), ...]}.
+        """
+        rows: List[Dict[str, Any]] = []
+        page = 1
+        while True:
+            d = self.query(module="account", action=action, address=address.lower(),
+                           startblock=startblock, endblock=endblock, page=page,
+                           offset=offset, sort="asc")
+            res = d.get("result") if str(d.get("status")) == "1" else []
+            res = res if isinstance(res, list) else []
+            rows.extend(res)
+            if len(res) < offset:
+                return {"rows": rows, "saturated_ranges": []}
+            if page * offset >= max_records:
+                break
+            page += 1
+
+        # Cham tran -> chia doi khoang khoi
+        if startblock >= endblock:
+            return {"rows": rows, "saturated_ranges": [(startblock, endblock)]}
+        mid = (startblock + endblock) // 2
+        left = self.list_range(action, address, startblock, mid, offset, max_records, _depth + 1)
+        right = self.list_range(action, address, mid + 1, endblock, offset, max_records, _depth + 1)
+        return {"rows": left["rows"] + right["rows"],
+                "saturated_ranges": left["saturated_ranges"] + right["saturated_ranges"]}
+
+```
+
+### src\view2\__init__.py
+```py
+# File: src/view2/__init__.py
+"""Pipeline View 2: SIGMETRICS 2025 contract list -> point-in-time transaction sequences."""
+```
+
 ### src\view2_sequence\v01_build_sequences.py
 ```py
 #!/usr/bin/env python3
@@ -35872,7 +37661,7 @@ Quy tac (doi chieu BERT4ETH gen_seq.py, git-disl/BERT4ETH):
   8. Doi tac KHONG dua vao tensor; chi dung de gop lap va tinh co "doi tac moi" trong chuoi.
   9. method_id: chi normal OUT, tu vung fit tren train (min-count), con lai <unk>.
 Chay    : python -m scripts.run --name view2_seq_A --outputs reports/view2/v01_extended_dup1_A.csv
-              -- src.view2.v01_build_sequences --set A
+              -- src.view2_sequence.v01_build_sequences --set A
 """
 from __future__ import annotations
 
@@ -36103,6 +37892,10 @@ Dau ra  : reports/view2/v02_<tag>_<X>.csv           1 dong / (c, seed, loss): ch
           reports/view2/v02_<tag>_<X>_groups.csv    ROC-AUC / PR-AUC test theo nhom tuoi va nhom do dai chuoi
           data/processed/view2/<tag>/set_<X>/preds/  diem du doan (+ embedding neu --save-emb), khoa theo sample_id
 
+RQ1 (--split random): chia NGAU NHIEN theo nhom (group_id: 1 P + BE ghep cung), giu dung kich thuoc
+          train/val/test cua chia theo thoi gian; P giu nhan trong train duoc rut lai theo c (SCAR, cung quy tac
+          voi PU mask). Ma hoa token (V01) giu nguyen cho ca hai che do de chi khac cach chia.
+          Dau ra them hau to _random. Che do temporal xuat them _months.csv (chi so test theo tung thang t*).
 Luoi chay mac dinh: c in {1, 0.5, 0.25} x seed in {0, 1, 2}; c = 1 chi PN (pi_U = 0 -> nnPU vo nghia),
 c < 1 chay PN va nnPU.
 Mo hinh : moi token (dir, src, amt, cnt, dt, newcp, err, method) -> embedding rieng, CONG lai (nhu BERT4ETH),
@@ -36116,7 +37909,7 @@ Chon epoch: theo PR-AUC tren val (nhan tham chieu), --fixed-epochs N de bo chon 
           (khuyen nghi cho bo C, vi val cua C bi lech do dai chuoi).
 Nguong  : toi da F1 tren val; hieu chinh xac suat: Platt tren val.
 Chay    : python -m scripts.run --name view2_gru_A --outputs reports/view2/v02_extended_dup1_A_summary.csv
-              -- src.view2.v02_train_gru --set A
+              -- src.view2_sequence.v02_train_gru --set A
 """
 from __future__ import annotations
 
@@ -36152,9 +37945,15 @@ def f1_bin(y, yh):
     return 2 * tp / max(2 * tp + fp + fn, 1)
 
 
-def best_threshold(y, p):
+def best_threshold(y, p, rule: str = "macro_f1"):
+    """Nguong toi uu tren val. macro_f1 (mac dinh, thong nhat voi View 1) hoac f1_p (F1 lop P)."""
     cand = np.unique(np.quantile(p, np.linspace(0.01, 0.99, 99)))
-    return float(max(cand, key=lambda t: f1_bin(y, (p >= t).astype(int))))
+    if rule == "f1_p":
+        return float(max(cand, key=lambda t: f1_bin(y, (p >= t).astype(int))))
+    def mf1(t):
+        yh = (p >= t).astype(int)
+        return (f1_bin(y, yh) + f1_bin(1 - y, 1 - yh)) / 2
+    return float(max(cand, key=mf1))
 
 
 def ece(y, p, bins=10):
@@ -36229,14 +38028,15 @@ def pu_loss(z, s, loss: str, prior: float):
 
 # ----------------------------------------------------------------- 1 lan chay
 def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior: float, seed: int,
-            vocab_sizes: dict, a) -> tuple[dict, np.ndarray, np.ndarray]:
+            vocab_sizes: dict, a, split: np.ndarray | None = None) -> tuple[dict, np.ndarray, np.ndarray]:
     import torch
     torch.manual_seed(seed); np.random.seed(seed)
     model = build_model(vocab_sizes, a.emb, a.hidden, a.dropout)
     opt = torch.optim.Adam(model.parameters(), lr=a.lr, weight_decay=a.weight_decay)
     X = {k: torch.as_tensor(data[k], dtype=torch.long) for k in TOKENS}
     M = torch.as_tensor(data["mask"], dtype=torch.long)
-    tr = np.where(idx.split.values == "train")[0]; va = np.where(idx.split.values == "val")[0]
+    sp = idx.split.values if split is None else split
+    tr = np.where(sp == "train")[0]; va = np.where(sp == "val")[0]
     s_t = torch.as_tensor(s_train, dtype=torch.long)
     y = idx.y_true.values.astype(int)
 
@@ -36288,6 +38088,52 @@ def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior
     return {"best_epoch": best_ep, "nnpu_back_steps": n_back}, z_all, e_all
 
 
+# ----------------------------------------------------------------- RQ1
+def random_group_split(idx: pd.DataFrame, seed: int) -> np.ndarray:
+    """Chia ngau nhien theo group_id, giu kich thuoc train/val/test nhu chia theo thoi gian."""
+    rng = np.random.default_rng(1000 + seed)
+    sizes = idx.split.value_counts()
+    g = idx.groupby("group_id").size()
+    order = rng.permutation(g.index.values)
+    cum = g.loc[order].cumsum().values
+    n_tr, n_va = sizes.get("train", 0), sizes.get("val", 0)
+    lab = np.where(cum <= n_tr, "train", np.where(cum <= n_tr + n_va, "val", "test"))
+    return idx.group_id.map(dict(zip(order, lab))).values
+
+
+def resample_labels(y: np.ndarray, split: np.ndarray, c: float, seed: int) -> np.ndarray:
+    """SCAR: giu nhan cho round(c * so P train), con lai vao U (cung quy tac voi PU mask chung)."""
+    s = np.zeros(len(y), dtype=int)
+    p = np.where((split == "train") & (y == 1))[0]
+    k = int(round(c * len(p)))
+    if k:
+        s[np.random.default_rng(2000 + seed * 100 + int(round(c * 100))).choice(p, k, replace=False)] = 1
+    return s
+
+
+def month_metrics(P: pd.DataFrame) -> pd.DataFrame:
+    out = []
+    for (c, l, sd, m), x in P[P.split == "test"].groupby(["c", "loss", "seed", "month"]):
+        y = x.y_true.values.astype(int); p = 1 / (1 + np.exp(-x.score.values))
+        out.append({"c": c, "loss": l, "seed": sd, "month": m, "n": len(x), "n_p": int(y.sum()),
+                    "roc_auc": roc_auc(y, p), "pr_auc": average_precision(y, p) if y.sum() else np.nan,
+                    "base_rate": float(y.mean())})
+    M = pd.DataFrame(out).groupby(["c", "loss", "month"])[["n", "n_p", "roc_auc", "pr_auc", "base_rate"]].agg(["mean", "std"])
+    M.columns = [f"{x}_{y}" for x, y in M.columns]
+    return M.round(4).reset_index()
+
+
+def load_months(set_name: str, samples_dir: Path):
+    f = samples_dir / f"samples_{set_name}.csv"
+    if not f.exists():
+        return None
+    S = pd.read_csv(f)
+    if not {"sample_id", "t_star_ts"} <= set(S.columns):
+        return None
+    t = pd.to_datetime(S.t_star_ts.astype("int64"), unit="s", utc=True).dt.strftime("%Y-%m")
+    return dict(zip(S.sample_id, t))
+
+
 # ----------------------------------------------------------------- nhom
 def group_metrics(df: pd.DataFrame) -> pd.DataFrame:
     rows = []
@@ -36320,6 +38166,10 @@ def main(argv=None):
     ap.add_argument("--patience", type=int, default=5)
     ap.add_argument("--fixed-epochs", type=int, default=0, help=">0: train dung N epoch, khong chon theo val")
     ap.add_argument("--save-emb", action="store_true")
+    ap.add_argument("--thr-rule", default="macro_f1", choices=["macro_f1", "f1_p"],
+                    help="quy tac chon nguong tren val (macro_f1 = thong nhat voi View 1)")
+    ap.add_argument("--split", default="temporal", choices=["temporal", "random"], help="RQ1: cach chia tap")
+    ap.add_argument("--samples-dir", default=str(ROOT / "data/interim/benchmark_daas"))
     ap.add_argument("--data-dir", default=str(ROOT / "data/processed/view2"))
     ap.add_argument("--report-dir", default=str(ROOT / "reports/view2"))
     a = ap.parse_args(argv)
@@ -36330,19 +38180,30 @@ def main(argv=None):
     d = Path(a.data_dir) / a.tag / f"set_{a.set}"
     data = dict(np.load(d / "view2_sequences.npz"))
     idx = pd.read_csv(d / "view2_index.csv")
-    lab = load_eval_labels(a.set)[["sample_id", "y_true", "age_bucket"]].drop_duplicates("sample_id")
+    lab = load_eval_labels(a.set)[["sample_id", "group_id", "y_true", "age_bucket"]].drop_duplicates("sample_id")
     idx = idx.merge(lab, on="sample_id", how="left", validate="one_to_one")
     assert idx.y_true.notna().all(), "thieu nhan tham chieu cho mot so sample_id"
     vocab = {k: int(max(data[k].max() + 1, 2)) for k in TOKENS}
-    print(f"bo {a.set} | {a.tag} | {len(idx)} chuoi | torch {torch.__version__} | threads {torch.get_num_threads()}")
+    months = load_months(a.set, Path(a.samples_dir))
+    idx["month"] = idx.sample_id.map(months).fillna("na") if months else "na"
+    print(f"bo {a.set} | {a.tag} | split={a.split} | {len(idx)} chuoi | torch {torch.__version__} | threads {torch.get_num_threads()}")
 
-    rows, preds, tr = [], [], (idx.split == "train").values
-    va, te = (idx.split == "val").values, (idx.split == "test").values
+    suffix = "" if a.split == "temporal" else "_random"
+    pdir = "preds" + suffix
+    rows, preds = [], []
     for c in [float(x) for x in a.label_rates.split(",")]:
         for seed in [int(x) for x in a.seeds.split(",")]:
-            m = load_pu_view(a.set, label_rate=c, seed=seed)[["sample_id", "s_observed"]].drop_duplicates("sample_id")
-            s = idx[["sample_id"]].merge(m, on="sample_id", how="left").s_observed.fillna(0).astype(int).values
-            s = np.where(tr, s, 0)
+            if a.split == "random":
+                split = random_group_split(idx, seed)
+                tr = split == "train"
+                s = resample_labels(idx.y_true.values.astype(int), split, c, seed)
+            else:
+                split = idx.split.values
+                tr = split == "train"
+                m = load_pu_view(a.set, label_rate=c, seed=seed)[["sample_id", "s_observed"]].drop_duplicates("sample_id")
+                s = idx[["sample_id"]].merge(m, on="sample_id", how="left").s_observed.fillna(0).astype(int).values
+                s = np.where(tr, s, 0)
+            va, te = split == "val", split == "test"
             unl = tr & (s == 0)
             pi_u = float(idx.y_true.values[unl].mean()) if unl.any() else 0.0
             for loss in a.losses.split(","):
@@ -36350,44 +38211,187 @@ def main(argv=None):
                     continue                                    # pi_U = 0 -> nnPU vo nghia
                 prior = a.prior if a.prior is not None else pi_u
                 t0 = time.time()
-                info, z, emb = run_one(data, idx, s, loss, prior, seed, vocab, a)
+                info, z, emb = run_one(data, idx, s, loss, prior, seed, vocab, a, split=split)
                 y = idx.y_true.values.astype(int)
-                thr = best_threshold(y[va], 1 / (1 + np.exp(-z[va])))
+                thr = best_threshold(y[va], 1 / (1 + np.exp(-z[va])), a.thr_rule)
                 cal = platt(z[va], y[va])
                 mt = metrics(y[te], z[te], thr, cal)
-                rows.append({"set": a.set, "tag": a.tag, "c": c, "seed": seed, "loss": loss, "prior": round(prior, 4),
+                rows.append({"set": a.set, "tag": a.tag, "split_mode": a.split, "c": c, "seed": seed, "loss": loss, "prior": round(prior, 4), "thr_rule": a.thr_rule, "threshold": round(thr, 6),
                              **info, "val_pr_auc": average_precision(y[va], 1 / (1 + np.exp(-z[va]))),
                              **mt, "secs": round(time.time() - t0, 1)})
                 print(f"  c={c} seed={seed} {loss:4s} pi={prior:.3f} ep={info['best_epoch']:2d} "
-                      f"test PR-AUC={mt['pr_auc']:.3f} ROC-AUC={mt['roc_auc']:.3f} F1={mt['f1_p']:.3f} "
+                      f"test PR-AUC={mt['pr_auc']:.3f} ROC-AUC={mt['roc_auc']:.3f} MacroF1={mt['macro_f1']:.3f} F1_P={mt['f1_p']:.3f} "
                       f"({rows[-1]['secs']}s)")
-                pr = idx[["sample_id", "split", "seq_len", "y_true", "age_bucket"]].assign(
-                    score=z, c=c, seed=seed, loss=loss)
+                pr = idx[["sample_id", "seq_len", "y_true", "age_bucket", "month"]].assign(
+                    split=split, score=z, c=c, seed=seed, loss=loss)
                 preds.append(pr)
                 if a.save_emb:
-                    out = d / "preds"; out.mkdir(parents=True, exist_ok=True)
+                    out = d / pdir; out.mkdir(parents=True, exist_ok=True)
                     np.savez_compressed(out / f"emb_c{c}_s{seed}_{loss}.npz", emb=emb.astype(np.float32),
                                         sample_id=idx.sample_id.values.astype(str))
 
     R = pd.DataFrame(rows)
     rep = Path(a.report_dir); rep.mkdir(parents=True, exist_ok=True)
-    base = f"v02_{a.tag}_{a.set}"
+    base = f"v02_{a.tag}_{a.set}{suffix}"
     R.to_csv(rep / f"{base}.csv", index=False)
     cols = ["pr_auc", "roc_auc", "f1_p", "macro_f1", "recall_p", "precision_p", "ece", "brier", "ece_platt", "base_rate"]
     S = R.groupby(["c", "loss"])[cols].agg(["mean", "std"]).round(4)
     S.columns = [f"{x}_{y}" for x, y in S.columns]
-    S = S.reset_index(); S.insert(0, "set", a.set); S.insert(1, "tag", a.tag)
+    S = S.reset_index(); S.insert(0, "set", a.set); S.insert(1, "tag", a.tag); S.insert(2, "split_mode", a.split)
     S.to_csv(rep / f"{base}_summary.csv", index=False)
     P = pd.concat(preds, ignore_index=True)
-    out = d / "preds"; out.mkdir(parents=True, exist_ok=True)
+    out = d / pdir; out.mkdir(parents=True, exist_ok=True)
     P.to_csv(out / "predictions.csv", index=False)
     G = pd.concat([group_metrics(x[x.split == "test"]).assign(c=c, loss=l, seed=sd)
                    for (c, l, sd), x in P.groupby(["c", "loss", "seed"])], ignore_index=True)
     G = G.groupby(["c", "loss", "group_type", "group"])[["n", "n_p", "roc_auc", "pr_auc", "base_rate"]].mean().round(4)
     G.reset_index().to_csv(rep / f"{base}_groups.csv", index=False)
+    if a.split == "temporal" and (P.month != "na").any():
+        month_metrics(P).to_csv(rep / f"{base}_months.csv", index=False)
     (out / "run_config.json").write_text(json.dumps(vars(a), indent=1), encoding="utf-8")
     print("\n" + S[["c", "loss", "pr_auc_mean", "pr_auc_std", "roc_auc_mean", "f1_p_mean", "recall_p_mean",
                     "ece_mean", "base_rate_mean"]].to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
+
+```
+
+### src\view2_sequence\v04_rq_tables.py
+```py
+#!/usr/bin/env python3
+"""
+V04 - Bang ket qua RQ1 / RQ2 cho View 2 tu cac file V02 (khong can torch).
+
+Dau vao : reports/view2/v02_<tag>_<X>.csv          (chia theo thoi gian)
+          reports/view2/v02_<tag>_<X>_random.csv   (chia ngau nhien theo nhom, --split random)
+Dau ra  : reports/view2/rq/                      (gom toan bo ket qua RQ cua View 2 vao mot cho)
+            rq1/rq1_temporal_vs_random_<tag>.csv   temporal vs random, ghep cap theo (bo, c, loss, seed)
+                                                   delta = temporal - random (am: chia ngau nhien danh gia cao hon)
+            rq1/months_<tag>_<X>.csv               chi so test theo tung thang t* (sao chep tu V02)
+            rq2/rq2_pn_vs_nnpu_<tag>.csv           nnPU - PN, ghep cap theo (bo, split, c, seed); so seed nnPU thang
+            rq2/summary_<tag>_<X>[_random].csv     bang tong hop V02 (sao chep)
+            README.md                              muc luc cac file va cach doc
+Ghi chu : moi cap chi co n = so seed (mac dinh 3) -> bao cao trung binh +- do lech chuan va so lan thang,
+          khong ket luan co y nghia thong ke.
+Chay    : python -m scripts.run --name view2_rq_tables --outputs reports/view2/rq/README.md
+              -- src.view2_sequence.v04_rq_tables
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+METRICS = ["pr_auc", "roc_auc", "macro_f1", "f1_p", "ece", "brier"]
+LOWER_BETTER = {"ece", "brier"}
+
+
+def load(rep: Path, tag: str) -> pd.DataFrame:
+    parts = []
+    for s in "ABC":
+        for suf, mode in (("", "temporal"), ("_random", "random")):
+            f = rep / f"v02_{tag}_{s}{suf}.csv"
+            if f.exists():
+                parts.append(pd.read_csv(f).assign(split_mode=mode))
+    if not parts:
+        raise SystemExit(f"khong thay reports/view2/v02_{tag}_*.csv")
+    return pd.concat(parts, ignore_index=True)
+
+
+def fmt(x: pd.Series) -> str:
+    return f"{x.mean():.3f} ± {x.std(ddof=1):.3f}" if len(x) > 1 else f"{x.mean():.3f}"
+
+
+def rq1(R: pd.DataFrame) -> pd.DataFrame:
+    key = ["set", "c", "loss", "seed"]
+    T = R[R.split_mode == "temporal"].set_index(key)[METRICS]
+    Q = R[R.split_mode == "random"].set_index(key)[METRICS]
+    J = T.join(Q, lsuffix="_temporal", rsuffix="_random", how="inner").reset_index()
+    if J.empty:
+        return J
+    rows = []
+    for (s, c, l), x in J.groupby(["set", "c", "loss"]):
+        r = {"set": s, "c": c, "loss": l, "n_seeds": len(x)}
+        for m in ["pr_auc", "roc_auc", "macro_f1", "f1_p"]:
+            d = x[f"{m}_temporal"] - x[f"{m}_random"]
+            r[f"{m}_temporal"] = fmt(x[f"{m}_temporal"]); r[f"{m}_random"] = fmt(x[f"{m}_random"])
+            r[f"{m}_delta"] = round(d.mean(), 4); r[f"{m}_random_higher"] = f"{int((d < 0).sum())}/{len(d)}"
+        rows.append(r)
+    return pd.DataFrame(rows).sort_values(["set", "c", "loss"], ascending=[True, False, False])
+
+
+def rq2(R: pd.DataFrame) -> pd.DataFrame:
+    key = ["set", "split_mode", "c", "seed"]
+    A = R[R.loss == "pn"].set_index(key)[METRICS]
+    B = R[R.loss == "nnpu"].set_index(key)[METRICS]
+    J = A.join(B, lsuffix="_pn", rsuffix="_nnpu", how="inner").reset_index()
+    rows = []
+    for (s, sp, c), x in J.groupby(["set", "split_mode", "c"]):
+        r = {"set": s, "split_mode": sp, "c": c, "n_seeds": len(x)}
+        for m in METRICS:
+            d = x[f"{m}_nnpu"] - x[f"{m}_pn"]
+            better = (d < 0) if m in LOWER_BETTER else (d > 0)    # ECE, Brier: thap hon la tot hon
+            r[f"{m}_pn"] = fmt(x[f"{m}_pn"]); r[f"{m}_nnpu"] = fmt(x[f"{m}_nnpu"])
+            r[f"{m}_diff"] = round(d.mean(), 4); r[f"{m}_nnpu_wins"] = f"{int(better.sum())}/{len(d)}"
+        rows.append(r)
+    return pd.DataFrame(rows).sort_values(["split_mode", "set", "c"], ascending=[False, True, False])
+
+
+def write_readme(out: Path, tag: str, files: list[str]):
+    lines = [f"# Ket qua RQ1 / RQ2 - View 2 ({tag})", "",
+             "Sinh tu dong boi `python -m src.view2_sequence.v04_rq_tables`. Khong sua tay.", "",
+             "| File | Noi dung |", "|---|---|"]
+    desc = {"rq1_temporal": "RQ1: chia theo thoi gian vs ngau nhien; delta = temporal - random (am: random danh gia cao hon)",
+            "months_": "RQ1: PR-AUC / ROC-AUC tren test theo tung thang t*",
+            "rq2_pn": "RQ2: nnPU - PN ghep cap theo seed; nnpu_wins = so seed nnPU tot hon (ECE, Brier: thap hon la tot)",
+            "summary_": "Bang tong hop V02 (mean +- std qua seed)"}
+    for f in files:
+        d = next((v for k, v in desc.items() if Path(f).name.startswith(k)), "")
+        lines.append(f"| `{f}` | {d} |")
+    lines += ["", "Moi cap so sanh chi co n = so seed: bao cao xu huong, khong ket luan y nghia thong ke."]
+    (out / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="extended_dup1")
+    ap.add_argument("--report-dir", default=str(ROOT / "reports/view2"))
+    ap.add_argument("--out-dir", default=None, help="mac dinh <report-dir>/rq")
+    a = ap.parse_args(argv)
+    rep = Path(a.report_dir)
+    out = Path(a.out_dir) if a.out_dir else rep / "rq"
+    (out / "rq1").mkdir(parents=True, exist_ok=True); (out / "rq2").mkdir(parents=True, exist_ok=True)
+    R = load(rep, a.tag)
+    t1, t2 = rq1(R), rq2(R)
+    f1 = out / "rq1" / f"rq1_temporal_vs_random_{a.tag}.csv"
+    f2 = out / "rq2" / f"rq2_pn_vs_nnpu_{a.tag}.csv"
+    t1.to_csv(f1, index=False)
+    t2.to_csv(f2, index=False)
+    copied = []
+    for s in "ABC":
+        for src, dst in ((rep / f"v02_{a.tag}_{s}_months.csv", out / "rq1" / f"months_{a.tag}_{s}.csv"),
+                         (rep / f"v02_{a.tag}_{s}_summary.csv", out / "rq2" / f"summary_{a.tag}_{s}.csv"),
+                         (rep / f"v02_{a.tag}_{s}_random_summary.csv", out / "rq2" / f"summary_{a.tag}_{s}_random.csv")):
+            if src.exists():
+                dst.write_bytes(src.read_bytes()); copied.append(dst.relative_to(out).as_posix())
+    write_readme(out, a.tag, [f1.relative_to(out).as_posix(), f2.relative_to(out).as_posix()] + copied)
+    pd.set_option("display.width", 200)
+    for m in ["pr_auc", "macro_f1"]:
+        print(f"== RQ1: temporal vs random ({m}; delta = temporal - random)")
+        if len(t1):
+            print(t1[["set", "c", "loss", f"{m}_temporal", f"{m}_random", f"{m}_delta", f"{m}_random_higher"]].to_string(index=False))
+        else:
+            print("  (chua co file *_random.csv - chay V02 voi --split random)")
+        print()
+    for m in ["pr_auc", "macro_f1", "ece"]:
+        print(f"== RQ2: nnPU - PN ({m})")
+        print(t2[["set", "split_mode", "c", f"{m}_pn", f"{m}_nnpu", f"{m}_diff", f"{m}_nnpu_wins"]].to_string(index=False))
+        print()
+    print(f"\n-> {out}  (xem {out / 'README.md'})")
 
 
 if __name__ == "__main__":
@@ -38018,246 +40022,13 @@ def test_real_outputs_complete():
 
 ```
 
-### tests\test_view2_pipeline.py
-```py
-# File: tests/test_view2_pipeline.py
-"""Kiem thu pipeline View 2 (src/view2). Chay: pytest tests/test_view2_pipeline.py -q"""
-import json
-import sys
-from pathlib import Path
-
-import numpy as np
-import pandas as pd
-import pytest
-
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-
-from src.view2.build_sequences import (NUM_FEATS, assign_split, build_elements, compute_windows,  # noqa: E402
-                                       dedupe, filter_window, run)
-from src.view2.etherscan_client import EtherscanClient  # noqa: E402
-
-DAY = 86400
-A, B = "0x" + "a" * 40, "0x" + "b" * 40
-VICTIM, FACTORY, X = "0x" + "1" * 40, "0x" + "2" * 40, "0x" + "3" * 40
-WEI = 10 ** 18
-
-
-def ev(target, source, h, block, ts, frm, to, value="0", tx_index=None, **kw):
-    row = dict(target_address=target, source=source, tx_hash=h, block_number=block, timestamp=ts,
-               tx_index=tx_index, trace_id=kw.get("trace_id"), from_address=frm, to_address=to,
-               value_raw=str(value), token_address=kw.get("token", ""), token_decimal=kw.get("dec"),
-               method_id=kw.get("method_id", ""), function_name=kw.get("fn", ""),
-               call_type=kw.get("call_type", ""), is_error=kw.get("is_error", 0),
-               contract_created=kw.get("created", ""), gas_used=kw.get("gas"),
-               in_sigmetrics_tx_log=kw.get("sig", False))
-    return row
-
-
-def frame(rows):
-    df = pd.DataFrame(rows)
-    df["tx_index"] = df["tx_index"].astype("Int64")
-    df["gas_used"] = df["gas_used"].astype("Int64")
-    return df
-
-
-T0 = 1_700_000_000
-
-
-@pytest.fixture
-def toy():
-    """A: nan nhan gui ETH 12s TRUOC khi hop dong duoc tao bang create2 (dia chi CREATE2), roi 1 giao dich
-    sau cutoff. B: hop dong binh thuong, 3 giao dich."""
-    rows = [
-        ev(A, "normal", "0xh1", 100, T0 - 12, VICTIM, A, WEI // 10, 5, method_id="0xaad3ec96",
-           fn="claim(address _buyer, uint256 _amount)", gas=50000, sig=True),
-        ev(A, "internal", "0xh2", 101, T0, FACTORY, "", 0, None, trace_id="0", call_type="create2", created=A),
-        ev(A, "normal", "0xh3", 500, T0 - 12 + 7 * DAY, VICTIM, A, WEI, 0),  # dung tai cutoff -> loai
-        ev(B, "normal", "0xb1", 100, T0, X, "", 0, 1, created=B, gas=900000),
-        ev(B, "normal", "0xb3", 102, T0 + 90, B, X, 2 * WEI, 0, gas=21000),
-        ev(B, "normal", "0xb2", 102, T0 + 90, X, B, WEI, 3, method_id="0xa9059cbb", fn="transfer(address,uint256)", gas=30000),
-        ev(B, "erc20", "0xb2", 102, T0 + 90, X, B, 10 ** 30, 3, token="0xtok", dec=18),
-    ]
-    creation = pd.DataFrame([
-        {"address": A, "creation_tx": "0xh2", "creation_ts": T0},
-        {"address": B, "creation_tx": "0xb1", "creation_ts": T0},
-    ])
-    labels = pd.DataFrame([{"address": A, "label_status": "positive"}, {"address": B, "label_status": "unlabeled"}])
-    return creation, frame(rows), labels
-
-
-def test_window_anchor_includes_pre_deploy_and_excludes_cutoff(toy):
-    creation, events, _ = toy
-    w = compute_windows(creation, events, 7 * DAY)
-    wa = w.set_index("address").loc[A]
-    assert wa.obs_start == T0 - 12 and wa.pre_deploy_lead_s == 12
-    kept = filter_window(events, w)
-    a_hashes = set(kept.loc[kept.target_address == A, "tx_hash"])
-    assert a_hashes == {"0xh1", "0xh2"}          # 0xh3 nam dung tai cutoff -> bi loai (t < cutoff)
-
-
-def test_max_lookback_limits_pre_deploy(toy):
-    creation, events, _ = toy
-    w = compute_windows(creation, events, 7 * DAY, max_lookback_s=5)
-    assert w.set_index("address").loc[A, "obs_start"] == T0 - 5
-
-
-def test_elements_order_direction_dt_and_no_eth_token_mixing(toy):
-    creation, events, _ = toy
-    el = build_elements(filter_window(events, compute_windows(creation, events, 7 * DAY)))
-    a = el[el.target_address == A]
-    assert a["direction"].tolist() == ["in", "create"]
-    assert a["is_pre_deploy"].tolist() == [1, 0]
-    assert a["dt_mask"].tolist() == [0, 1] and a["dt"].tolist() == [0, 12]
-    b = el[el.target_address == B]
-    # cung block 102: tx_index 0 (0xb3) truoc tx_index 3 (0xb2)
-    assert b["tx_hash"].tolist() == ["0xb1", "0xb3", "0xb2"]
-    b2 = b.set_index("tx_hash").loc["0xb2"]
-    assert b2.eth_in == pytest.approx(1.0)       # 10**30 don vi token KHONG cong vao ETH
-    assert b2.n_tok_in == 1 and b2.direction == "in"
-    assert b.set_index("tx_hash").loc["0xb3"].eth_out == pytest.approx(2.0)
-
-
-def test_order_uncertain_flag_when_tx_index_missing():
-    rows = [ev(A, "internal", "0xp", 10, T0, FACTORY, A, 0, None, trace_id="0"),
-            ev(A, "normal", "0xq", 10, T0, VICTIM, A, 0, 7)]
-    creation = pd.DataFrame([{"address": A, "creation_tx": "", "creation_ts": T0}])
-    events = frame(rows)
-    el = build_elements(filter_window(events, compute_windows(creation, events, DAY)))
-    assert el["tx_hash"].tolist() == ["0xq", "0xp"]          # NA xep cuoi block
-    assert el["order_uncertain"].tolist() == [1, 1]
-
-
-def test_dedupe_internal_and_normal():
-    rows = [ev(A, "normal", "0xn", 1, T0, VICTIM, A, 1, 0)] * 2 + \
-           [ev(A, "internal", "0xi", 1, T0, A, X, 5, None, trace_id="0_1")] * 3
-    d, dropped = dedupe(frame(rows))
-    assert len(d) == 2 and dropped == 3
-
-
-def test_split_rules_gap_prevents_train_spilling_past_t1():
-    w = pd.DataFrame({"obs_start": [0, 90, 100, 150, 210, 300], "cutoff": [50, 120, 140, 205, 260, 350]})
-    assert assign_split(w, 100, 200).tolist() == ["train", "gap", "val", "gap", "test", "test"]
-
-
-def test_normalizer_fit_only_on_train_and_labels_not_in_tensors(toy):
-    creation, events, labels = toy
-    t1, t2 = "2023-11-14T22:13:20Z", "2023-11-30T00:00:00Z"   # T0 = 2023-11-14T22:13:20Z
-    # A, B deu bat dau tai/truoc T0 -> chinh lai de A la train, B la test
-    creation2 = creation.copy()
-    events2 = events.copy()
-    shift = 40 * DAY
-    events2.loc[events2.target_address == B, "timestamp"] += shift
-    creation2.loc[creation2.address == B, "creation_ts"] += shift
-    creation2.loc[creation2.address == A, "creation_ts"] -= 30 * DAY
-    events2.loc[events2.target_address == A, "timestamp"] -= 30 * DAY
-
-    T, meta, spec, _ = run(creation2, events2, labels, t1=t1, t2=t2)
-    assert dict(zip(meta.address, meta.split)) == {A: "train", B: "test"}
-    assert spec["normalizer_fit_split"] == "train"
-
-    # doi gia tri cua dia chi test -> tham so chuan hoa khong doi
-    events3 = events2.copy()
-    events3.loc[events3.target_address == B, "value_raw"] = str(10 ** 24)
-    _, _, spec3, _ = run(creation2, events3, labels, t1=t1, t2=t2)
-    assert spec3["normalizer"] == spec["normalizer"]
-
-    # dao nhan -> tensor giong het (nhan khong di vao tensor)
-    flipped = labels.assign(label_status=labels.label_status.map({"positive": "unlabeled", "unlabeled": "positive"}))
-    T2, _, _, _ = run(creation2, events2, flipped, t1=t1, t2=t2)
-    for k in T:
-        np.testing.assert_array_equal(T[k], T2[k])
-    assert set(T) == {"X_num", "X_dir", "X_method", "mask"}
-
-
-def test_padding_left_and_shapes(toy):
-    creation, events, labels = toy
-    T, meta, _, _ = run(creation, events, labels, max_len=4)
-    assert T["X_num"].shape == (2, 4, len(NUM_FEATS))
-    ia = meta.index[meta.address == A][0]
-    assert T["mask"][ia].tolist() == [0, 0, 1, 1]
-    assert (T["X_num"][ia][T["mask"][ia] == 0] == 0).all()
-
-
-def test_method_policies(toy):
-    creation, events, labels = toy
-    _, _, spec_keep, el_keep = run(creation, events, labels, method_policy="keep")
-    assert "0xaad3ec96" in spec_keep["method_vocab"]
-    T_drop, _, spec_drop, _ = run(creation, events, labels, method_policy="drop")
-    assert set(np.unique(T_drop["X_method"])) <= {0, 1}
-    _, _, spec_mask, el_mask = run(creation, events, labels, method_policy="mask_keywords", keywords=["claim"])
-    assert "0xaad3ec96" not in spec_mask["method_vocab"]      # claim(...) bi che
-    assert "0xa9059cbb" in spec_mask["method_vocab"]          # transfer khong khop tu khoa
-
-
-# ------------------------------------------------------------------ client
-class FakeResp:
-    def __init__(self, data):
-        self.status_code, self._d = 200, data
-
-    def json(self):
-        return self._d
-
-
-class FakeSession:
-    """Moi block co `per_block` ban ghi; tra ve dung theo startblock/endblock/page/offset."""
-    def __init__(self, per_block=3):
-        self.per_block, self.calls = per_block, []
-
-    def get(self, url, params, timeout):
-        self.calls.append(dict(params))
-        s, e, page, off = int(params["startblock"]), int(params["endblock"]), int(params["page"]), int(params["offset"])
-        rows = [{"hash": f"0x{b:04d}{k}", "blockNumber": str(b)} for b in range(s, e + 1) for k in range(self.per_block)]
-        chunk = rows[(page - 1) * off: page * off]
-        if not chunk:
-            return FakeResp({"status": "0", "message": "No transactions found", "result": []})
-        return FakeResp({"status": "1", "message": "OK", "result": chunk})
-
-
-def test_client_bisects_saturated_ranges_and_caches_by_params(tmp_path):
-    sess = FakeSession(per_block=3)
-    c = EtherscanClient("k", tmp_path, rate_limit=0, session=sess)
-    res = c.list_range("txlist", A, 0, 9, offset=4, max_records=8)   # 30 ban ghi > tran 8
-    hashes = [r["hash"] for r in res["rows"]]
-    assert len(set(hashes)) == 30 and res["saturated_ranges"] == []
-    assert all("apikey" not in json.loads(p.read_text()) for p in tmp_path.rglob("*.json"))
-    n = c.n_network_calls
-    c.list_range("txlist", A, 0, 9, offset=4, max_records=8)
-    assert c.n_network_calls == n                                    # lan 2 doc cache
-    queried = {(int(p["startblock"]), int(p["endblock"])) for p in sess.calls}
-    assert (1, 6) not in queried
-    c.list_range("txlist", A, 1, 6, offset=4, max_records=8)
-    assert c.n_network_calls > n                                     # khoang moi -> khong dung nham cache
-
-
-def test_client_reports_single_block_saturation(tmp_path):
-    c = EtherscanClient("k", tmp_path, rate_limit=0, session=FakeSession(per_block=20))
-    res = c.list_range("txlist", A, 5, 5, offset=4, max_records=8)
-    assert res["saturated_ranges"] == [(5, 5)]
-
-
-# ------------------------------------------------------------- pilot data
-PILOT = ROOT / "data/pilot/combined/pilot_20_transactions_before_cutoff.parquet"
-
-
-@pytest.mark.skipif(not PILOT.exists(), reason="Khong co du lieu pilot")
-def test_pilot_recovers_pre_deploy_victim_calls():
-    from src.view2.adapt_pilot import adapt
-    creation, events = adapt(pd.read_parquet(PILOT), pd.read_csv(ROOT / "data/processed/view1/view1_metadata_pilot.csv"))
-    labels = pd.read_csv(ROOT / "data/pilot/combined/pilot_20_addresses.csv")
-    _, meta, _, _ = run(creation, events, labels)
-    pos = meta[meta.label_status == "positive"]
-    assert (pos.n_pre_deploy > 0).sum() == 4
-    assert (meta.seq_len_raw > 0).all()
-```
-
 ### tests\test_view2_v01.py
 ```py
 """Test V01 (View 2 cap tai khoan) tren du lieu gia, khong can benchmark that."""
 import numpy as np
 import pandas as pd
 
-from src.view2 import v01_build_sequences as v
+from src.view2_sequence import v01_build_sequences as v
 
 A = "0xaaa"
 DAY = 86400
@@ -38354,8 +40125,8 @@ import pandas as pd
 import pytest
 
 torch = pytest.importorskip("torch")
-from src.view2 import v01_build_sequences as v1   # noqa: E402
-from src.view2 import v02_train_gru as v2         # noqa: E402
+from src.view2_sequence import v01_build_sequences as v1   # noqa: E402
+from src.view2_sequence import v02_train_gru as v2         # noqa: E402
 from tests.test_view2_v01 import ev_row, FakeBD      # noqa: E402
 
 
@@ -38420,5 +40191,68 @@ def test_nnpu_loss_nonnegative_branch():
     assert back and l.item() > 0
     l2, back2 = v2.pu_loss(z, s, "pn", prior=0.9)
     assert not back2
+
+
+def test_random_group_split_keeps_groups_and_sizes():
+    idx = pd.DataFrame({"sample_id": [f"S{i}" for i in range(300)],
+                        "group_id": [i // 3 for i in range(300)],
+                        "split": ["train"] * 150 + ["val"] * 60 + ["test"] * 90})
+    sp = v2.random_group_split(idx, seed=0)
+    d = idx.assign(new=sp)
+    assert (d.groupby("group_id").new.nunique() == 1).all()            # khong tach nhom
+    cnt = d.new.value_counts()
+    assert abs(cnt["train"] - 150) <= 3 and abs(cnt["val"] - 60) <= 3
+    assert not (sp == idx.split.values).all()                          # thuc su xao tron
+    y = np.array([1, 0, 0] * 100)
+    s = v2.resample_labels(y, sp, 0.5, seed=0)
+    assert s[sp != "train"].sum() == 0 and s.sum() == round(0.5 * ((sp == "train") & (y == 1)).sum())
+
+
+def test_v02_random_split_and_rq_tables(tmp_path, monkeypatch):
+    bd, lab = make_world()
+    arrays, index, spec = v1.build_set(bd, max_len=16, min_method_count=1)
+    d = tmp_path / "view2" / "extended_dup1" / "set_A"
+    d.mkdir(parents=True)
+    np.savez_compressed(d / "view2_sequences.npz", **arrays)
+    index.to_csv(d / "view2_index.csv", index=False)
+    pkg = types.ModuleType("src.benchmark"); mod = types.ModuleType("src.benchmark.pu_masks")
+
+    def load_pu_view(s, label_rate, seed):
+        m = lab[["sample_id", "split", "y_true"]].copy()
+        m["s_observed"] = ((m.split == "train") & (m.y_true == 1)).astype(int)
+        return m
+    mod.load_pu_view = load_pu_view; mod.load_eval_labels = lambda s: lab
+    monkeypatch.setitem(sys.modules, "src.benchmark", pkg)
+    monkeypatch.setitem(sys.modules, "src.benchmark.pu_masks", mod)
+    pd.DataFrame({"sample_id": lab.sample_id, "t_star_ts": 1712000000 + (lab.group_id % 3) * 2700000}).to_csv(
+        tmp_path / "samples_A.csv", index=False)
+    rep = tmp_path / "rep"
+    common = ["--set", "A", "--label-rates", "1.0,0.5", "--seeds", "0,1", "--max-epochs", "5",
+              "--data-dir", str(tmp_path / "view2"), "--report-dir", str(rep), "--samples-dir", str(tmp_path)]
+    v2.main(common)
+    v2.main(common + ["--split", "random"])
+    assert (rep / "v02_extended_dup1_A_months.csv").exists()
+    assert (rep / "v02_extended_dup1_A_random.csv").exists() and (d / "preds_random" / "predictions.csv").exists()
+    from src.view2_sequence import v04_rq_tables as v4
+    v4.main(["--report-dir", str(rep)])
+    rq = rep / "rq"
+    t1 = pd.read_csv(rq / "rq1" / "rq1_temporal_vs_random_extended_dup1.csv")
+    t2 = pd.read_csv(rq / "rq2" / "rq2_pn_vs_nnpu_extended_dup1.csv")
+    assert (rq / "README.md").exists() and (rq / "rq1" / "months_extended_dup1_A.csv").exists()
+    assert (rq / "rq2" / "summary_extended_dup1_A_random.csv").exists()
+    assert set(t1.c) == {1.0, 0.5} and (t1.n_seeds == 2).all()
+    assert set(t2.split_mode) == {"temporal", "random"} and (t2.c == 0.5).all()
+
+
+def test_best_threshold_rules():
+    import numpy as np
+    from src.view2_sequence.v02_train_gru import best_threshold, f1_bin
+    rng = np.random.default_rng(0)
+    y = (rng.random(400) < 0.3).astype(int)
+    p = np.clip(0.35 * y + rng.random(400) * 0.65, 0, 1)
+    t_m, t_p = best_threshold(y, p, "macro_f1"), best_threshold(y, p, "f1_p")
+    mf1 = lambda t: (f1_bin(y, (p >= t).astype(int)) + f1_bin(1 - y, (p < t).astype(int))) / 2
+    assert mf1(t_m) >= mf1(t_p) - 1e-12
+    assert f1_bin(y, (p >= t_p).astype(int)) >= f1_bin(y, (p >= t_m).astype(int)) - 1e-12
 
 ```
