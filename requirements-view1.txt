@@ -2,3 +2,7 @@
 # B01 (Logistic Regression) va metric chi can numpy/pandas da co.
 xgboost>=2.0
 scikit-learn==1.9.1
+
+# PyTorch CUDA 12.6 for RTX 3060
+--extra-index-url https://download.pytorch.org/whl/cu126
+torch==2.14.1+cu126
