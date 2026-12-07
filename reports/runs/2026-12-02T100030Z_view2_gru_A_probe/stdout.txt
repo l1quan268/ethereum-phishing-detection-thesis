@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "E:\GitHub\ethereum-phishing-detection-thesis\scripts\run.py", line 121, in main
+    runpy.run_module(a.module, run_name="__main__", alter_sys=True)
+  File "<frozen runpy>", line 222, in run_module
+  File "<frozen runpy>", line 142, in _get_module_details
+ImportError: No module named scripts.view2.v02_train_gru

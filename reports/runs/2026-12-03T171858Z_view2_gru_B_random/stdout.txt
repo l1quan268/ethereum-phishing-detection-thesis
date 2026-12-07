@@ -1,0 +1,23 @@
+bo B | extended_dup1 | split=random | 5011 chuoi | torch 2.15.0+cpu | threads 8
+  c=1.0 seed=0 pn   pi=0.000 ep=17 test PR-AUC=0.934 ROC-AUC=0.955 MacroF1=0.891 F1_P=0.856 (36.6s)
+  c=1.0 seed=1 pn   pi=0.000 ep=17 test PR-AUC=0.935 ROC-AUC=0.955 MacroF1=0.898 F1_P=0.866 (36.0s)
+  c=1.0 seed=2 pn   pi=0.000 ep=17 test PR-AUC=0.921 ROC-AUC=0.946 MacroF1=0.880 F1_P=0.845 (36.3s)
+  c=0.5 seed=0 pn   pi=0.209 ep=17 test PR-AUC=0.913 ROC-AUC=0.941 MacroF1=0.872 F1_P=0.835 (35.8s)
+  c=0.5 seed=0 nnpu pi=0.209 ep=17 test PR-AUC=0.896 ROC-AUC=0.935 MacroF1=0.869 F1_P=0.830 (35.4s)
+  c=0.5 seed=1 pn   pi=0.208 ep=17 test PR-AUC=0.905 ROC-AUC=0.949 MacroF1=0.892 F1_P=0.858 (36.2s)
+  c=0.5 seed=1 nnpu pi=0.208 ep=17 test PR-AUC=0.890 ROC-AUC=0.941 MacroF1=0.861 F1_P=0.812 (36.2s)
+  c=0.5 seed=2 pn   pi=0.209 ep=17 test PR-AUC=0.890 ROC-AUC=0.931 MacroF1=0.859 F1_P=0.808 (35.7s)
+  c=0.5 seed=2 nnpu pi=0.209 ep=17 test PR-AUC=0.861 ROC-AUC=0.908 MacroF1=0.845 F1_P=0.791 (36.4s)
+  c=0.25 seed=0 pn   pi=0.284 ep=17 test PR-AUC=0.874 ROC-AUC=0.921 MacroF1=0.840 F1_P=0.783 (36.0s)
+  c=0.25 seed=0 nnpu pi=0.284 ep=17 test PR-AUC=0.882 ROC-AUC=0.927 MacroF1=0.854 F1_P=0.805 (35.8s)
+  c=0.25 seed=1 pn   pi=0.283 ep=17 test PR-AUC=0.895 ROC-AUC=0.929 MacroF1=0.860 F1_P=0.811 (36.5s)
+  c=0.25 seed=1 nnpu pi=0.283 ep=17 test PR-AUC=0.899 ROC-AUC=0.934 MacroF1=0.860 F1_P=0.812 (36.3s)
+  c=0.25 seed=2 pn   pi=0.284 ep=17 test PR-AUC=0.859 ROC-AUC=0.917 MacroF1=0.844 F1_P=0.788 (36.1s)
+  c=0.25 seed=2 nnpu pi=0.284 ep=17 test PR-AUC=0.859 ROC-AUC=0.916 MacroF1=0.845 F1_P=0.799 (36.1s)
+
+   c loss  pr_auc_mean  pr_auc_std  roc_auc_mean  f1_p_mean  recall_p_mean  ece_mean  base_rate_mean
+0.25 nnpu       0.8798      0.0201        0.9257     0.8053         0.7847    0.0528          0.3455
+0.25   pn       0.8761      0.0180        0.9224     0.7944         0.7447    0.0674          0.3455
+0.50 nnpu       0.8824      0.0191        0.9282     0.8112         0.7831    0.0735          0.3455
+0.50   pn       0.9029      0.0117        0.9401     0.8337         0.8206    0.0622          0.3455
+1.00   pn       0.9303      0.0078        0.9520     0.8554         0.8536    0.0439          0.3455

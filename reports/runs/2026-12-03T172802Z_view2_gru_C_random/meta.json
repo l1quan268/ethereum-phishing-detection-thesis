@@ -1,0 +1,38 @@
+{
+  "name": "view2_gru_C_random",
+  "module": "src.view2_sequence.v02_train_gru",
+  "args": [
+    "--set",
+    "C",
+    "--fixed-epochs",
+    "17",
+    "--split",
+    "random"
+  ],
+  "command": "python -m src.view2_sequence.v02_train_gru --set C --fixed-epochs 17 --split random",
+  "started_utc": "2026-12-03T17:28:02.673271+00:00",
+  "git_commit": "d8ed69bf6eaa6d8badfd6797c11b849410e25d1d",
+  "git_branch": "feat/view2-pipeline",
+  "git_dirty": true,
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "packages": {
+    "pandas": "3.0.2",
+    "numpy": "2.4.4",
+    "pyarrow": "26.0.0",
+    "requests": "2.33.1",
+    "python-dotenv": "1.2.2",
+    "pytest": "9.2.0"
+  },
+  "inputs": {},
+  "finished_utc": "2026-12-03T17:32:31.497602+00:00",
+  "duration_s": 268.7,
+  "status": "ok",
+  "outputs": {
+    "reports/view2/v02_extended_dup1_C_random_summary.csv": {
+      "exists": true,
+      "bytes": 1128,
+      "sha256": "47c65c7e1f77f03af8dcfd4d538a1380daa71b8dca9d7f7df91cde494e0f11a6"
+    }
+  }
+}

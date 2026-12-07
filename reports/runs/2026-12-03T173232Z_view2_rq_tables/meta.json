@@ -1,0 +1,31 @@
+{
+  "name": "view2_rq_tables",
+  "module": "src.view2_sequence.v04_rq_tables",
+  "args": [],
+  "command": "python -m src.view2_sequence.v04_rq_tables ",
+  "started_utc": "2026-12-03T17:32:32.311219+00:00",
+  "git_commit": "d8ed69bf6eaa6d8badfd6797c11b849410e25d1d",
+  "git_branch": "feat/view2-pipeline",
+  "git_dirty": true,
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "packages": {
+    "pandas": "3.0.2",
+    "numpy": "2.4.4",
+    "pyarrow": "26.0.0",
+    "requests": "2.33.1",
+    "python-dotenv": "1.2.2",
+    "pytest": "9.2.0"
+  },
+  "inputs": {},
+  "finished_utc": "2026-12-03T17:32:32.991827+00:00",
+  "duration_s": 0.5,
+  "status": "ok",
+  "outputs": {
+    "reports/view2/rq/README.md": {
+      "exists": true,
+      "bytes": 1331,
+      "sha256": "b5a2e03f62946de1270a5d850e54f4d979c683721c626d2dad063f7b896a9515"
+    }
+  }
+}

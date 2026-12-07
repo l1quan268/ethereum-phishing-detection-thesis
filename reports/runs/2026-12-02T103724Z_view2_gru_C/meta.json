@@ -1,0 +1,37 @@
+{
+  "name": "view2_gru_C",
+  "module": "scripts.view2.v02_train_gru",
+  "args": [
+    "--set",
+    "C",
+    "--fixed-epochs",
+    "17",
+    "--save-emb"
+  ],
+  "command": "python -m scripts.view2.v02_train_gru --set C --fixed-epochs 17 --save-emb",
+  "started_utc": "2026-12-02T10:37:24.346480+00:00",
+  "git_commit": "a122720720ae5e5b65d1b3a15e152eab9c261f2b",
+  "git_branch": "feat/view1-daas-account",
+  "git_dirty": true,
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "packages": {
+    "pandas": "3.0.2",
+    "numpy": "2.4.4",
+    "pyarrow": "26.0.0",
+    "requests": "2.33.1",
+    "python-dotenv": "1.2.2",
+    "pytest": "9.2.0"
+  },
+  "inputs": {},
+  "finished_utc": "2026-12-02T10:41:49.727202+00:00",
+  "duration_s": 265.2,
+  "status": "ok",
+  "outputs": {
+    "reports/view2/v02_extended_dup1_C_summary.csv": {
+      "exists": true,
+      "bytes": 1061,
+      "sha256": "246aedc501242fe89a9bc073bcb32f7ee0dd822606a23407674a19ae83878d28"
+    }
+  }
+}

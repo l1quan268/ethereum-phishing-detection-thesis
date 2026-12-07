@@ -1,0 +1,13 @@
+bo A | extended_dup1 | 6583 chuoi | torch 2.15.0+cpu | threads 8
+  c=1.0 seed=0 pn   pi=0.000 ep=20 test PR-AUC=0.957 ROC-AUC=0.973 F1=0.885 (74.4s)
+  c=0.5 seed=0 pn   pi=0.210 ep=18 test PR-AUC=0.931 ROC-AUC=0.958 F1=0.825 (67.1s)
+  c=0.5 seed=0 nnpu pi=0.210 ep=15 test PR-AUC=0.919 ROC-AUC=0.949 F1=0.810 (58.7s)
+  c=0.25 seed=0 pn   pi=0.285 ep=12 test PR-AUC=0.902 ROC-AUC=0.941 F1=0.809 (50.3s)
+  c=0.25 seed=0 nnpu pi=0.285 ep=17 test PR-AUC=0.905 ROC-AUC=0.942 F1=0.786 (64.3s)
+
+   c loss  pr_auc_mean  pr_auc_std  roc_auc_mean  f1_p_mean  recall_p_mean  ece_mean  base_rate_mean
+0.25 nnpu       0.9045         NaN        0.9420     0.7857         0.9366    0.0520          0.3476
+0.25   pn       0.9025         NaN        0.9408     0.8087         0.8681    0.0610          0.3476
+0.50 nnpu       0.9194         NaN        0.9488     0.8097         0.9232    0.0724          0.3476
+0.50   pn       0.9307         NaN        0.9583     0.8247         0.9349    0.0466          0.3476
+1.00   pn       0.9567         NaN        0.9733     0.8848         0.8915    0.0339          0.3476

@@ -1,0 +1,4 @@
+set,mode,dup,split,n,len_median,len_p90,pct_len_le_2,pct_empty,pct_truncated,dup_ratio
+A,extended,1,train,3287,4.0,120.80000000000018,33.6,0.0,6.4,0.711
+A,extended,1,val,1574,4.0,85.70000000000005,33.0,0.0,5.5,0.707
+A,extended,1,test,1722,4.0,110.0,35.2,0.0,6.3,0.673
