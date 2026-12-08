@@ -1,139 +1,249 @@
 """
-Encoder View 1 cho Fusion (adapter PHIA VIEW 1, khong sua code Fusion).
+Dau vao + encoder View 1, dung chung cho MLP doc lap (v02_train.py) va Fusion
+(giong vai tro src/view2_sequence/encoder.py). Gom: Preprocessor, View1Inputs, View1MLPEncoder, View1MLP.
 
-Kien truc DUNG NHU MLP goc cua View 1 (mlp.MLPEncoder.encoder):
-    x1 (d = 55) -> Linear(d, 128) -> ReLU -> Dropout(p) -> Linear(128, 64) = h1      (h1 lay TRUOC ReLU)
-    KHONG LayerNorm, KHONG BatchNorm. Gradient di qua binh thuong (train end-to-end).
-Ten tham so: encoder.0.*, encoder.3.*  == dung ten trong checkpoint View 1 (mlp.MLPEncoder) -> nap truc tiep.
+Dau vao  : x1 = 55 dac trung no_age_rec da qua Preprocessor(linear) fit tren Train, KHONG cot __missing.
+Kien truc: x1 (55) -> Linear(55, 128) -> ReLU -> Dropout(p) -> Linear(128, 64) = h1   (khong LayerNorm)
+           MLP doc lap: logit = Linear(64, 1)(ReLU(h1))
+Ten tham so encoder.0.*, encoder.3.*, head.1.* trung voi checkpoint MLP cu cua View 1 (mlp.MLPEncoder) -> nap truc tiep.
 
-Chu ky khoi tao giu theo encoders.View1MLPEncoder cua Fusion de thay the bang MOT dong import:
-    View1MLPEncoder(in_dim, hidden_dim=64, mid_dim=128, dropout=0.1)
-    (o day hidden_dim = so chieu DAU RA h1 = 64, mid_dim = lop an 128 - dat ten theo Fusion.)
-Thuoc tinh .hidden_dim = 64 (FusionClassifier dung de dung lop attention).
-
-CHE DO train/eval (nguyen nhan loi lech h1 o ban truoc):
-    Module PyTorch moi tao luon o che do train -> Dropout(p) dang BAT. mlp.load_checkpoint tra mo hinh o eval,
-    nhung ban truoc dung encoder MOI (train) tu trong so do -> h1 bi Dropout lam lech. Ban nay:
-      - from_mlp      : encoder moi nhan DUNG che do cua mo hinh nguon (model.training).
-      - from_checkpoint: tra encoder o eval (giong mlp.load_checkpoint). Muon fine-tune: goi .train() nhu moi module.
-      - freeze=True   : requires_grad=False VA khoa o eval (train() khong bat lai Dropout) -> h1 trong Fusion
-                        luon trung h1 cua View 1, ke ca khi trainer cua Fusion goi model.train().
-    embed_numpy(X) = dung quy uoc cua mlp.embed (eval, no_grad, float32) de doi chieu / xuat h1.
-
-Su dung trong Fusion (de xuat cho owner Fusion, chua ap dung):
-    from src.view1_account.encoder import View1MLPEncoder
-    from src.view1_account.fusion_adapter import View1Inputs
-    v1 = View1Inputs().fit(X1_raw.loc[train_ids]);  x1 = v1.transform(X1_raw)      # (n, 55) float32
-    enc1 = View1MLPEncoder(v1.in_dim, hidden_dim=64, dropout=p)                       # khoi tao ngau nhien
-    enc1, v1, meta = View1MLPEncoder.from_checkpoint("<checkpoint View 1>.pt")       # hoac khoi tao tu View 1
+Fusion dung file nay (src/fusion/encoders.py import View1MLPEncoder; train_fusion.py dung View1Inputs):
+    from src.view1_account.encoder import View1Inputs, View1MLPEncoder
+    v1 = View1Inputs().fit(X1_raw.loc[train_ids])      # fit CHI tren Train cua split dang dung
+    x1 = v1.transform(X1_raw)                          # (n, 55) float32, dung thu tu cot spec
+    enc1 = View1MLPEncoder(v1.in_dim, hidden_dim=64, dropout=p)
+    enc1 = View1MLP.load("<ckpt>.pt")[0].to_encoder()  # (tuy chon) khoi tao tu MLP View 1 da train
 """
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
+import pandas as pd
 import torch
 from torch import nn
 
-from src.view1_account import protocol as PC
+from src.view1_account import spec
+from src.view1_account.v01_build_features import UNIT_RATIOS
 
+# ====================================================================================================
+# TIEN XU LY (Preprocessor)
+# Tien xu ly View 1. CHI fit tren Train, ap dung nguyen tham so cho Val/Test.
+#
+# mode="linear" (Logistic Regression, sau nay MLP):
+#   1. +-inf -> NaN
+#   2. bien doi: log1p cho dac trung khong am khong bi chan (dem, luong, thoi gian, ty le > 1);
+#      log co dau sign(x)*log1p(|x|) cho eth_net_flow; giu nguyen ty le trong [0,1] va act_log_out_in_ratio
+#   3. cot co NaN > 5% tren Train -> them cot chi bao thieu "<ten>__missing"
+#   4. dien NaN bang trung vi Train (sau bien doi); trung vi khong xac dinh -> 0
+#   5. chuan hoa z-score bang trung binh / do lech chuan Train (do lech 0 -> 1)
+#   6. cat [-10, 10] de diem ngoai le Val/Test khong lam lech mo hinh tuyen tinh
+# mode="tree" (XGBoost): chi +-inf -> NaN; giu NaN (XGBoost tu xu ly), khong bien doi don dieu.
+# ====================================================================================================
+MISSING_INDICATOR_MIN_RATE = 0.05
+CLIP = 10.0
+SIGNED_LOG = {"eth_net_flow"}
+NO_TRANSFORM = set(UNIT_RATIOS) | {"act_log_out_in_ratio"}
+
+
+def transform_kind(name: str) -> str:
+    if name in SIGNED_LOG:
+        return "signed_log1p"
+    if name in NO_TRANSFORM:
+        return "none"
+    return "log1p"
+
+
+@dataclass
+class Preprocessor:
+    features: List[str]
+    mode: str = "linear"
+    indicators: List[str] = field(default_factory=list)
+    medians: Dict[str, float] = field(default_factory=dict)
+    means: Dict[str, float] = field(default_factory=dict)
+    stds: Dict[str, float] = field(default_factory=dict)
+    fit_stats: Dict[str, float] = field(default_factory=dict)
+    fitted: bool = False
+
+    def __post_init__(self):
+        if self.mode not in ("linear", "tree"):
+            raise ValueError(self.mode)
+        bad = set(self.features) & set(spec.FORBIDDEN_MODEL_COLUMNS)
+        unknown = set(self.features) - set(spec.FEATURE_NAMES)
+        if bad or unknown:
+            raise ValueError(f"cot khong hop le: cam={bad}, la={unknown}")
+
+    @property
+    def out_columns(self) -> List[str]:
+        if self.mode == "tree":
+            return list(self.features)
+        return list(self.features) + [f"{c}__missing" for c in self.indicators]
+
+    def _base(self, X: pd.DataFrame) -> pd.DataFrame:
+        miss = [c for c in self.features if c not in X.columns]
+        if miss:
+            raise ValueError(f"thieu cot {miss}")
+        Z = X[self.features].astype("float64").replace([np.inf, -np.inf], np.nan)
+        if self.mode == "tree":
+            return Z
+        for c in self.features:
+            k = transform_kind(c)
+            if k == "log1p":
+                Z[c] = np.log1p(Z[c].clip(lower=0))
+            elif k == "signed_log1p":
+                Z[c] = np.sign(Z[c]) * np.log1p(Z[c].abs())
+        return Z
+
+    def fit(self, X_train: pd.DataFrame) -> "Preprocessor":
+        raw = X_train[self.features].astype("float64")
+        self.fit_stats = {"n_train": int(len(raw)), "inf_cells": int(np.isinf(raw.to_numpy()).sum()),
+                          "nan_cells": int(raw.isna().to_numpy().sum())}
+        Z = self._base(X_train)
+        if self.mode == "linear":
+            rate = Z.isna().mean()
+            self.indicators = [c for c in self.features if rate[c] > MISSING_INDICATOR_MIN_RATE]
+            med = Z.median()
+            self.medians = {c: (float(med[c]) if med[c] == med[c] else 0.0) for c in self.features}
+            Z = self._impute_and_indicate(Z)
+            mu, sd = Z.mean(), Z.std(ddof=0)
+            self.means = {c: float(mu[c]) for c in Z.columns}
+            self.stds = {c: (float(sd[c]) if sd[c] > 1e-12 else 1.0) for c in Z.columns}
+        self.fitted = True
+        return self
+
+    def _impute_and_indicate(self, Z: pd.DataFrame) -> pd.DataFrame:
+        ind = {f"{c}__missing": Z[c].isna().astype(float) for c in self.indicators}
+        Z = Z.fillna(self.medians)
+        for k, v in ind.items():
+            Z[k] = v
+        return Z[self.out_columns]
+
+    def transform(self, X: pd.DataFrame) -> np.ndarray:
+        if not self.fitted:
+            raise RuntimeError("chua fit")
+        Z = self._base(X)
+        if self.mode == "tree":
+            return Z.to_numpy(dtype="float64")
+        Z = self._impute_and_indicate(Z)
+        Z = (Z - pd.Series(self.means)) / pd.Series(self.stds)
+        A = Z[self.out_columns].to_numpy(dtype="float64").clip(-CLIP, CLIP)
+        if not np.isfinite(A).all():
+            raise ValueError("con gia tri khong huu han sau tien xu ly")
+        return A
+
+    def to_dict(self) -> dict:
+        return {"features": self.features, "mode": self.mode, "indicators": self.indicators,
+                "medians": self.medians, "means": self.means, "stds": self.stds, "fit_stats": self.fit_stats,
+                "transforms": {c: transform_kind(c) for c in self.features} if self.mode == "linear" else {},
+                "clip": CLIP if self.mode == "linear" else None}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Preprocessor":
+        p = cls(features=d["features"], mode=d["mode"], indicators=d["indicators"], medians=d["medians"],
+                means=d["means"], stds=d["stds"], fit_stats=d.get("fit_stats", {}))
+        p.fitted = True
+        return p
+
+
+# ====================================================================================================
+# DAU VAO 55 COT + ENCODER
+# ====================================================================================================
+EMB_DIM = 64
 MID_DIM = 128
-PREDICT_BATCH = 8192
-ENCODER_KEYS = ("encoder.0.weight", "encoder.0.bias", "encoder.3.weight", "encoder.3.bias")
+CKPT_FORMAT = "view1-v02-ckpt-v1"
+
+
+class View1Inputs:
+    """Preprocessor(linear) + chon dung 55 cot cua cau hinh (bo cot __missing). fit() chi nhan Train."""
+
+    def __init__(self, config: str = spec.PRIMARY_CONFIG):
+        self.config = config
+        self.columns: List[str] = spec.feature_names(config)
+        self.pre: Optional[Preprocessor] = None
+
+    @property
+    def in_dim(self) -> int:
+        return len(self.columns)
+
+    def fit(self, X_train: pd.DataFrame) -> "View1Inputs":
+        if self.pre is not None:
+            raise RuntimeError("View1Inputs da fit -> tao doi tuong moi cho split khac")
+        self.pre = Preprocessor(self.columns, mode="linear").fit(X_train[self.columns])
+        return self
+
+    def transform(self, X: pd.DataFrame) -> np.ndarray:
+        if self.pre is None:
+            raise RuntimeError("View1Inputs chua fit")
+        A = self.pre.transform(X[self.columns])
+        idx = [self.pre.out_columns.index(c) for c in self.columns]
+        return np.ascontiguousarray(A[:, idx], dtype=np.float32)
+
+    def to_dict(self) -> Dict:
+        return {"config": self.config, "columns": self.columns, "preprocessor": self.pre.to_dict()}
+
+    @classmethod
+    def from_dict(cls, d: Dict) -> "View1Inputs":
+        obj = cls(d["config"])
+        if list(d["columns"]) != obj.columns:
+            raise ValueError("cot trong checkpoint khac spec hien tai")
+        obj.pre = Preprocessor.from_dict(d["preprocessor"])
+        return obj
+
+
+def _encoder_layers(in_dim: int, mid_dim: int, emb_dim: int, dropout: float) -> nn.Sequential:
+    return nn.Sequential(nn.Linear(in_dim, mid_dim), nn.ReLU(), nn.Dropout(dropout), nn.Linear(mid_dim, emb_dim))
 
 
 class View1MLPEncoder(nn.Module):
-    def __init__(self, in_dim: int, hidden_dim: int = PC.EMB_DIM, mid_dim: int = MID_DIM, dropout: float = 0.1):
+    """x1 -> h1 (B, 64). Cung chu ky voi src/fusion/encoders.View1MLPEncoder (hidden_dim = so chieu h1)."""
+
+    def __init__(self, in_dim: int, hidden_dim: int = EMB_DIM, mid_dim: int = MID_DIM, dropout: float = 0.1):
         super().__init__()
-        if in_dim < 1:
-            raise ValueError("in_dim phai >= 1")
-        self.in_dim = int(in_dim)
-        self.hidden_dim = int(hidden_dim)                 # so chieu h1 (ten theo Fusion)
-        self.config = {"in_dim": int(in_dim), "hidden_dim": int(mid_dim), "emb_dim": int(hidden_dim),
-                       "dropout": float(dropout)}         # ten theo mlp.MLPEncoder (de ghi/nap checkpoint)
-        self.encoder = nn.Sequential(nn.Linear(in_dim, mid_dim), nn.ReLU(), nn.Dropout(dropout),
-                                     nn.Linear(mid_dim, hidden_dim))
-        self.frozen = False
+        self.hidden_dim = int(hidden_dim)
+        self.encoder = _encoder_layers(in_dim, mid_dim, hidden_dim, dropout)
 
     def forward(self, x1: torch.Tensor) -> torch.Tensor:
-        """h1 (B, 64), truoc ReLU - giong mlp.MLPEncoder.embed."""
-        if x1.dim() != 2 or x1.shape[1] != self.in_dim:
-            raise ValueError(f"x1 phai co dang (B, {self.in_dim}), nhan {tuple(x1.shape)}")
         return self.encoder(x1)
 
-    # ------------------------------------------------------------ che do train/eval
-    def train(self, mode: bool = True) -> "View1MLPEncoder":
-        """Encoder bi dong bang luon o eval (Dropout tat), du Fusion goi model.train()."""
-        return super().train(False if self.frozen else mode)
 
-    def freeze(self) -> "View1MLPEncoder":
-        self.frozen = True
-        for p in self.parameters():
-            p.requires_grad_(False)
-        return self.eval()
+class View1MLP(nn.Module):
+    """MLP View 1 doc lap: encoder (h1) + head -> 1 logit."""
 
-    @torch.no_grad()
-    def embed_numpy(self, X) -> np.ndarray:
-        """h1 cho moi dong cua X (n, in_dim), float32 - cung quy uoc voi mlp.embed (eval, khong Dropout).
-        Khoi phuc che do train/eval truoc do sau khi tinh."""
-        X = np.ascontiguousarray(np.asarray(X, dtype=np.float32))
-        if X.ndim != 2 or X.shape[1] != self.in_dim or not np.isfinite(X).all():
-            raise ValueError(f"X phai co dang (n, {self.in_dim}) va huu han")
-        was_training = self.training
-        self.eval()
-        dev = next(self.parameters()).device
-        try:
-            out = [self(torch.from_numpy(X[i:i + PREDICT_BATCH]).to(dev)).float().cpu()
-                   for i in range(0, len(X), PREDICT_BATCH)]
-        finally:
-            self.train(was_training)
-        return torch.cat(out).numpy() if out else np.zeros((0, self.hidden_dim), np.float32)
+    def __init__(self, in_dim: int, emb_dim: int = EMB_DIM, mid_dim: int = MID_DIM, dropout: float = 0.1):
+        super().__init__()
+        self.config = {"in_dim": int(in_dim), "emb_dim": int(emb_dim), "mid_dim": int(mid_dim),
+                       "dropout": float(dropout)}
+        self.encoder = _encoder_layers(in_dim, mid_dim, emb_dim, dropout)
+        self.head = nn.Sequential(nn.ReLU(), nn.Linear(emb_dim, 1))
 
-    # ------------------------------------------------------------ nap tu View 1
-    @classmethod
-    def from_mlp(cls, model: nn.Module) -> "View1MLPEncoder":
-        """Sao chep trong so encoder.* tu mlp.MLPEncoder (khong lay head); giu nguyen che do train/eval va thiet bi."""
-        c = model.config
-        enc = cls(c["in_dim"], hidden_dim=c["emb_dim"], mid_dim=c["hidden_dim"], dropout=c["dropout"])
-        sd = {k: v.detach().clone() for k, v in model.state_dict().items() if k.startswith("encoder.")}
-        if tuple(sorted(sd)) != tuple(sorted(ENCODER_KEYS)):
-            raise ValueError(f"mo hinh nguon khong co dung tham so encoder View 1: {sorted(sd)}")
-        enc.load_state_dict(sd, strict=True)              # strict: sai ten / thieu tham so -> loi ngay
-        enc.to(next(model.parameters()).device)
-        enc.train(model.training)                         # module moi mac dinh train -> phai chep che do nguon
+    def embed(self, x: torch.Tensor) -> torch.Tensor:
+        return self.encoder(x)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.head(self.encoder(x)).squeeze(-1)
+
+    def to_encoder(self) -> View1MLPEncoder:
+        """Encoder moi (train duoc tiep) mang trong so encoder cua MLP nay -> dung lam khoi tao cho Fusion."""
+        c = self.config
+        enc = View1MLPEncoder(c["in_dim"], c["emb_dim"], c["mid_dim"], c["dropout"])
+        enc.encoder.load_state_dict(self.encoder.state_dict())
         return enc
 
+    def save(self, path, inputs: View1Inputs, meta: Dict) -> Path:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save({"format": CKPT_FORMAT, "config": self.config, "state_dict": self.state_dict(),
+                    "inputs": inputs.to_dict(), "meta": meta}, path)
+        return path
+
     @classmethod
-    def from_checkpoint(cls, path, device: str = "cpu", freeze: bool = False) -> Tuple["View1MLPEncoder", object, Dict]:
-        """Checkpoint View 1 (mlp.save_checkpoint) -> (encoder o EVAL, View1Inputs da fit tren Train cua run, meta).
-        Preprocessor va thu tu cot lay tu metadata cua checkpoint -> dung y nhu luc huan luyen View 1 (KHONG fit lai)."""
-        from src.view1_account import mlp as MLP
-        from src.view1_account.fusion_adapter import View1Inputs
-        model, ck = MLP.load_checkpoint(Path(path), "cpu")           # mlp.load_checkpoint tra mo hinh o eval
-        meta = ck["meta"]
-        if meta.get("use_missing_indicators"):
-            raise ValueError("checkpoint dung cot chi bao thieu -> khong dung hop dong 55 cot cua giao thuc")
-        inputs = View1Inputs.from_checkpoint_meta(meta)
-        enc = cls.from_mlp(model)
-        if inputs.in_dim != enc.in_dim:
-            raise ValueError(f"so cot dau vao {inputs.in_dim} khac in_dim encoder {enc.in_dim}")
-        enc = enc.to(torch.device(device)).eval()
-        if freeze:
-            enc.freeze()
-        return enc, inputs, meta
-
-
-def checkpoint_equivalence(path, X_raw) -> Dict[str, float]:
-    """Doi chieu CHI DOC: checkpoint View 1 -> (h1, logit) qua mlp.* va qua adapter tren cung du lieu tho X_raw.
-    Tra max |delta|; tuong duong khi ca hai bang 0."""
-    from src.view1_account import mlp as MLP
-    model, ck = MLP.load_checkpoint(Path(path), "cpu")
-    enc, inputs, _ = View1MLPEncoder.from_checkpoint(path)
-    X = inputs.transform(X_raw)
-    h_ref, h_new = MLP.embed(model, X), enc.embed_numpy(X)
-    with torch.no_grad():
-        z_new = model.head(torch.from_numpy(h_new)).squeeze(-1).double().numpy()
-    z_ref = MLP.predict_logits(model, X)
-    return {"n": int(len(X)), "h1_max_abs_diff": float(np.abs(h_ref - h_new).max()) if len(X) else 0.0,
-            "logit_max_abs_diff": float(np.abs(z_ref - z_new).max()) if len(X) else 0.0}
+    def load(cls, path, device: str = "cpu") -> Tuple["View1MLP", View1Inputs, Dict]:
+        ck = torch.load(path, map_location=device, weights_only=False)
+        if ck.get("format") != CKPT_FORMAT:
+            raise ValueError(f"checkpoint khong phai {CKPT_FORMAT}: {path}")
+        m = cls(**ck["config"]).to(device)
+        m.load_state_dict(ck["state_dict"])
+        m.eval()
+        return m, View1Inputs.from_dict(ck["inputs"]), ck["meta"]

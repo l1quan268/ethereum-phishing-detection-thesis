@@ -49,11 +49,20 @@ def resolve_prior(
     raise ValueError(f"prior_mode khong hop le: {prior_mode}")
 
 
-def pu_loss(z: torch.Tensor, s: torch.Tensor, loss_name: str, prior: float) -> tuple[torch.Tensor, bool]:
-    """PN-count hoac nnPU (Kiryo et al., NeurIPS 2017; beta=0, gamma=1)."""
+def pu_loss(z: torch.Tensor, s: torch.Tensor, loss_name: str, prior: float,
+            pn_weight: str = "count") -> tuple[torch.Tensor, bool]:
+    """
+    PN-count  (tham chieu): BCE trung binh moi mau, pos_weight = 1 (giong View 1 --pn-weight count).
+    PN-balanced (do nhay) : mean_P l(z,+1) + mean_U l(z,-1) (cong thuc cu, can bang lop).
+    nnPU (Kiryo et al., NeurIPS 2017; beta=0, gamma=1), U = {s = 0}, prior = pi_U.
+    """
     zp = z[s == 1]
     zu = z[s == 0]
     if loss_name == "pn" or prior <= 0.0:
+        if pn_weight == "count":
+            return F.binary_cross_entropy_with_logits(z, s.float()), False
+        if pn_weight != "balanced":
+            raise ValueError(f"pn_weight khong hop le: {pn_weight}")
         lp = F.softplus(-zp).mean() if len(zp) else z.sum() * 0.0
         lu = F.softplus(zu).mean() if len(zu) else z.sum() * 0.0
         return lp + lu, False
@@ -71,11 +80,12 @@ class TrainConfig:
     lr: float = 1e-3
     weight_decay: float = 1e-5
     batch_size: int = 128
-    max_epochs: int = 30
-    patience: int = 5
+    max_epochs: int = 200
+    patience: int = 20
     fixed_epochs: int = 0
     seed: int = 0
     loss: str = "pn"
+    pn_weight: str = "count"
     prior_mode: str = "formula"
     prior_override: float | None = None
     device: str = "cpu"
@@ -137,7 +147,7 @@ class PUTrainer:
             for batch in train_loader:
                 b = self._move_batch(batch, dev)
                 z = model(b)
-                loss, back = pu_loss(z, b["label"].long(), self.cfg.loss, prior)
+                loss, back = pu_loss(z, b["label"].long(), self.cfg.loss, prior, self.cfg.pn_weight)
                 n_back += int(back)
                 opt.zero_grad()
                 loss.backward()
@@ -147,7 +157,7 @@ class PUTrainer:
                 continue
             zv, _ = self.predict(model, val_loader)
             ap = average_precision(y_val, sigmoid(zv))
-            if ap > best_val_ap:
+            if ap > best_val_ap + 1e-12:              # bang nhau -> giu epoch som hon
                 best_val_ap, best_ep, bad = ap, ep, 0
                 best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             else:
@@ -171,11 +181,13 @@ class PUTrainer:
         row = {
             **(meta_extra or {}),
             "loss": self.cfg.loss,
+            "pn_weight": self.cfg.pn_weight if self.cfg.loss == "pn" else "-",
             "seed": self.cfg.seed,
             "prior_mode": self.cfg.prior_mode,
             "prior_value": round(float(prior), 6),
             "prior_source": prior_source,
             "best_epoch": best_ep,
+            "epochs_run": ep if not self.cfg.fixed_epochs else epochs,
             "nnpu_back_steps": n_back,
             "secs": secs,
             "val_pr_auc": round(val_mt["pr_auc"], 6),

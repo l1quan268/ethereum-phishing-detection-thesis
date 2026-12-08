@@ -2,8 +2,17 @@
 """
 CLI huan luyen & danh gia khung Fusion (View 1 + View 2 + View 3) cho RQ1-RQ3.
 
+Giao thuc (De_xuat_thong_nhat_RQ1_RQ2_RQ3_Fusion123.md, dong bo voi View 1 v02_train.py):
+  View 1 : View1Inputs (55 cot no_age_rec, fit tren Train, khong cot __missing) + View1MLPEncoder cua View 1
+  PN     : --pn-weight count (mac dinh, BCE khong trong so) | balanced (do nhay, cong thuc cu mean_P + mean_U)
+  nnPU   : U = {s = 0}, pi_U = (1-c)pi/(1-c pi); batch phan tang L/U (--nnpu-batching stratified)
+  Dung som PR-AUC Val, patience 20, toi da 200 epoch; t_val = toi da Macro-F1 Val (bang nhau -> gan 0.5)
+  Ket qua GOP vao file cu theo khoa (view_combination, split_mode, cutoff, c, seed, loss, pn_weight,
+  feature_setting) -> chay tung combo / tung c rieng khong de len nhau.
+
 Vi du:
   python -m src.fusion.train_fusion --set A --combos 1,2,12 --split-file data/processed/splits/set_A/temporal_default.csv --cutoff temporal_default --label-rates 1.0 --seeds 0 --losses pn --fixed-epochs 2
+  python -m src.fusion.train_fusion --set A --combos 12 --split-file data/processed/splits/set_A/temporal_default.csv --cutoff temporal_default
 """
 from __future__ import annotations
 
@@ -22,13 +31,13 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.benchmark.pu_masks import load_eval_labels, load_pu_view, make_pu_masks  # noqa: E402
-from src.fusion.dataset import MultiViewDataset, fusion_collate_fn  # noqa: E402
+from src.fusion.dataset import MultiViewDataset, StratifiedPUBatchSampler, fusion_collate_fn  # noqa: E402
 from src.fusion.encoders import View1MLPEncoder, View2SequenceEncoder, View3GraphEncoder  # noqa: E402
 from src.fusion.model import VALID_COMBOS, FusionClassifier, combo_to_mask  # noqa: E402
 from src.fusion.trainer import PUTrainer, TrainConfig, resolve_prior  # noqa: E402
 from src.view1_account import spec as v1_spec  # noqa: E402
-from src.view1_account.build_features import load_features  # noqa: E402
-from src.view1_account.preprocess import Preprocessor  # noqa: E402
+from src.view1_account.encoder import View1Inputs  # noqa: E402
+from src.view1_account.v01_build_features import load_features  # noqa: E402
 from src.view2_sequence.encoder import TOKENS  # noqa: E402
 from src.view2_sequence.v01_build_sequences import load_split_override  # noqa: E402
 
@@ -72,8 +81,10 @@ def main(argv=None):
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--weight-decay", type=float, default=1e-5)
     ap.add_argument("--batch-size", type=int, default=128)
-    ap.add_argument("--max-epochs", type=int, default=30)
-    ap.add_argument("--patience", type=int, default=5)
+    ap.add_argument("--pn-weight", default="count", choices=["count", "balanced"])
+    ap.add_argument("--nnpu-batching", default="stratified", choices=["stratified", "shuffle"])
+    ap.add_argument("--max-epochs", type=int, default=200)
+    ap.add_argument("--patience", type=int, default=20)
     ap.add_argument("--fixed-epochs", type=int, default=0)
     ap.add_argument("--report-dir", default=str(ROOT / "reports/fusion"))
     ap.add_argument("--out-dir", default=str(ROOT / "data/processed/fusion"))
@@ -106,9 +117,9 @@ def main(argv=None):
     if need_v1:
         X1_raw, _ = load_features(a.set, config=a.feature_setting, root=ROOT)
         X1_raw = X1_raw.loc[sample_ids]
-        pre = Preprocessor(features=v1_spec.feature_names(a.feature_setting), mode="linear").fit(X1_raw.loc[tr_mask])
-        x1_all = pre.transform(X1_raw).astype(np.float32)
-        v1_in_dim = x1_all.shape[1]
+        v1_inputs = View1Inputs(a.feature_setting).fit(X1_raw.loc[tr_mask])      # fit CHI tren Train
+        x1_all = v1_inputs.transform(X1_raw)                                       # (n, 55), khong cot __missing
+        v1_in_dim = v1_inputs.in_dim
 
     v2_data, v2_index, v2_vocab = None, None, None
     if need_v2:
@@ -193,13 +204,17 @@ def main(argv=None):
                     torch.manual_seed(seed)
                     np.random.seed(seed)
                     g = torch.Generator().manual_seed(seed)
-                    tr_loader = DataLoader(ds_tr, batch_size=a.batch_size, shuffle=True,
-                                           generator=g, collate_fn=fusion_collate_fn)
+                    if loss_name == "nnpu" and a.nnpu_batching == "stratified":
+                        tr_loader = DataLoader(ds_tr, batch_sampler=StratifiedPUBatchSampler(s_train, a.batch_size, seed),
+                                               collate_fn=fusion_collate_fn)
+                    else:
+                        tr_loader = DataLoader(ds_tr, batch_size=a.batch_size, shuffle=True,
+                                               generator=g, collate_fn=fusion_collate_fn)
                     model = build_model_for_combo(combo, v1_in_dim, v2_vocab, v3_in_dim, a.emb, a.hidden, a.dropout)
                     tcfg = TrainConfig(
                         lr=a.lr, weight_decay=a.weight_decay, batch_size=a.batch_size,
                         max_epochs=a.max_epochs, patience=a.patience, fixed_epochs=a.fixed_epochs,
-                        seed=seed, loss=loss_name, prior_mode=a.prior_mode, prior_override=a.prior,
+                        seed=seed, loss=loss_name, pn_weight=a.pn_weight, prior_mode=a.prior_mode, prior_override=a.prior,
                     )
                     res = PUTrainer(tcfg).fit_eval(
                         model, tr_loader, va_loader, te_loader,
@@ -209,6 +224,8 @@ def main(argv=None):
                             "set": a.set, "model": "fusion_mlp_gru_gat", "view_combination": combo,
                             "split_mode": a.split_mode, "cutoff": a.cutoff, "c": c_rate,
                             "feature_setting": a.feature_setting,
+                            "n_train": int(len(tr_ids)), "n_labeled": int(s_train.sum()),
+                            "v1_in_dim": v1_in_dim,
                         },
                     )
                     mt = res["metrics"]
@@ -229,6 +246,7 @@ def main(argv=None):
                             "score": zs,
                             "alpha_v1": als[:, 0], "alpha_v2": als[:, 1], "alpha_v3": als[:, 2],
                             "c": c_rate, "seed": seed, "loss": loss_name,
+                            "pn_weight": a.pn_weight if loss_name == "pn" else "-",
                             "view_combination": combo, "split_mode": a.split_mode, "cutoff": a.cutoff,
                         }))
 
@@ -236,10 +254,28 @@ def main(argv=None):
     rep_dir.mkdir(parents=True, exist_ok=True)
     out_dir = Path(a.out_dir) / f"set_{a.set}" / a.cutoff
     out_dir.mkdir(parents=True, exist_ok=True)
-    df_res = pd.DataFrame(rows)
-    df_res.to_csv(rep_dir / f"fusion_{a.set}_{a.cutoff}.csv", index=False)
-    pd.concat(preds, ignore_index=True).to_parquet(out_dir / "predictions.parquet", index=False)
-    (out_dir / "run_manifest.json").write_text(json.dumps(vars(a), indent=2), encoding="utf-8")
+    key = ["view_combination", "split_mode", "cutoff", "c", "seed", "loss", "pn_weight", "feature_setting"]
+    merge_save(pd.DataFrame(rows), rep_dir / f"fusion_{a.set}_{a.cutoff}.csv", key, csv=True)
+    merge_save(pd.concat(preds, ignore_index=True).assign(feature_setting=a.feature_setting),
+               out_dir / "predictions.parquet", key + ["split", "sample_id"], csv=False)
+    with open(out_dir / "run_manifest.jsonl", "a", encoding="utf-8") as f:      # moi lan chay them 1 dong
+        f.write(json.dumps({**vars(a), "v1_columns": "View1Inputs(55)" if need_v1 else None}) + "\n")
+
+
+def merge_save(new: pd.DataFrame, path: Path, key: list, csv: bool) -> None:
+    """Gop voi file cu: dong cung khoa duoc thay, dong khac giu nguyen."""
+    if path.exists():
+        old = pd.read_csv(path) if csv else pd.read_parquet(path)
+        for c in key:
+            if c not in old.columns:                     # file tu phien ban cu (chua co pn_weight ...)
+                old[c] = "pre_sync" if c == "pn_weight" else np.nan   # ket qua truoc khi dong bo (PN cu = balanced)
+        k_new = set(map(tuple, new[key].astype(str).to_numpy()))
+        old = old[[tuple(r) not in k_new for r in old[key].astype(str).to_numpy()]]
+        new = pd.concat([old, new], ignore_index=True)
+    if csv:
+        new.to_csv(path, index=False)
+    else:
+        new.to_parquet(path, index=False)
 
 
 if __name__ == "__main__":
