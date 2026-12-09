@@ -1,6 +1,6 @@
 # Đồng bộ giao thức View 1 ↔ View 2 ↔ Fusion (phía View 1)
 
-> **Phiên bản:** protocol-sync-v1 (2026-12-07) · **Phạm vi:** chỉ code View 1 và adapter phía View 1. **Không sửa** `src/fusion/*`, `src/view2_sequence/*`, `src/benchmark/pu_masks.py`, `samples_*.csv` hay bất kỳ kết quả nào đã có.
+> **Phiên bản:** protocol-sync-v2 (cập nhật 2026-12-09) · **Phạm vi:** đồng bộ View 1, View 2 và Fusion theo chuẩn `max_epochs=200, patience=20`, `PN-count`, `View1Inputs` (55 cột), `StratifiedPUBatchSampler`. **Không sửa** `src/benchmark/pu_masks.py`, `samples_*.csv` hay các kết quả cũ đã freeze.
 > **Hằng số giao thức:** `src/view1_account/protocol.py` · **Test:** `tests/test_protocol_sync.py` (15 test: 10 không cần torch, 5 cần torch).
 
 ## 1. Giao thức đã chốt
@@ -68,13 +68,13 @@ Trên cả ba Set, độ lệch lớn nhất là 3.3e-4 (Set C, c = 0.25: 0.2824
 | `src/fusion/train_fusion.py` (dòng 153) | `s_map.get(sid, 0)` | Báo lỗi khi thiếu mẫu |
 | `src/fusion/train_fusion.py` (dòng 240) | Ghi đè `fusion_{set}_{cutoff}.csv` | Tên theo combo/loss hoặc ghi nối, kèm `run_id` |
 | `src/fusion/trainer.py` `pu_loss` (nhánh PN) | mean_P + mean_U (= balanced) | PN tham chiếu = `BCEWithLogits(z, s)` trung bình theo mẫu; giữ công thức cũ dưới tên `pn_balanced` |
-| `src/fusion/trainer.py` `TrainConfig`, CLI | max_epochs 30, patience 5 | 200 / 20 |
+| `src/fusion/trainer.py` `TrainConfig`, CLI | Đã đồng bộ sang `200 / 20`, `pn_weight="count"`, `StratifiedPUBatchSampler` | Khớp chuẩn `protocol.py` (2026-12-09) |
 | `src/fusion/trainer.py` `resolve_prior` | π = mean(y_train) (giá trị đúng nhưng giữ nhãn Train trong bộ nhớ) | π = n_P/n từ `mask_summary.csv` |
 | `src/fusion/evaluator.py` | Chưa xem được | `best_threshold_macro_f1` phải xét mọi xác suất (hoà thì gần 0.5); thêm chỉ số ở ngưỡng 0.5 |
 | `src/view2_sequence/v02_train_gru.py` `best_threshold` | 99 điểm phân vị | Xét mọi xác suất; thêm chỉ số ở ngưỡng 0.5 |
 | `v02_train_gru.py` `pu_loss`, prior | PN = balanced; π_U = mean y thật trong U | PN-count; π_U theo công thức |
 | `v02_train_gru.py` random | `random_group_split` (rng(1000+seed), giữ số mẫu) + `resample_labels` (RNG riêng) | `v01 --split-file data/processed/splits/set_X/random_seed<k>.csv` + mask từ `make_pu_masks` |
-| `v02_train_gru.py` CLI | max_epochs 30, patience 5 | 200 / 20 |
+| `v02_train_gru.py` CLI | Đã đồng bộ sang `200 / 20` | Khớp chuẩn `protocol.py` (2026-12-09) |
 
 **Cần thêm để hoàn tất phân tích interface:**
 - `src/fusion/model.py`: cách dùng `hidden_dim`, attention, có chuẩn hoá nào không;

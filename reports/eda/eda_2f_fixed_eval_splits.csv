@@ -1,0 +1,13 @@
+set,scenario,train_window,n_train,p_train,n_val,p_val,n_test,p_test,n_excluded
+A,fixed_test_train_12m_full,2023-03..2024-02,4333,1507,986,343,1264,440,0
+A,fixed_test_train_6m_recent,2023-09..2024-02,2614,916,986,343,1264,440,1719
+A,fixed_test_train_4m_recent,2023-11..2024-02,1882,659,986,343,1264,440,2451
+A,fixed_test_train_4m_early,2023-03..2023-06,970,329,986,343,1264,440,3363
+B,fixed_test_train_12m_full,2023-03..2024-02,3389,1170,722,251,900,310,0
+B,fixed_test_train_6m_recent,2023-09..2024-02,1960,681,722,251,900,310,1429
+B,fixed_test_train_4m_recent,2023-11..2024-02,1427,497,722,251,900,310,1962
+B,fixed_test_train_4m_early,2023-03..2023-06,835,282,722,251,900,310,2554
+C,fixed_test_train_12m_full,2023-03..2024-02,1588,545,321,110,457,154,0
+C,fixed_test_train_6m_recent,2023-09..2024-02,891,302,321,110,457,154,697
+C,fixed_test_train_4m_recent,2023-11..2024-02,682,232,321,110,457,154,906
+C,fixed_test_train_4m_early,2023-03..2023-06,467,163,321,110,457,154,1121

@@ -1,0 +1,789 @@
+{
+  "version": "view1-v1.0",
+  "set": "C",
+  "created_utc": "2026-12-09T07:32:43.978163+00:00",
+  "n_samples": 2366,
+  "n_features": 62,
+  "primary_config": "no_age_rec",
+  "ablations": {
+    "full": [
+      "act_n_events",
+      "act_n_tx",
+      "act_n_normal_events",
+      "act_n_internal_events",
+      "act_n_erc20_events",
+      "act_n_tx_initiated",
+      "act_n_tx_in",
+      "act_log_out_in_ratio",
+      "act_share_internal",
+      "act_share_erc20",
+      "act_events_per_tx",
+      "act_first_event_in",
+      "eth_in_total",
+      "eth_out_total",
+      "eth_net_flow",
+      "eth_in_mean",
+      "eth_in_max",
+      "eth_in_min_nonzero",
+      "eth_out_mean",
+      "eth_out_max",
+      "eth_n_in",
+      "eth_n_out",
+      "eth_out_in_ratio",
+      "eth_share_internal_in",
+      "tok_n_in",
+      "tok_n_out",
+      "tok_n_distinct_in",
+      "tok_n_distinct_out",
+      "tok_n_zero_value_in",
+      "tok_share_tx_with_token",
+      "tok_stable_usd_in",
+      "tok_stable_usd_out",
+      "tok_share_stable_events",
+      "cp_n_in",
+      "cp_n_out",
+      "cp_n_total",
+      "cp_tx_per_cp",
+      "cp_top_share",
+      "cp_n_self",
+      "exe_n_contract_calls",
+      "exe_share_contract_calls",
+      "exe_n_distinct_methods",
+      "exe_n_approve",
+      "exe_n_set_approval_for_all",
+      "exe_n_transfer_call",
+      "exe_n_zero_value_calls",
+      "exe_n_failed",
+      "exe_failed_ratio",
+      "exe_gas_used_mean",
+      "rhy_gap_median_h",
+      "rhy_gap_min_s",
+      "rhy_gap_cv",
+      "rhy_gap_in_mean_h",
+      "rhy_gap_out_mean_h",
+      "rhy_max_tx_1h",
+      "age_days",
+      "age_active_span_days",
+      "age_n_active_days",
+      "age_tx_per_day",
+      "rec_hours_since_last",
+      "rec_n_events_24h",
+      "rec_share_events_24h"
+    ],
+    "no_age": [
+      "act_n_events",
+      "act_n_tx",
+      "act_n_normal_events",
+      "act_n_internal_events",
+      "act_n_erc20_events",
+      "act_n_tx_initiated",
+      "act_n_tx_in",
+      "act_log_out_in_ratio",
+      "act_share_internal",
+      "act_share_erc20",
+      "act_events_per_tx",
+      "act_first_event_in",
+      "eth_in_total",
+      "eth_out_total",
+      "eth_net_flow",
+      "eth_in_mean",
+      "eth_in_max",
+      "eth_in_min_nonzero",
+      "eth_out_mean",
+      "eth_out_max",
+      "eth_n_in",
+      "eth_n_out",
+      "eth_out_in_ratio",
+      "eth_share_internal_in",
+      "tok_n_in",
+      "tok_n_out",
+      "tok_n_distinct_in",
+      "tok_n_distinct_out",
+      "tok_n_zero_value_in",
+      "tok_share_tx_with_token",
+      "tok_stable_usd_in",
+      "tok_stable_usd_out",
+      "tok_share_stable_events",
+      "cp_n_in",
+      "cp_n_out",
+      "cp_n_total",
+      "cp_tx_per_cp",
+      "cp_top_share",
+      "cp_n_self",
+      "exe_n_contract_calls",
+      "exe_share_contract_calls",
+      "exe_n_distinct_methods",
+      "exe_n_approve",
+      "exe_n_set_approval_for_all",
+      "exe_n_transfer_call",
+      "exe_n_zero_value_calls",
+      "exe_n_failed",
+      "exe_failed_ratio",
+      "exe_gas_used_mean",
+      "rhy_gap_median_h",
+      "rhy_gap_min_s",
+      "rhy_gap_cv",
+      "rhy_gap_in_mean_h",
+      "rhy_gap_out_mean_h",
+      "rhy_max_tx_1h",
+      "rec_hours_since_last",
+      "rec_n_events_24h",
+      "rec_share_events_24h"
+    ],
+    "no_age_rec": [
+      "act_n_events",
+      "act_n_tx",
+      "act_n_normal_events",
+      "act_n_internal_events",
+      "act_n_erc20_events",
+      "act_n_tx_initiated",
+      "act_n_tx_in",
+      "act_log_out_in_ratio",
+      "act_share_internal",
+      "act_share_erc20",
+      "act_events_per_tx",
+      "act_first_event_in",
+      "eth_in_total",
+      "eth_out_total",
+      "eth_net_flow",
+      "eth_in_mean",
+      "eth_in_max",
+      "eth_in_min_nonzero",
+      "eth_out_mean",
+      "eth_out_max",
+      "eth_n_in",
+      "eth_n_out",
+      "eth_out_in_ratio",
+      "eth_share_internal_in",
+      "tok_n_in",
+      "tok_n_out",
+      "tok_n_distinct_in",
+      "tok_n_distinct_out",
+      "tok_n_zero_value_in",
+      "tok_share_tx_with_token",
+      "tok_stable_usd_in",
+      "tok_stable_usd_out",
+      "tok_share_stable_events",
+      "cp_n_in",
+      "cp_n_out",
+      "cp_n_total",
+      "cp_tx_per_cp",
+      "cp_top_share",
+      "cp_n_self",
+      "exe_n_contract_calls",
+      "exe_share_contract_calls",
+      "exe_n_distinct_methods",
+      "exe_n_approve",
+      "exe_n_set_approval_for_all",
+      "exe_n_transfer_call",
+      "exe_n_zero_value_calls",
+      "exe_n_failed",
+      "exe_failed_ratio",
+      "exe_gas_used_mean",
+      "rhy_gap_median_h",
+      "rhy_gap_min_s",
+      "rhy_gap_cv",
+      "rhy_gap_in_mean_h",
+      "rhy_gap_out_mean_h",
+      "rhy_max_tx_1h"
+    ],
+    "no_time": [
+      "act_n_events",
+      "act_n_tx",
+      "act_n_normal_events",
+      "act_n_internal_events",
+      "act_n_erc20_events",
+      "act_n_tx_initiated",
+      "act_n_tx_in",
+      "act_log_out_in_ratio",
+      "act_share_internal",
+      "act_share_erc20",
+      "act_events_per_tx",
+      "act_first_event_in",
+      "eth_in_total",
+      "eth_out_total",
+      "eth_net_flow",
+      "eth_in_mean",
+      "eth_in_max",
+      "eth_in_min_nonzero",
+      "eth_out_mean",
+      "eth_out_max",
+      "eth_n_in",
+      "eth_n_out",
+      "eth_out_in_ratio",
+      "eth_share_internal_in",
+      "tok_n_in",
+      "tok_n_out",
+      "tok_n_distinct_in",
+      "tok_n_distinct_out",
+      "tok_n_zero_value_in",
+      "tok_share_tx_with_token",
+      "tok_stable_usd_in",
+      "tok_stable_usd_out",
+      "tok_share_stable_events",
+      "cp_n_in",
+      "cp_n_out",
+      "cp_n_total",
+      "cp_tx_per_cp",
+      "cp_top_share",
+      "cp_n_self",
+      "exe_n_contract_calls",
+      "exe_share_contract_calls",
+      "exe_n_distinct_methods",
+      "exe_n_approve",
+      "exe_n_set_approval_for_all",
+      "exe_n_transfer_call",
+      "exe_n_zero_value_calls",
+      "exe_n_failed",
+      "exe_failed_ratio",
+      "exe_gas_used_mean"
+    ]
+  },
+  "features": [
+    {
+      "name": "act_n_events",
+      "group": "act",
+      "kind": "count",
+      "risks": [],
+      "description": "so su kien (dong) truoc t*"
+    },
+    {
+      "name": "act_n_tx",
+      "group": "act",
+      "kind": "count",
+      "risks": [],
+      "description": "so giao dich phan biet (nunique tx_hash)"
+    },
+    {
+      "name": "act_n_normal_events",
+      "group": "act",
+      "kind": "count",
+      "risks": [],
+      "description": "so su kien normal"
+    },
+    {
+      "name": "act_n_internal_events",
+      "group": "act",
+      "kind": "count",
+      "risks": [
+        "PS"
+      ],
+      "description": "so su kien internal"
+    },
+    {
+      "name": "act_n_erc20_events",
+      "group": "act",
+      "kind": "count",
+      "risks": [
+        "PS"
+      ],
+      "description": "so su kien erc20"
+    },
+    {
+      "name": "act_n_tx_initiated",
+      "group": "act",
+      "kind": "count",
+      "risks": [],
+      "description": "so tx tu ky (normal, from == account)"
+    },
+    {
+      "name": "act_n_tx_in",
+      "group": "act",
+      "kind": "count",
+      "risks": [
+        "PS"
+      ],
+      "description": "so tx co it nhat 1 su kien chieu in"
+    },
+    {
+      "name": "act_log_out_in_ratio",
+      "group": "act",
+      "kind": "ratio",
+      "risks": [],
+      "description": "log((tx tu ky + 1) / (tx nhan + 1))"
+    },
+    {
+      "name": "act_share_internal",
+      "group": "act",
+      "kind": "ratio",
+      "risks": [
+        "PS"
+      ],
+      "description": "ty le su kien internal"
+    },
+    {
+      "name": "act_share_erc20",
+      "group": "act",
+      "kind": "ratio",
+      "risks": [
+        "PS"
+      ],
+      "description": "ty le su kien erc20"
+    },
+    {
+      "name": "act_events_per_tx",
+      "group": "act",
+      "kind": "ratio",
+      "risks": [],
+      "description": "so su kien / so giao dich"
+    },
+    {
+      "name": "act_first_event_in",
+      "group": "act",
+      "kind": "binary",
+      "risks": [
+        "PS"
+      ],
+      "description": "su kien som nhat co chieu in"
+    },
+    {
+      "name": "eth_in_total",
+      "group": "eth",
+      "kind": "amount",
+      "risks": [
+        "PS"
+      ],
+      "description": "tong ETH nhan"
+    },
+    {
+      "name": "eth_out_total",
+      "group": "eth",
+      "kind": "amount",
+      "risks": [],
+      "description": "tong ETH gui"
+    },
+    {
+      "name": "eth_net_flow",
+      "group": "eth",
+      "kind": "amount",
+      "risks": [
+        "PS"
+      ],
+      "description": "ETH nhan - ETH gui (chua tru phi gas)"
+    },
+    {
+      "name": "eth_in_mean",
+      "group": "eth",
+      "kind": "amount",
+      "risks": [
+        "PS",
+        "N"
+      ],
+      "description": "trung binh ETH nhan (> 0)"
+    },
+    {
+      "name": "eth_in_max",
+      "group": "eth",
+      "kind": "amount",
+      "risks": [
+        "PS"
+      ],
+      "description": "ETH nhan lon nhat"
+    },
+    {
+      "name": "eth_in_min_nonzero",
+      "group": "eth",
+      "kind": "amount",
+      "risks": [
+        "PS",
+        "N"
+      ],
+      "description": "ETH nhan nho nhat (> 0)"
+    },
+    {
+      "name": "eth_out_mean",
+      "group": "eth",
+      "kind": "amount",
+      "risks": [
+        "N"
+      ],
+      "description": "trung binh ETH gui (> 0)"
+    },
+    {
+      "name": "eth_out_max",
+      "group": "eth",
+      "kind": "amount",
+      "risks": [],
+      "description": "ETH gui lon nhat"
+    },
+    {
+      "name": "eth_n_in",
+      "group": "eth",
+      "kind": "count",
+      "risks": [
+        "PS"
+      ],
+      "description": "so su kien nhan ETH > 0"
+    },
+    {
+      "name": "eth_n_out",
+      "group": "eth",
+      "kind": "count",
+      "risks": [],
+      "description": "so su kien gui ETH > 0"
+    },
+    {
+      "name": "eth_out_in_ratio",
+      "group": "eth",
+      "kind": "ratio",
+      "risks": [
+        "PS"
+      ],
+      "description": "ETH gui / ETH nhan"
+    },
+    {
+      "name": "eth_share_internal_in",
+      "group": "eth",
+      "kind": "ratio",
+      "risks": [
+        "PS"
+      ],
+      "description": "ty le ETH nhan qua internal"
+    },
+    {
+      "name": "tok_n_in",
+      "group": "tok",
+      "kind": "count",
+      "risks": [
+        "PS"
+      ],
+      "description": "so su kien erc20 nhan"
+    },
+    {
+      "name": "tok_n_out",
+      "group": "tok",
+      "kind": "count",
+      "risks": [],
+      "description": "so su kien erc20 gui"
+    },
+    {
+      "name": "tok_n_distinct_in",
+      "group": "tok",
+      "kind": "count",
+      "risks": [
+        "PS"
+      ],
+      "description": "so token phan biet da nhan"
+    },
+    {
+      "name": "tok_n_distinct_out",
+      "group": "tok",
+      "kind": "count",
+      "risks": [],
+      "description": "so token phan biet da gui"
+    },
+    {
+      "name": "tok_n_zero_value_in",
+      "group": "tok",
+      "kind": "count",
+      "risks": [],
+      "description": "so su kien erc20 nhan gia tri 0"
+    },
+    {
+      "name": "tok_share_tx_with_token",
+      "group": "tok",
+      "kind": "ratio",
+      "risks": [
+        "PS"
+      ],
+      "description": "ty le giao dich co su kien erc20"
+    },
+    {
+      "name": "tok_stable_usd_in",
+      "group": "tok",
+      "kind": "amount",
+      "risks": [
+        "PS"
+      ],
+      "description": "USD xap xi nhan qua USDT/USDC/DAI"
+    },
+    {
+      "name": "tok_stable_usd_out",
+      "group": "tok",
+      "kind": "amount",
+      "risks": [],
+      "description": "USD xap xi gui qua USDT/USDC/DAI"
+    },
+    {
+      "name": "tok_share_stable_events",
+      "group": "tok",
+      "kind": "ratio",
+      "risks": [],
+      "description": "ty le su kien erc20 la stablecoin"
+    },
+    {
+      "name": "cp_n_in",
+      "group": "cp",
+      "kind": "count",
+      "risks": [
+        "PS"
+      ],
+      "description": "so doi tac phan biet chieu in"
+    },
+    {
+      "name": "cp_n_out",
+      "group": "cp",
+      "kind": "count",
+      "risks": [],
+      "description": "so doi tac phan biet chieu out"
+    },
+    {
+      "name": "cp_n_total",
+      "group": "cp",
+      "kind": "count",
+      "risks": [],
+      "description": "so doi tac phan biet"
+    },
+    {
+      "name": "cp_tx_per_cp",
+      "group": "cp",
+      "kind": "ratio",
+      "risks": [
+        "N"
+      ],
+      "description": "so giao dich / so doi tac"
+    },
+    {
+      "name": "cp_top_share",
+      "group": "cp",
+      "kind": "ratio",
+      "risks": [
+        "N"
+      ],
+      "description": "ty le su kien voi doi tac nhieu nhat"
+    },
+    {
+      "name": "cp_n_self",
+      "group": "cp",
+      "kind": "count",
+      "risks": [],
+      "description": "so su kien tu gui cho chinh minh"
+    },
+    {
+      "name": "exe_n_contract_calls",
+      "group": "exe",
+      "kind": "count",
+      "risks": [],
+      "description": "tx tu ky co method_id"
+    },
+    {
+      "name": "exe_share_contract_calls",
+      "group": "exe",
+      "kind": "ratio",
+      "risks": [
+        "N"
+      ],
+      "description": "ty le tx tu ky co method_id"
+    },
+    {
+      "name": "exe_n_distinct_methods",
+      "group": "exe",
+      "kind": "count",
+      "risks": [],
+      "description": "so method_id phan biet"
+    },
+    {
+      "name": "exe_n_approve",
+      "group": "exe",
+      "kind": "count",
+      "risks": [],
+      "description": "so lan approve (0x095ea7b3)"
+    },
+    {
+      "name": "exe_n_set_approval_for_all",
+      "group": "exe",
+      "kind": "count",
+      "risks": [],
+      "description": "so lan setApprovalForAll (0xa22cb465)"
+    },
+    {
+      "name": "exe_n_transfer_call",
+      "group": "exe",
+      "kind": "count",
+      "risks": [],
+      "description": "so lan transfer token (0xa9059cbb)"
+    },
+    {
+      "name": "exe_n_zero_value_calls",
+      "group": "exe",
+      "kind": "count",
+      "risks": [],
+      "description": "tx tu ky co value = 0"
+    },
+    {
+      "name": "exe_n_failed",
+      "group": "exe",
+      "kind": "count",
+      "risks": [],
+      "description": "tx tu ky that bai"
+    },
+    {
+      "name": "exe_failed_ratio",
+      "group": "exe",
+      "kind": "ratio",
+      "risks": [
+        "N"
+      ],
+      "description": "ty le tx tu ky that bai"
+    },
+    {
+      "name": "exe_gas_used_mean",
+      "group": "exe",
+      "kind": "amount",
+      "risks": [
+        "N"
+      ],
+      "description": "trung binh gas_used cua tx tu ky"
+    },
+    {
+      "name": "rhy_gap_median_h",
+      "group": "rhy",
+      "kind": "time",
+      "risks": [
+        "AGE",
+        "N"
+      ],
+      "description": "trung vi khoang cach giua cac tx (gio)"
+    },
+    {
+      "name": "rhy_gap_min_s",
+      "group": "rhy",
+      "kind": "time",
+      "risks": [
+        "N"
+      ],
+      "description": "khoang cach nho nhat (giay)"
+    },
+    {
+      "name": "rhy_gap_cv",
+      "group": "rhy",
+      "kind": "ratio",
+      "risks": [
+        "N"
+      ],
+      "description": "do lech chuan / trung binh khoang cach"
+    },
+    {
+      "name": "rhy_gap_in_mean_h",
+      "group": "rhy",
+      "kind": "time",
+      "risks": [
+        "AGE",
+        "PS",
+        "N"
+      ],
+      "description": "trung binh khoang cach giua cac tx nhan (gio)"
+    },
+    {
+      "name": "rhy_gap_out_mean_h",
+      "group": "rhy",
+      "kind": "time",
+      "risks": [
+        "AGE",
+        "N"
+      ],
+      "description": "trung binh khoang cach giua cac tx tu ky (gio)"
+    },
+    {
+      "name": "rhy_max_tx_1h",
+      "group": "rhy",
+      "kind": "count",
+      "risks": [],
+      "description": "so tx lon nhat trong cua so 1 gio"
+    },
+    {
+      "name": "age_days",
+      "group": "age",
+      "kind": "time",
+      "risks": [
+        "AGE"
+      ],
+      "description": "tuoi vi tai t* (ngay)"
+    },
+    {
+      "name": "age_active_span_days",
+      "group": "age",
+      "kind": "time",
+      "risks": [
+        "AGE"
+      ],
+      "description": "su kien cuoi - su kien dau (ngay)"
+    },
+    {
+      "name": "age_n_active_days",
+      "group": "age",
+      "kind": "count",
+      "risks": [
+        "AGE"
+      ],
+      "description": "so ngay UTC co hoat dong"
+    },
+    {
+      "name": "age_tx_per_day",
+      "group": "age",
+      "kind": "ratio",
+      "risks": [
+        "AGE"
+      ],
+      "description": "so tx / max(tuoi, 1 gio)"
+    },
+    {
+      "name": "rec_hours_since_last",
+      "group": "rec",
+      "kind": "time",
+      "risks": [
+        "REC",
+        "PS"
+      ],
+      "description": "gio tu su kien cuoi den t*"
+    },
+    {
+      "name": "rec_n_events_24h",
+      "group": "rec",
+      "kind": "count",
+      "risks": [
+        "REC",
+        "PS"
+      ],
+      "description": "so su kien trong [t* - 24h, t*)"
+    },
+    {
+      "name": "rec_share_events_24h",
+      "group": "rec",
+      "kind": "ratio",
+      "risks": [
+        "REC",
+        "PS"
+      ],
+      "description": "ty le su kien trong 24h cuoi"
+    }
+  ],
+  "stablecoins_usd_approx": {
+    "0xdac17f958d2ee523a2206206994597c13d831ec7": "USDT",
+    "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "USDC",
+    "0x6b175474e89094c44da98b954eedeac495271d0f": "DAI"
+  },
+  "benchmark_samples_sha256": "06742e8371a172dbe8e0f0e38940315a2a57e31a00a181bdfa21aa41b1405805",
+  "loader_stats": {
+    "set": "C",
+    "samples": 2366,
+    "rows_matched": 1004335,
+    "rows_after_cut": 745536,
+    "rows_after_tstar": 257016,
+    "exact_duplicates_dropped": 1783,
+    "ps_rows_removed": 0,
+    "samples_without_events": 0
+  },
+  "prepare_stats": {
+    "events": 745536,
+    "direction_in": 283773,
+    "direction_out": 458362,
+    "direction_self": 3401,
+    "direction_other": 0,
+    "value_unparsed": 0,
+    "eth_failed_excluded": 17998,
+    "stable_decimal_mismatch": 0,
+    "normal_internal_identical_pairs": 0
+  },
+  "validation_errors": []
+}

@@ -1,0 +1,2 @@
+set,model,split_mode,feature_setting,loss,pn_weight,c,n_seeds,pr_auc_mean,pr_auc_std,roc_auc_mean,roc_auc_std,macro_f1_tval_mean,macro_f1_tval_std,recall_p_tval_mean,recall_p_tval_std,macro_f1_05_mean,macro_f1_05_std,ece_mean,ece_std,brier_mean,brier_std
+A,mlp,temporal,no_age_rec,pn,count,1.0,3,0.9744,0.0023,0.985,0.0011,0.9319,0.01,0.9318,0.0149,0.937,0.0039,0.0151,0.0022,0.0435,0.0019

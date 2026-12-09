@@ -30,10 +30,10 @@
 | 2024-06 | 409 | 143 | 266 | 94.8% | 0.9159 | 0.8843 | **0.1483** | 0.0531 |
 | 2024-07 | 343 | 119 | 224 | 100.0% | 0.9561 | 0.8599 | 0.1257 | 0.0916 |
 
-### Nhận xét chính từ EDA 17 tháng
-1. **Đợt xuất hiện `method_id` mới cuối 2023:** Từ `2023-06` đến `2023-11`, tỷ lệ chồng lấn `method_id` ổn định trên `91–96%`. Đến **`2023-12`**, tỷ lệ này tụt mạnh xuống **`77,7%`** (tức **22,3%** lượt gọi hàm là `method_id` mới chưa xuất hiện trước đó).
-2. **Dịch chuyển tỷ trọng ERC-20 từ đầu 2024:** Từ **`2024-01`** (cũng là tháng đạt đỉnh số lượng mẫu: 581 ví), chỉ số dịch chuyển `KS(share_erc20)` tăng vọt từ `0,0657` (`2023-12`) lên **`0,1497`** (`2024-01`) và duy trì cao trong Q1/2024 (`0,115–0,131`).
-3. **Dịch chuyển quy mô hoạt động (`PSI(n_events)`) tăng dần về cuối 2024:** Từ mức thấp đầu kỳ (`0,01–0,06`) tăng lên `0,10–0,15` ở giai đoạn `2024-04` – `2024-07` (đặc biệt trên Bộ C, `PSI` giữa Train và Test lên tới `0,164–0,293`).
+### Nhận xét chính từ EDA 17 tháng (đối chiếu phản biện 09/12/2026)
+1. **Giai đoạn đầu `2023-03` (`n=42`):** Số lượng mẫu rất nhỏ (`med_age_p = 10,45` ngày trong khi các tháng sau `~1,0` ngày), không đại diện để làm mốc nền so sánh.
+2. **Biến động `2023-12` chỉ tụt 1 tháng theo lượt gọi:** `method_overlap_ev` giảm từ `0,9510` (`11/23`) xuống **`0,7771` (`12/23`)** rồi hồi lại ngay **`0,9538` (`01/24`)**, trong khi `method_overlap_vocab` biến động rất nhẹ (`0,5801 → 0,5522 → 0,6120`) — xác nhận ở Mục 3 (`2b`) là do top 1% ví heavy-caller kéo xuống.
+3. **Dịch chuyển `KS(share_erc20)` & `PSI(n_events)`:** `KS(share_erc20)` đã tiệm cận `0,11` từ giữa 2023 (`0,1106` ở `06/23`, `0,1065` ở `07/23`) trước khi lên `0,1497` (`01/24`), nên `01/24` chỉ là tăng nhẹ. Theo ngưỡng `PSI < 0,1`, độ trôi `Train` vs `Test` ở **Bộ A (`0,016–0,034`)** và **Bộ B (`0,036–0,067`)** ở mức nhẹ/ổn định; chỉ **Bộ C (`0,164–0,293`)** trôi rõ rệt.
 
 ---
 
@@ -50,15 +50,30 @@ Dựa trên các điểm gãy phân phối ở trên, hệ thống sinh 4 kịch
 | `temporal_default` | `2024-01` | `2024-04` | 50.1% / 23.7% / 26.2% | 74.2% | 0.016 / 0.164 | Mốc **chuẩn** Benchmark v1 (train trọn 2023, test Q2–Q3/2024) |
 | `cut_2024_03_2024_05` | `2024-03` | `2024-05` | 65.8% / 15.0% / 19.2% | 79.8% | 0.030 / 0.179 | Kịch bản **mở rộng lịch sử train** (12 tháng train, 3 tháng test) |
 
-### Giải thích dễ hiểu: Tại sao lại chọn 4 kịch bản này thay vì chia cứng 50/30/20?
+### Lưu ý khi đối chiếu 4 kịch bản trên
 
-1. **Nguyên tắc chọn mốc dựa trên "điểm gãy" của dữ liệu:**
-   * Từ biểu đồ EDA 17 tháng, dữ liệu không đứng yên mà có **2 điểm chuyển pha rõ rệt**:
-     * **Tháng `2023-12`:** Tỷ lệ dùng lại `method_id` cũ tụt từ `91–96%` xuống **`77,7%`** (xuất hiện 22,3% hàm gọi hợp đồng mới).
-     * **Tháng `2024-01`:** Số lượng ví đạt đỉnh (**581** ví) và hành vi dùng token ERC-20 (`KS(share_erc20)`) nhảy vọt lên **`0,1497`**.
-   * Do đó, thay vì cắt đại một tỷ lệ cố định 50/30/20, ta đặt các mốc `T1` (bắt đầu Val) và `T2` (bắt đầu Test) **xoay quanh 2 điểm chuyển pha này** để kiểm tra mô hình ở cả **4 mức độ khó** tăng/giảm dần của dữ liệu tương lai:
-2. **Ý nghĩa từng kịch bản:**
-   * **`cut_2023_10_2024_01` (Bài test khắc nghiệt nhất — Dự đoán xa 7 tháng):** Mô hình chỉ được học **7 tháng đầu 2023** (trước khi có biến động `2023-12` và `2024-01`), dùng `Q4/2023` làm Val, rồi phải dự đoán **toàn bộ nửa đầu năm 2024** (gần 50% dữ liệu, nơi ~33% lượt chuyển token là token mới chưa gặp trong Train). Nếu mô hình vẫn giữ điểm tốt ở đây, chứng tỏ nó học được bản chất hành vi chứ không học vẹt.
-   * **`cut_2023_11_2024_02` (Kiểm chứng qua điểm gãy `2023-12`):** Đẩy `Val` sang `2023-11 .. 2024-01` để ôm trọn cú sốc hàm mới tháng `2023-12` vào bước chọn ngưỡng/dừng sớm, rồi test từ `2024-02` trở đi. Giúp xem việc `Val` nhìn thấy chuyển pha mới có giúp mô hình thích nghi tốt hơn kịch bản 1 hay không.
-   * **`temporal_default` (`2024-01` / `2024-04` — Mốc cân bằng chuẩn):** Đây là ranh giới tự nhiên theo năm: Train trọn **năm 2023** (~50% mẫu), Val trên **Q1/2024** (giai đoạn chuyển pha ERC-20), Test trên **Q2–Q3/2024** (giai đoạn cuối kỳ có `PSI` cao). Dùng làm mốc chính cho RQ2 & RQ3.
-   * **`cut_2024_03_2024_05` (Kịch bản nhiều lịch sử nhất):** Cho mô hình học **12 tháng** (gồm cả đầu năm 2024, khi `token` chồng lấn lên tới ~80%) rồi đánh giá trên **3 tháng cuối (`2024-05..07`)**. Giúp trả lời câu hỏi thực tế: *"Nếu hệ thống được cập nhật/huấn luyện lại với dữ liệu gần nhất thì hiệu năng phục hồi được bao nhiêu?"*
+4 kịch bản trên khác nhau chủ yếu ở **độ dài Train** (`31,5% → 65,8%`) và **độ xa Test** (`49,9% → 19,2%`), trong khi `method_overlap_ev_te_in_tr` gần như phẳng (`0,904–0,916` ở Bộ A) và `token_overlap_ev_te_in_tr` tăng đều (`0,674 → 0,798`). Vì `pct_test` co lại qua các mốc, việc so sánh trực tiếp hiệu năng giữa 4 kịch bản sẽ bị trộn lẫn *độ khó tập Test* với *khoảng cách thời gian* — khắc phục bằng thiết kế cố định tập đánh giá ở **Mục 4 (`2f`)**.
+
+---
+
+## 3. Kết quả EDA bổ sung (`2a–2e`, `reports/eda/`)
+
+| Mục | Phát hiện chính từ số liệu thực tế | File CSV |
+|---|---|---|
+| **2a (Cụm họ DaaS)** | Cụm lớn nhất `cluster_1_0x000037` chiếm `50,0–70,2%` số ví P ở `09–11/2023`, tụt xuống `8,90%` (`12/2023`) và `7,43%` (`01/2024`), trong khi `cluster_2_0x0000d1` nổi lên từ `01/2024` (`10 → 68` ví ở `04/2024`). | [`eda_2a_daas_clusters.csv`](../eda/eda_2a_daas_clusters.csv) |
+| **2b (Lọc top 1% ví heavy-caller)** | Tại `2023-12` (Bộ A): `method_overlap_ev_all = 0,7771`, nhưng sau khi loại top 1% ví nhiều sự kiện nhất thì `method_overlap_ev_no_top1pct` vẫn giữ **`0,9297`** (và trung bình theo ví `0,9031`) $\rightarrow$ cú tụt `12/2023` chỉ do vài ví gọi nhiều kéo xuống. | [`eda_2b_method_overlap_filtered.csv`](../eda/eda_2b_method_overlap_filtered.csv) |
+| **2c & 2d (Cửa sổ trượt 3 tháng & tách `P` vs `BE`)** | So với 3 tháng liền trước (`prev3m`) trên Bộ A: `BE_only` ổn định (`KS(share_internal) = 0,0538`, `PSI = 0,0582`), còn **`P_only`** trôi gấp đôi (`KS = 0,1309`, `PSI = 0,1138`). | [`eda_2c_sliding_prev3m.csv`](../eda/eda_2c_sliding_prev3m.csv), [`eda_2d_drift_p_vs_be.csv`](../eda/eda_2d_drift_p_vs_be.csv) |
+| **2e (Adversarial Validation — 55 cột `no_age_rec`)** | `random_seed0` đạt `0,4622` (A), `0,5036` (B), `0,4834` (C) (không rò rỉ). Temporal trên Bộ A giảm dần `0,6078 → 0,5695` (`P_only: 0,6422 → 0,5550`), Bộ B `0,6405 → 0,5995` (`P_only` tới `0,7030`), Bộ C `0,6699–0,7096`. | [`eda_2e_adversarial_validation.csv`](../eda/eda_2e_adversarial_validation.csv) |
+
+---
+
+## 4. Thiết kế Split cố định tập đánh giá (`2f`) cho RQ1
+
+Để tách bạch ảnh hưởng độ dài & khoảng cách cửa sổ Train khỏi độ khó tập Test, sinh thêm 4 file split cố định **`Val = 03–04/2024`** và **`Test = 05–07/2024`** tại `data/processed/splits/set_{A,B,C}/` (mẫu ngoài cửa sổ Train giữ nguyên dòng với `split = "drop"`, 0 `group_id` rò rỉ; báo cáo [`fixed_eval_splits_summary.csv`](fixed_eval_splits_summary.csv)):
+
+| Kịch bản | Cửa sổ Train | Bộ A (`Tr / Va / Te / Drop`) | Bộ B (`Tr / Va / Te / Drop`) | Bộ C (`Tr / Va / Te / Drop`) |
+|---|---|---:|---:|---:|
+| `fixed_eval_train_12m_full` | `2023-03..2024-02` | `4.333 / 986 / 1.264 / 0` | `3.389 / 722 / 900 / 0` | `1.588 / 321 / 457 / 0` |
+| `fixed_eval_train_6m_recent` | `2023-09..2024-02` | `2.614 / 986 / 1.264 / 1.719` | `1.960 / 722 / 900 / 1.429` | `891 / 321 / 457 / 697` |
+| `fixed_eval_train_4m_recent` | `2023-11..2024-02` | `1.882 / 986 / 1.264 / 2.451` | `1.427 / 722 / 900 / 1.962` | `682 / 321 / 457 / 906` |
+| `fixed_eval_train_4m_early` | `2023-03..2023-06` | `970 / 986 / 1.264 / 3.363` | `835 / 722 / 900 / 2.554` | `467 / 321 / 457 / 1.121` |

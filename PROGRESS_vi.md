@@ -2,8 +2,8 @@
 # Tiến Độ Dự Án Khóa Luận Tốt Nghiệp
 
 > **Đề tài:** Learning Unified Graph Representations for Ethereum Phishing Detection under Incomplete Labels and Temporal Shifts  
-> **Cập nhật:** 07/12/2026  
-> **Trạng thái tổng thể:** Đã hoàn thiện **Benchmark & PU Masks** (bộ A/B/C), **View 1** (`src/view1_account/`), **EDA 17 tháng & Shared Splits** (`data/processed/splits/`), **View 2** (`src/view2_sequence/` tách `View2SequenceEncoder` & hỗ trợ `--split-file`), và **khung Fusion end-to-end** (`src/fusion/` hỗ trợ đủ 7 cấu hình ablation + PN/nnPU). Kiểm thử đạt **23/23 passed**; đã smoke test thành công trên Bộ A (`combos 1, 2, 12`). Đang chờ ghép **View 3** và chạy full ma trận thực nghiệm **RQ1–RQ3**.
+> **Cập nhật:** 09/12/2026  
+> **Trạng thái tổng thể:** Đã hoàn thiện **Benchmark & PU Masks** (bộ A/B/C), **View 1** (`src/view1_account/`), **EDA 17 tháng & Shared Splits** (`data/processed/splits/`), **View 2** (`src/view2_sequence/`), và **khung Fusion end-to-end** (`src/fusion/`) đồng bộ theo giao thức **`max_epochs=200, patience=20`**, `pn_weight="count"`, `StratifiedPUBatchSampler`, `View1Inputs` (55 cột `no_age_rec`, không `__missing`). Kiểm thử đạt **23/23 passed**. Kế hoạch **RQ1 & RQ2 sẽ chạy Fusion 123** (hiện tạm chạy trước **View 1, View 2, Fusion 12** trong lúc chờ chốt baseline cho View 3); đồng thời triển khai bổ sung EDA **`2a–2f`** (cố định Test `05–07/2024`).
 
 Cách cài đặt và tái lập từng bước: [`README.md`](README.md) mục 4–5.
 
@@ -58,9 +58,8 @@ Cách cài đặt và tái lập từng bước: [`README.md`](README.md) mục 
 ### Task 3 – Khung `src/fusion/` & Smoke test Set A (`fixed_epochs=2`, `seed=0`)
 * Sửa `train_fusion.py` dùng `make_pu_masks()` động khi có `--split-file` (tránh lỗi `NA` ở `val/test` cũ chuyển sang `train` mới) và lưu trọng số chú ý `alpha_v1/v2/v3`.
 * Kiểm thử unit test: **23/23 passed** (`tests/test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`).
-* **Kết quả smoke test Set A:**
-  * `temporal_default` (`combos 1, 2, 12`, `c=1.0, 0.5`, `pn/nnpu`): `combo=12 c=1.0 pn` đạt PR-AUC **`0,954`**, Macro-F1(`t_val`) **`0,911`** ([fusion_A_temporal_default.csv](reports/fusion/fusion_A_temporal_default.csv)).
-  * `random_seed0` (`combo=12`, `c=1.0`, `pn`): đạt PR-AUC **`0,959`**, Macro-F1(`t_val`) **`0,926`** ([fusion_A_random_seed0.csv](reports/fusion/fusion_A_random_seed0.csv)).
+* **Kết quả smoke test kỹ thuật Set A (`fixed_epochs=2`, `seed=0`):** Đã kiểm chứng pipeline chạy thông suốt đầu-cuối cho cả `temporal_default` (`combos 1, 2, 12`, `c=1.0, 0.5`, `pn/nnpu` -> `reports/fusion/smoke/fusion_A_temporal_default.csv`) và `random_seed0` (`combo=12`, `c=1.0`, `pn` -> `reports/fusion/smoke/fusion_A_random_seed0.csv`). *(Lưu ý: đã tách riêng vào `reports/fusion/smoke/`; số liệu 2-epoch chỉ dùng kiểm tra kỹ thuật, **không** dùng làm kết quả báo cáo.)*
+* **Giao thức huấn luyện thống nhất (09/12/2026):** `PR-AUC Val`, `max_epochs=200`, `patience=20`, `pn_weight="count"` (BCE chuẩn `pos_weight=1`), `nnPU` dùng `StratifiedPUBatchSampler` với $\pi_U = \frac{(1-c)\pi_{\text{full}}}{1 - c\pi_{\text{full}}}$, ngưỡng `t_val` tối đa Macro-F1 trên Val (báo cáo thêm `0.5`).
 
 ---
 
@@ -78,11 +77,14 @@ Trên toàn bộ 17 tháng (`2023-03` – `2024-07`) của 3 bộ A (6.583 mẫu
 
 ![EDA 17 tháng trên Bộ A](reports/benchmark_daas/figures/eda_17months_overview.png)
 
-* **Panel A – Phân bố mẫu theo tháng (`n_p`, `n_be`):** Đếm số tài khoản `P` và `BE` theo tháng `t*`. Tháng `2023-03..05` chỉ chiếm 8,7% dữ liệu (42–352 mẫu/tháng), rồi tăng ổn định và đạt đỉnh **`581` mẫu** tại **`2024-01`** (tỷ lệ P/BE giữ đều ~34,8% do cơ chế ghép `BE` theo `P`).
-* **Panel B – Độ chồng lấn từ vựng so với quá khứ (`method_overlap`, `token_overlap`):** Với mỗi tháng $m$, tính tỷ lệ `method_id` (lệnh gọi hợp đồng) và `token_address` (token ERC-20) đã từng xuất hiện trong các tháng trước `[2023-03 .. m-1]`. Từ `2023-06` đến `2023-11`, chồng lấn `method_id` theo lượt sự kiện giữ ở mức `91–96%`, nhưng đến **`2023-12`** tụt đột ngột xuống **`77,7%`** (tức **22,3%** lượt gọi hàm là hàm mới chưa từng xuất hiện trước đó — cho thấy thay đổi về công cụ/smart contract lừa đảo).
-* **Panel C – Dịch chuyển phân phối hành vi (`KS(share_erc20)`, `PSI(n_events)`):** So sánh phân phối hành vi của từng tháng với giai đoạn đầu kỳ (`2023-03..05`):
-  * **`KS(share_erc20)`** (khoảng cách lớn nhất giữa 2 hàm phân phối tích lũy tỷ trọng ERC-20) nhảy vọt từ `0,066` (`2023-12`) lên **`0,150`** (`2024-01`) và duy trì cao suốt Q1/2024 (`0,115–0,131`) $\rightarrow$ chứng minh cơ cấu giao dịch dịch chuyển mạnh sang ERC-20 từ đầu 2024.
-  * **`PSI(n_events)`** (Population Stability Index trên số sự kiện mỗi ví) tăng từ mức rất ổn định (`0,01–0,08`) lên **`0,10–0,15`** ở `2024-04..07` trên Bộ A (và lên tới `0,164–0,293` giữa Train–Test trên Bộ C), cho thấy quy mô hoạt động của ví ở cuối 2024 đã trôi dạt đáng kể so với năm 2023.
+* **Panel A – Phân bố mẫu theo tháng (`n_p`, `n_be`):** Đếm số tài khoản `P` và `BE` theo tháng `t*`. Tháng `2023-03` chỉ có `42` mẫu (không đại diện; `med_age_p = 10,45` ngày trong khi các tháng sau `~1,0` ngày), từ `2023-06` trở đi lượng ví ổn định (`354–527`/tháng) và đạt đỉnh `581` mẫu tại `2024-01`.
+* **Panel B – Độ chồng lấn từ vựng so với quá khứ (`method_overlap`, `token_overlap`):** `method_overlap_ev` giảm 1 tháng tại `2023-12` (`0,9510` -> `0,7771` -> `0,9538`) trong khi `method_overlap_vocab` biến động rất nhẹ (`0,5801 -> 0,5522 -> 0,6120`) — nghi do một số ít ví gọi nhiều lần hợp đồng mới kéo xuống (cần kiểm chứng mục `2a, 2b`). Độ chồng lấn `token_overlap_ev` tăng đều theo thời gian (`67,4% -> 79,8%`).
+* **Panel C – Dịch chuyển phân phối hành vi (`KS(share_erc20)`, `PSI(n_events)`):** `KS(share_erc20)` đã tiệm cận mức `0,11` từ giữa 2023 (`0,1106` ở `06/23`, `0,1065` ở `07/23`) trước khi lên `0,1497` (`01/24`), nên `01/24` chỉ là tăng nhẹ chứ không phải cú nhảy đột biến. Theo ngưỡng chuẩn `PSI < 0,1`, độ trôi `PSI(n_events)` giữa `Train` và `Test` ở **Bộ A (`0,016–0,034`)** và **Bộ B (`0,036–0,067`)** ở mức nhẹ/ổn định; chỉ **Bộ C (`0,164–0,293`)** có dịch chuyển phân phối rõ rệt.
+
+**Kế hoạch EDA bổ sung (`2a–2f`) để chốt mốc RQ1 chuẩn:**
+* `2a–2d`: Đo tỷ lệ từng họ DaaS theo tháng (`2a`), kiểm tra `method_id` overlap sau khi bỏ top 1% ví gọi nhiều (`2b`), đổi mốc nền thành Train từng kịch bản hoặc 3 tháng liền trước (`2c`), và đo drift riêng trên tập ví `P` (`2d`).
+* `2e` (**Adversarial Validation**): Tính AUC phân biệt Train vs Test chỉ bằng **55 cột `no_age_rec`** (tuyệt đối không đưa `age/rec/t_star`).
+* `2f` (**Cố định tập Test `05–07/2024` + Val `03–04/2024`**): Thay đổi độ dài cửa sổ Train trên cùng tập Test/Val cố định để tách bạch *khoảng cách thời gian* khỏi *độ khó tập Test* cho RQ1.
 
 ### 3.3. Các mốc Temporal Cutoff đề xuất cho RQ1 (thay cho chia cứng 50/30/20)
 
@@ -95,12 +97,8 @@ Trên toàn bộ 17 tháng (`2023-03` – `2024-07`) của 3 bộ A (6.583 mẫu
 | `temporal_default` | `2024-01` | `2024-04` | 50.1% / 23.7% / 26.2% | 74.2% | 0.016 / 0.164 | Mốc **chuẩn** Benchmark v1 (train trọn 2023, val Q1/2024, test Q2–Q3/2024) |
 | `cut_2024_03_2024_05` | `2024-03` | `2024-05` | 65.8% / 15.0% / 19.2% | 79.8% | 0.030 / 0.179 | Kịch bản **mở rộng lịch sử train** (12 tháng train, 3 tháng test) |
 
-**Tại sao lại chọn 4 kịch bản này?**  
-Dữ liệu 17 tháng có 2 điểm chuyển pha rõ rệt là **`2023-12`** (chồng lấn `method_id` tụt xuống `77,7%`, xuất hiện 22,3% hàm mới) và **`2024-01`** (đỉnh 581 mẫu, `KS(share_erc20)` nhảy lên `0,150`). Vì vậy 4 kịch bản được đặt xoay quanh 2 điểm gãy này để kiểm tra đủ 4 mức độ khó:
-* **`cut_2023_10_2024_01` (Khắc nghiệt nhất — dự đoán xa 7 tháng):** Chỉ train 7 tháng đầu 2023 (trước mọi biến động), test toàn bộ năm 2024 (~50% mẫu, ~33% token mới) để đo khả năng tổng quát hóa dài hạn.
-* **`cut_2023_11_2024_02` (Ôm điểm gãy `2023-12` vào Val):** Đưa cú sốc hàm mới tháng `2023-12` vào `Val` (`2023-11..2024-01`), test từ `2024-02` trở đi để kiểm tra tác dụng của việc hiệu chỉnh ngưỡng/dừng sớm qua điểm chuyển pha.
-* **`temporal_default` (`2024-01` / `2024-04` — Mốc chuẩn cân bằng):** Train trọn năm 2023 (~50%), Val trên Q1/2024 (chuyển pha ERC-20), Test trên Q2–Q3/2024 (cuối kỳ); dùng làm mốc chính cho RQ2 & RQ3.
-* **`cut_2024_03_2024_05` (Mở rộng lịch sử train):** Train 12 tháng (chồng lấn token ~80%), test 3 tháng cuối (`2024-05..07`) để đo mức phục hồi hiệu năng khi hệ thống được cập nhật dữ liệu gần nhất.
+**Lưu ý chọn kịch bản & đối chiếu giữa 4 mốc cũ:**  
+4 mốc trên khác nhau chủ yếu ở **độ dài Train** và **độ xa Test** (`method_overlap_ev_te_in_tr` gần như phẳng `0,904–0,916` ở Bộ A; `token_overlap` tăng đều `0,674 -> 0,798`). Vì `pct_test` co từ `49,9%` xuống `19,2%`, việc so sánh trực tiếp hiệu năng giữa 4 kịch bản sẽ bị trộn lẫn giữa *độ khó tập Test* và *khoảng cách thời gian* — đó là lý do cần bổ sung thiết kế **`2f` (cố định Test `05–07/2024` + Val `03–04/2024`)**.
 
 ---
 

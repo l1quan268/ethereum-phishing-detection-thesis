@@ -1,6 +1,6 @@
-# Bối cảnh & Đồng bộ Code Mới Nhất (Đọc từ Repo + `source_dump.txt` – 08/12/2026)
+# Bối cảnh & Đồng bộ Code Mới Nhất (09/12/2026)
 
-> File này tổng hợp toàn bộ thay đổi mới nhất trong workspace và `source_dump.txt` để Gemini (hoặc cộng tác viên) nắm nhanh trạng thái hiện tại, các module đã có, và **3 điểm cần đồng bộ giao thức** giữa **View 1** và **Fusion (`src/fusion/`)** trước khi chạy full ma trận **RQ1–RQ3**.
+> File này tổng hợp trạng thái mới nhất của dự án (View 1, View 2, Fusion, EDA 17 tháng & kế hoạch bổ sung `2a–2f`) theo giao thức thống nhất ngày **09/12/2026** (`max_epochs=200, patience=20`, `pn_weight="count"`, `View1Inputs` 55 cột không `__missing`, `StratifiedPUBatchSampler`).
 
 ---
 
@@ -9,7 +9,10 @@
 ### A. Phía Benchmark, EDA & Shared Splits (đã có trên đĩa)
 * **`scripts/benchmark/eda_17months.py` & `plot_eda_17months.py`**:
   * Chạy EDA 17 tháng (`2023-03` – `2024-07`) trên cả **Set A (6.583), Set B (5.011), Set C (2.366)** qua `load_benchmark()`.
-  * Phát hiện 2 điểm chuyển pha: `2023-12` (`method_id` overlap tụt xuống `77,7%`, 22,3% hàm mới) và `2024-01` (đỉnh 581 mẫu, `KS(share_erc20)` nhảy lên `0,150`), kèm `PSI(n_events)` tăng ở cuối 2024 (lên tới `0,293` trên Set C).
+* **Phát hiện EDA & Phản biện (09/12/2026):**
+  * `2023-12` (`method_overlap_ev = 0.7771`) chỉ tụt 1 tháng rồi hồi lại (`0.9538` ở `01/24`), còn `method_overlap_vocab` biến động nhẹ — nghi do vài ví gọi nhiều hợp đồng mới (cần kiểm chứng `2a, 2b`).
+  * `KS(share_erc20)` đã tiệm cận `0.11` từ giữa 2023 (`0.1106` ở `06/23`) trước khi lên `0.1497` (`01/24`); `2023-03` (`n=42`) không đại diện làm mốc nền; `PSI(n_events)` trên Bộ A (`0.016–0.034`) & Bộ B (`0.036–0.067`) ở mức nhẹ/ổn định, chỉ **Bộ C (`0.164–0.293`)** trôi rõ rệt.
+  * Cần chạy bổ sung EDA **`2a–2f`** (đặc biệt `2e` Adversarial Validation bằng 55 cột `no_age_rec`, và `2f` cố định Test `05–07/2024` + Val `03–04/2024` cho RQ1).
   * Báo cáo & hình ảnh: `reports/benchmark_daas/eda_17months.md`, `eda_17months_monthly.csv`, `eda_17months_cutoffs.csv`, `figures/eda_17months_{overview,cutoffs}.png`, và `note.md`.
 * **`scripts/benchmark/build_shared_splits.py`**:
   * Bảo toàn SHA-256 của `samples_{A,B,C}.csv`; xuất 7 file split/set tại `data/processed/splits/set_{A,B,C}/`:
@@ -26,7 +29,7 @@
 * **`model.py`**: `AttentionFusion` cài đặt $\alpha_v = \text{softmax}(q^\top \tanh(W h_v))$, $h = \sum_v \alpha_v h_v$ có `view_mask` trước `softmax`, chạy thống nhất 7 cấu hình `1, 2, 3, 12, 13, 23, 123` với cùng dung lượng mô hình; ép `view_mask[:, 1] &= has_v2` để khóa $\alpha_2 = 0$ khi `seq_len == 0`.
 * **`trainer.py` & `evaluator.py`**: Hỗ trợ `pn` và `nnpu` ($\pi_U = \frac{(1-c)\pi}{1-c\pi}$), lưu metadata đầy đủ, tính `pr_auc`, `roc_auc`, `ece` (10 bins trên xác suất thô), `brier` tại cả `t_val` (tối ưu Macro-F1 trên Val) và `0.5`.
 * **`train_fusion.py`**: Hỗ trợ `--split-file` (tính `make_pu_masks()` động trên split mới để tránh lỗi `NA` khi `val/test` cũ sang `train` mới), lưu `alpha_v1/v2/v3` vào `predictions.parquet` và trung bình vào `reports/fusion/fusion_*.csv`.
-* **Kiểm thử & Smoke test**: `23/23` tests pass (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`). Smoke test Set A (`fixed_epochs=2`, `seed=0`): `temporal_default` (`combo=12, c=1.0, pn` $\rightarrow$ PR-AUC `0,954`, Macro-F1 `0,911`); `random_seed0` (`combo=12, c=1.0, pn` $\rightarrow$ PR-AUC `0,959`, Macro-F1 `0,926`).
+* **Kiểm thử & Smoke test**: `23/23` tests pass (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`). Các file smoke test 2-epoch đã tách riêng vào `reports/fusion/smoke/` (`fusion_A_temporal_default.csv`, `fusion_A_random_seed0.csv`) để không lẫn kết quả chính thức. Kế hoạch **RQ1 & RQ2 sẽ chạy Fusion 123** (hiện tạm chạy trước **View 1, View 2, Fusion 12** trong lúc chờ chốt baseline cho View 3).
 
 ### D. Phía View 1 mở rộng mới trong `source_dump.txt` (của Partner View 1)
 Trong `source_dump.txt` (bản mới 3,33 MB) có thêm loạt module View 1 hoàn chỉnh:
@@ -38,30 +41,16 @@ Trong `source_dump.txt` (bản mới 3,33 MB) có thêm loạt module View 1 ho�
 
 ---
 
-## 2. Phát hiện quan trọng: 3 điểm cần đồng bộ giữa `src/view1_account/protocol.py` và `src/fusion/`
+## 2. Giao thức Huấn luyện Thống nhất (Đã chốt – 09/12/2026)
 
-Khi đối chiếu `src/view1_account/protocol.py` (trong `source_dump.txt`) với `src/fusion/` hiện tại, có **3 điểm lệch** cần thống nhất/sửa trước khi chạy full thí nghiệm RQ1–RQ3:
-
-1. **Định nghĩa `PN` loss (`PN-count` vs `balanced`):**
-   * `protocol.py` (và Đề xuất thống nhất RQ2) chốt **`PN-count`** là chuẩn tham chiếu: BCE **không trọng số** (`pos_weight = 1`), trung bình trên toàn bộ batch $n$:
-     $$\mathcal{L}_{\text{PN-count}} = \frac{1}{n}\left[\sum_{s=1}\text{softplus}(-z) + \sum_{s=0}\text{softplus}(z)\right]$$
-   * Hiện tại `src/fusion/trainer.py` (và `v02_train_gru.py`) cho nhánh `pn` đang tính `mean_P softplus(-z) + mean_U softplus(z)`, tương đương **`balanced`** (`pos_weight = n_U / n_L`), không phải `PN-count`.
-   * **Cần làm:** Cập nhật `pu_loss()` trong `src/fusion/trainer.py` để `pn` dùng `F.binary_cross_entropy_with_logits(z, s.float())` (`PN-count`), và tách `pn_balanced` thành chế độ phụ (sensitivity).
-
-2. **Cột chỉ báo thiếu (`__missing`) ở View 1 `Preprocessor`:**
-   * `protocol.py` chốt cấu hình chính View 1 là **`no_age_rec` đúng `55` đặc trưng, `missing_indicators = False`** (không thêm cột `__missing`).
-   * Hiện tại `src/fusion/train_fusion.py` gọi `Preprocessor(..., mode="linear")` mặc định vẫn tự sinh thêm cột `__missing` nếu cột có `NaN > 5%`.
-   * **Cần làm:** Đồng bộ `train_fusion.py` tắt `missing_indicators` (hoặc dùng đúng tùy chọn giống `train_mlp.py`) để đầu vào View 1 là đúng 55 cột chuẩn.
-
-3. **Cấu hình Early Stopping & đồng bộ `MLPEncoder` / `stratified_batches`:**
-   * `protocol.py` chốt Early Stopping: `PR-AUC Val`, `patience = 20`, `max_epochs = 200`, `restore_best = True` (`> best + 1e-12`).
-   * `src/fusion/trainer.py` hiện đang đặt mặc định `max_epochs = 30`, `patience = 5`. Nên đồng bộ tham số hoặc cho phép cấu hình khớp `protocol.py`, đồng thời cân nhắc dùng `stratified_batches` (từ `nnpu.py`) để mọi mini-batch trong `nnPU` luôn có ít nhất 1 mẫu `L`.
+1. **`PN-count` tham chiếu:** BCE không trọng số (`pos_weight = 1`), trung bình theo toàn bộ batch $n$; `balanced` chỉ dùng cho phân tích độ nhạy.
+2. **View 1 đầu vào & Encoder:** `View1Inputs` dùng đúng **55 cột `no_age_rec`** (`missing_indicators = False`, fit Preprocessor chỉ trên Train); `View1MLPEncoder` (`55 → 128 → ReLU → Dropout → 64`, không `LayerNorm`).
+3. **Early Stopping & nnPU:** `PR-AUC Val`, **`max_epochs = 200`, `patience = 20`** (khớp giữa `v02_train.py`, `v02_train_gru.py`, `train_fusion.py`); `nnPU` dùng `StratifiedPUBatchSampler` với $\pi_U = \frac{(1-c)\pi_{\text{full}}}{1 - c\pi_{\text{full}}}$; ngưỡng chính `t_val` tối đa Macro-F1 trên Val (báo cáo thêm `0.5`).
 
 ---
 
 ## 3. Việc cần làm tiếp theo
 
-1. **Merge code View 1 mới** (từ nhánh partner / `source_dump.txt`) vào nhánh làm việc chính để có `protocol.py`, `prior.py`, `shared_split.py`, `mlp.py`, `nnpu.py` trên đĩa.
-2. **Đồng bộ 3 điểm ở Mục 2** trong `src/fusion/` (`PN-count`, `missing_indicators=False`, `EarlyStopping` / `stratified_batches`).
-3. **Tích hợp View 3** (qua `--v3-npz` hoặc thay `View3GraphEncoder` bằng GCN/GAT).
-4. **Chạy full ma trận thực nghiệm RQ1–RQ3** (ước tính sau khi có Fusion 123: ~69–87 lần chạy Fusion + 34 lần chạy baseline LR/XGB).
+1. **Chạy EDA bổ sung `2a–2f`** (đặc biệt `2e` Adversarial Validation bằng 55 cột `no_age_rec` và `2f` cố định Test `05–07/2024` + Val `03–04/2024`).
+2. **Tích hợp View 3** (qua `--v3-npz` hoặc thay `View3GraphEncoder` bằng GCN/GAT).
+3. **Chạy full ma trận thực nghiệm RQ1–RQ3** (trước mắt là `1, 2, 12` nếu chưa có View 3) với chuẩn `max_epochs=200, patience=20`.

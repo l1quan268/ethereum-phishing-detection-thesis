@@ -229,7 +229,7 @@ def load_split(set_name: str, split_name: str, root: Path = ROOT) -> pd.DataFram
     if not f.exists():
         raise FileNotFoundError(f"khong co file split chung {f} (tao bang scripts.benchmark.build_shared_splits)")
     d = pd.read_csv(f, dtype={"sample_id": str})
-    if d.sample_id.duplicated().any() or not d.split.isin(["train", "val", "test"]).all():
+    if d.sample_id.duplicated().any() or not d.split.isin(["train", "val", "test", "drop"]).all():
         raise ValueError(f"file split loi: {f}")
     if d.groupby("group_id").split.nunique().max() > 1:
         raise ValueError(f"group_id nam o nhieu split: {f}")

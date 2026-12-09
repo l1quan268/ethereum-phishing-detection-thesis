@@ -182,8 +182,8 @@ def load_split_override(split_file: str | Path, split_col: str = "split") -> dic
     if df["sample_id"].duplicated().any():
         raise ValueError("split_file co sample_id bi trung")
     splits = df[split_col].astype(str)
-    if not set(splits).issubset({"train", "val", "test"}):
-        raise ValueError(f"gia tri split khong hop le trong {split_col}: {set(splits) - {'train', 'val', 'test'}}")
+    if not set(splits).issubset({"train", "val", "test", "drop"}):
+        raise ValueError(f"gia tri split khong hop le trong {split_col}: {set(splits) - {'train', 'val', 'test', 'drop'}}")
     return dict(zip(df["sample_id"].astype(str), splits))
 
 

@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from scripts.benchmark.build_fixed_eval_splits import make_fixed_eval_split
 from scripts.benchmark.build_shared_splits import make_random_group_split, make_temporal_split
 
 
@@ -43,3 +44,15 @@ def test_temporal_split_boundaries():
     assert (t.loc[t["t_star_month"] >= "2024-04", "split"] == "test").all()
     with pytest.raises(ValueError):
         make_temporal_split(s, "2024-04", "2024-01", "bad")
+
+
+def test_fixed_eval_split_keeps_drop_and_isolates_groups():
+    s = _fake_samples()
+    f = make_fixed_eval_split(s, "2023-06", "2023-10", "fixed_test", val_start="2024-01", test_start="2024-04")
+    assert len(f) == len(s)
+    assert set(f["sample_id"]) == set(s["sample_id"])
+    assert (f.loc[f["t_star_month"] == "2023-03", "split"] == "drop").all()
+    assert (f.loc[f["t_star_month"].isin(["2023-06", "2023-10"]), "split"] == "train").all()
+    assert (f.loc[f["t_star_month"] == "2024-01", "split"] == "val").all()
+    assert (f.loc[f["t_star_month"].isin(["2024-04", "2024-07"]), "split"] == "test").all()
+    assert (f.groupby("group_id")["split"].nunique() == 1).all()

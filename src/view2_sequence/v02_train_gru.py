@@ -270,38 +270,59 @@ def main(argv=None):
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--weight-decay", type=float, default=1e-5)
     ap.add_argument("--batch-size", type=int, default=128)
-    ap.add_argument("--max-epochs", type=int, default=30)
-    ap.add_argument("--patience", type=int, default=5)
+    ap.add_argument("--max-epochs", type=int, default=200)
+    ap.add_argument("--patience", type=int, default=20)
     ap.add_argument("--fixed-epochs", type=int, default=0, help=">0: train dung N epoch, khong chon theo val")
     ap.add_argument("--save-emb", action="store_true")
     ap.add_argument("--thr-rule", default="macro_f1", choices=["macro_f1", "f1_p"],
                     help="quy tac chon nguong tren val (macro_f1 = thong nhat voi View 1)")
     ap.add_argument("--split", default="temporal", choices=["temporal", "random"], help="RQ1: cach chia tap")
+    ap.add_argument("--split-file", default=None, help="file split ngoai (ho tro nhan drop)")
+    ap.add_argument("--split-col", default="split", help="ten cot split trong --split-file")
     ap.add_argument("--samples-dir", default=str(ROOT / "data/interim/benchmark_daas"))
-    ap.add_argument("--data-dir", default=str(ROOT / "data/processed/view2"))
+    ap.add_argument("--data-dir", default=None, help="mac dinh data/processed/view2")
     ap.add_argument("--report-dir", default=str(ROOT / "reports/view2"))
     a = ap.parse_args(argv)
 
     import torch
-    from src.benchmark.pu_masks import load_pu_view, load_eval_labels
+    from src.benchmark.pu_masks import load_eval_labels, load_pu_view
+    from src.view2_sequence.v01_build_sequences import load_split_override
 
-    d = Path(a.data_dir) / a.tag / f"set_{a.set}"
+    base_data_dir = Path(a.data_dir) if a.data_dir else (ROOT / "data/processed/view2")
+    split_stem = Path(a.split_file).stem if a.split_file else None
+    if split_stem and (a.data_dir is None or (base_data_dir / a.tag / split_stem / f"set_{a.set}").exists()):
+        d = base_data_dir / a.tag / split_stem / f"set_{a.set}"
+    else:
+        d = base_data_dir / a.tag / f"set_{a.set}"
     data = dict(np.load(d / "view2_sequences.npz"))
     idx = pd.read_csv(d / "view2_index.csv")
     lab = load_eval_labels(a.set)[["sample_id", "group_id", "y_true", "age_bucket"]].drop_duplicates("sample_id")
     idx = idx.merge(lab, on="sample_id", how="left", validate="one_to_one")
     assert idx.y_true.notna().all(), "thieu nhan tham chieu cho mot so sample_id"
+    if a.split_file:
+        ov = load_split_override(a.split_file, a.split_col)
+        idx["split"] = idx["sample_id"].astype(str).map(ov)
+        assert idx["split"].notna().all(), "split_file thieu mot so sample_id"
     vocab = {k: int(max(data[k].max() + 1, 2)) for k in TOKENS}
     months = load_months(a.set, Path(a.samples_dir))
     idx["month"] = idx.sample_id.map(months).fillna("na") if months else "na"
-    print(f"bo {a.set} | {a.tag} | split={a.split} | {len(idx)} chuoi | torch {torch.__version__} | threads {torch.get_num_threads()}")
+    split_desc = split_stem if split_stem else a.split
+    print(f"bo {a.set} | {a.tag} | split={split_desc} | {len(idx)} chuoi | torch {torch.__version__} | threads {torch.get_num_threads()}")
 
-    suffix = "" if a.split == "temporal" else "_random"
-    pdir = "preds" + suffix
+    suffix = f"_{split_stem}" if split_stem else ("" if a.split == "temporal" else "_random")
+    pdir = f"preds_{split_stem}" if split_stem else ("preds" + suffix)
     rows, preds = [], []
     for c in [float(x) for x in a.label_rates.split(",")]:
         for seed in [int(x) for x in a.seeds.split(",")]:
-            if a.split == "random":
+            if a.split_file:
+                from src.benchmark.pu_masks import make_pu_masks
+                split = idx.split.values
+                tr = split == "train"
+                pm = make_pu_masks(idx[["sample_id", "group_id", "split", "y_true"]], rates=[c], seeds=[seed])
+                m = pm[pm["split"] == "train"][["sample_id", "s_observed"]].drop_duplicates("sample_id")
+                s = idx[["sample_id"]].astype(str).merge(m, on="sample_id", how="left").s_observed.fillna(0).astype(int).values
+                s = np.where(tr, s, 0)
+            elif a.split == "random":
                 split = random_group_split(idx, seed)
                 tr = split == "train"
                 s = resample_labels(idx.y_true.values.astype(int), split, c, seed)

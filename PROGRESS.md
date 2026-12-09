@@ -2,8 +2,8 @@
 # Thesis Project Progress
 
 > **Thesis:** Learning Unified Graph Representations for Ethereum Phishing Detection under Incomplete Labels and Temporal Shifts  
-> **Updated:** 2026-12-07  
-> **Overall status:** Completed **Benchmark & PU Masks** (Sets A/B/C), **View 1** (`src/view1_account/`), **17-month EDA & Shared Splits** (`data/processed/splits/`), **View 2** (`src/view2_sequence/` with `View2SequenceEncoder` & `--split-file`), and the **end-to-end Fusion framework** (`src/fusion/` supporting all 7 ablation combos + PN/nnPU). All **23/23 unit tests pass**, and Set A smoke test (`combos 1, 2, 12`) succeeded. Next: integrate **View 3** and run the full **RQ1–RQ3** experiment matrix.
+> **Updated:** 2026-12-09  
+> **Overall status:** Completed **Benchmark & PU Masks** (Sets A/B/C), **View 1** (`src/view1_account/`), **17-month EDA & Shared Splits** (`data/processed/splits/`), **View 2** (`src/view2_sequence/`), and the **end-to-end Fusion framework** (`src/fusion/`) aligned with the unified **`max_epochs=200, patience=20`** protocol, `pn_weight="count"`, `StratifiedPUBatchSampler`, and `View1Inputs` (55 `no_age_rec` features, no `__missing`). All **23/23 unit tests pass**. **RQ1 & RQ2 are planned to run Fusion 123** (temporarily running **View 1, View 2, and Fusion 12** while finalizing the View 3 baseline), alongside follow-up EDA **`2a–2f`** (fixing Test `05–07/2024`).
 
 Setup and step-by-step reproduction: [`README.md`](README.md), Sections 4–5.
 
@@ -58,9 +58,8 @@ Setup and step-by-step reproduction: [`README.md`](README.md), Sections 4–5.
 ### Task 3 – `src/fusion/` Framework & Set A Smoke Tests (`fixed_epochs=2`, `seed=0`)
 * Fixed `train_fusion.py` to compute dynamic `make_pu_masks()` when `--split-file` is provided, and saved attention weights `alpha_v1/v2/v3`.
 * Unit tests: **23/23 passed** (`tests/test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`).
-* **Set A smoke test results:**
-  * `temporal_default` (`combos 1, 2, 12`, `c=1.0, 0.5`, `pn/nnpu`): `combo=12 c=1.0 pn` achieved PR-AUC **`0.954`**, Macro-F1(`t_val`) **`0.911`** ([fusion_A_temporal_default.csv](reports/fusion/fusion_A_temporal_default.csv)).
-  * `random_seed0` (`combo=12`, `c=1.0`, `pn`): achieved PR-AUC **`0.959`**, Macro-F1(`t_val`) **`0.926`** ([fusion_A_random_seed0.csv](reports/fusion/fusion_A_random_seed0.csv)).
+* **Set A technical smoke tests (`fixed_epochs=2`, `seed=0`):** Verified end-to-end execution for both `temporal_default` (`combos 1, 2, 12`, `c=1.0, 0.5`, `pn/nnpu` -> `reports/fusion/smoke/fusion_A_temporal_default.csv`) and `random_seed0` (`combo=12`, `c=1.0`, `pn` -> `reports/fusion/smoke/fusion_A_random_seed0.csv`). *(Note: isolated in `reports/fusion/smoke/`; 2-epoch smoke test numbers are for pipeline verification only and must **not** be used in reports.)*
+* **Unified training protocol (2026-12-09):** `PR-AUC Val`, `max_epochs=200`, `patience=20`, `pn_weight="count"` (unweighted BCE, `pos_weight=1`), `nnPU` via `StratifiedPUBatchSampler` with $\pi_U = \frac{(1-c)\pi_{\text{full}}}{1 - c\pi_{\text{full}}}$, and `t_val` maximizing Macro-F1 on Val (also reporting `0.5`).
 
 ---
 
@@ -78,11 +77,14 @@ Across all 17 months (`2023-03` – `2024-07`) of Sets A (6,583 samples), B (5,0
 
 ![17-Month EDA Overview on Set A](reports/benchmark_daas/figures/eda_17months_overview.png)
 
-* **Panel A – Monthly Sample Distribution (`n_p`, `n_be`):** Counts `P` and `BE` accounts by `t*` month. `2023-03..05` covers only 8.7% of the dataset (42–352 samples/month), then grows steadily to a peak of **`581` samples** in **`2024-01`** (with P/BE ratio staying near ~34.8% by construction).
-* **Panel B – Prior-Month Feature Overlap (`method_overlap`, `token_overlap`):** For each month $m$, measures the fraction of `method_id` calls and ERC-20 `token_address`es already seen in `[2023-03 .. m-1]`. Event-weighted `method_id` overlap stays at `91–96%` from `2023-06` to `2023-11`, then drops sharply to **`77.7%`** in **`2023-12`** (22.3% unseen contract functions, signaling a shift in drainer/contract tooling).
-* **Panel C – Behavioral Distribution Shift (`KS(share_erc20)`, `PSI(n_events)`):** Compares each month's behavioral distribution against the early baseline (`2023-03..05`):
-  * **`KS(share_erc20)`** (max distance between empirical CDFs of ERC-20 share) jumps from `0.066` (`2023-12`) to **`0.150`** (`2024-01`) and stays elevated through Q1/2024 (`0.115–0.131`), indicating a clear shift toward ERC-20 activity in early 2024.
-  * **`PSI(n_events)`** (Population Stability Index on per-account event counts) rises from `0.01–0.08` to **`0.10–0.15`** in `2024-04..07` on Set A (and up to `0.164–0.293` between Train and Test on Set C), confirming activity-volume drift in late 2024.
+* **Panel A – Monthly Sample Distribution (`n_p`, `n_be`):** Counts `P` and `BE` accounts by `t*` month. `2023-03` has only `42` samples (`med_age_p = 10.45` days vs `~1.0` day later), making it non-representative; volume stabilizes from `2023-06` (`354–527`/month) and peaks at `581` in `2024-01`.
+* **Panel B – Prior-Month Feature Overlap (`method_overlap`, `token_overlap`):** `method_overlap_ev` drops for a single month in `2023-12` (`0.9510 -> 0.7771 -> 0.9538`) while `method_overlap_vocab` barely moves (`0.5801 -> 0.5522 -> 0.6120`), suggesting a few heavy-calling wallets pulled down the event-weighted rate (to be verified in `2a, 2b`). `token_overlap_ev` increases steadily (`67.4% -> 79.8%`).
+* **Panel C – Behavioral Distribution Shift (`KS(share_erc20)`, `PSI(n_events)`):** `KS(share_erc20)` already approached `0.11` in mid-2023 (`0.1106` in `06/23`, `0.1065` in `07/23`) before reaching `0.1497` (`01/24`), so `01/24` is only a mild increase. Under `PSI < 0.1`, Train-vs-Test `PSI(n_events)` is mild/stable on **Set A (`0.016–0.034`)** and **Set B (`0.036–0.067`)**, and only shifts strongly on **Set C (`0.164–0.293`)**.
+
+**Follow-up EDA plan (`2a–2f`) for principled RQ1 cutoffs:**
+* `2a–2d`: DaaS family shares by month (`2a`), `method_id` overlap after excluding top 1% heavy callers (`2b`), shifting reference baseline to each scenario's Train or prior 3 months (`2c`), and measuring drift separately on `P` (`2d`).
+* `2e` (**Adversarial Validation**): Train-vs-Test AUC using **only the 55 `no_age_rec` features** (strictly excluding `age/rec/t_star`).
+* `2f` (**Fixed Test `05–07/2024` + Val `03–04/2024`**): Vary Train window length on a fixed Test/Val set to isolate temporal distance from Test-set difficulty in RQ1.
 
 ### 3.3. Proposed Temporal Cutoffs for RQ1 (replacing fixed 50/30/20)
 
@@ -95,12 +97,8 @@ Across all 17 months (`2023-03` – `2024-07`) of Sets A (6,583 samples), B (5,0
 | `temporal_default` | `2024-01` | `2024-04` | 50.1% / 23.7% / 26.2% | 74.2% | 0.016 / 0.164 | Benchmark v1 **default** (full 2023 train, Q1/2024 val, Q2–Q3/2024 test) |
 | `cut_2024_03_2024_05` | `2024-03` | `2024-05` | 65.8% / 15.0% / 19.2% | 79.8% | 0.030 / 0.179 | **Expanded-history** setting (12m train, final 3m test) |
 
-**Why these 4 scenarios?**  
-The 17-month timeline exhibits two clear regime breakpoints: **`2023-12`** (`method_id` overlap drops to `77.7%`, 22.3% unseen methods) and **`2024-01`** (peak 581 samples, `KS(share_erc20)` jumps to `0.150`). Positioning `T1`/`T2` around these breakpoints tests four distinct difficulty levels:
-* **`cut_2023_10_2024_01` (Hardest long-horizon test):** Trains only on the first 7 months of 2023 (prior to both shifts) and tests across all of 2024 (~50% of data, ~33% unseen token volume).
-* **`cut_2023_11_2024_02` (Captures `2023-12` in Val):** Places the `2023-12` method shift inside `Val` (`2023-11..2024-01`) and tests from `2024-02` onward to check whether calibrating/stopping across the breakpoint helps.
-* **`temporal_default` (`2024-01` / `2024-04` — Balanced primary split):** Trains on full 2023 (~50%), validates on Q1/2024 (ERC-20 shift), and tests on Q2–Q3/2024; serves as the main split for RQ2 & RQ3.
-* **`cut_2024_03_2024_05` (Expanded-history setting):** Trains on 12 months (~80% token overlap) and tests on the final 3 months (`2024-05..07`) to measure performance recovery when retraining with recent data.
+**Note on comparing the 4 cutoffs above:**  
+The 4 cutoffs differ mainly in **Train length** and **Test horizon** (`method_overlap_ev_te_in_tr` is nearly flat at `0.904–0.916` on Set A; `token_overlap` rises `0.674 -> 0.798`). Because `pct_test` shrinks from `49.9%` to `19.2%`, directly comparing scores across cutoffs confounds *Test-set difficulty* with *temporal distance* — motivating **`2f` (fixed Test `05–07/2024` + Val `03–04/2024`)**.
 
 ---
 

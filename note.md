@@ -17,40 +17,39 @@
 ### Panel A: Phân bố số lượng mẫu `P` và `BE` theo tháng
 * **Nó đo cái gì?** Đếm số ví Phishing (`P`, màu cam) và ví nền (`BE`, màu xanh) theo tháng của mốc thời gian $t^*$ (`t_star_month`), từ `2023-03` đến `2024-07`.
 * **Căn cứ & Ý nghĩa:**
-  * Giai đoạn đầu (`2023-03` – `2023-05`) dữ liệu rất thưa (`42`, `179`, `352` ví, tổng cộng chỉ **8,7%** toàn bộ tập), không đủ dày để dùng làm tập Train độc lập.
+  * Tháng đầu `2023-03` chỉ có **`42` mẫu** (`med_age_p = 10,45` ngày trong khi các tháng sau `~1,0` ngày), nên giai đoạn `2023-03` – `2023-05` (8,7% dữ liệu) **không đủ đại diện** để làm mốc nền so sánh hay làm tập Train độc lập.
   * Từ `2023-06` trở đi lượng ví ổn định (`354–527`/tháng) và đạt đỉnh **`581` ví** vào **`2024-01`**.
-  * Tỷ lệ `P / (P + BE)` mỗi tháng luôn giữ ổn định quanh **~34,8%** (do mỗi ví `P` được ghép tỷ lệ cố định `BE` cùng cửa sổ 24h), đảm bảo khi chia theo tháng thì không bị lệch tỷ lệ nhãn.
+  * Tỷ lệ `P / (P + BE)` mỗi tháng luôn giữ ổn định quanh **~34,8%** (do cơ chế ghép `BE` theo `P`), đảm bảo khi chia theo tháng thì không bị lệch tỷ lệ nhãn.
 
 ### Panel B: Độ chồng lấn đặc trưng so với quá khứ (`method_id` & `token_address`)
 * **Nó tính như thế nào?**
   * Với từng tháng $m$, gom toàn bộ các hàm gọi hợp đồng (`method_id`) và địa chỉ token ERC-20 (`token_address`) **đã từng xuất hiện từ tháng đầu tiên đến tháng $m-1$**.
-  * Kiểm tra xem trong tháng $m$ có bao nhiêu % giao dịch (`by event`) hoặc bao nhiêu % loại hàm/token (`unique vocab`) là đồ "cũ" (chồng lấn với quá khứ); phần còn lại chính là **tỷ lệ đặc trưng mới**.
-* **Ý nghĩa từng đường & cách giải thích với giảng viên:**
-  * **Đường xanh dương liền nét (`method_id overlap (by event %)` — chấm tròn):** Tính trên **tổng số lượt gọi hàm** trong tháng $m$, có bao nhiêu % lượt rơi vào các `method_id` đã gặp ở quá khứ. Vì các hàm phổ biến (`transfer`, `approve`...) được gọi lặp lại rất nhiều nên đường này thường cao (`91–96%`). Đúng vào **`2023-12`**, nó **rơi đột ngột xuống `77,7%`** — nghĩa là **22,3% lượt gọi hàm trong tháng 12 là hàm hoàn toàn mới**, báo hiệu sự đổi mới công cụ/hợp đồng lừa đảo.
-  * **Đường xanh dương nét đứt (`method_id overlap (unique vocab %)` — tam giác):** Tính trên **số loại hàm phân biệt** (mỗi `method_id` chỉ tính 1 lần, không nhân theo số lượt gọi). Đường này thấp hơn hẳn (`49–74%`) vì mỗi tháng luôn phát sinh nhiều hàm ngách mới gọi ít lần — giải thích vì sao `v01_build_sequences.py` chỉ giữ từ vựng phổ biến trên `train` và gán `<unk>` cho hàm hiếm.
-  * **Đường xanh lá liền nét (`token_address overlap (by event %)` — ô vuông):** Tính trên **tổng số lượt chuyển ERC-20**, có bao nhiêu % lượt rơi vào các token đã thấy trước đó. Đường này dao động `48–88%`, cho thấy mỗi tháng vẫn có `12–25%` lượt chuyển là token mới $\rightarrow$ mô hình không được phép học thuộc định danh token mà phải học hành vi.
+  * Kiểm tra xem trong tháng $m$ có bao nhiêu % giao dịch (`by event`) hoặc bao nhiêu % loại hàm/token (`unique vocab`) là đồ cũ (chồng lấn với quá khứ); phần còn lại là **tỷ lệ đặc trưng mới**.
+* **Ý nghĩa & Cách trình bày trung thực với giảng viên:**
+  * **Đường xanh dương liền nét (`method_id overlap (by event %)` — chấm tròn):** Giữ mức `0,911–0,958` từ `06/23` đến `11/23`, tụt **duy nhất 1 tháng** ở `2023-12` xuống **`0,7771`** rồi hồi lại ngay **`0,9538`** ở `01/24`. Không kết luận `2023-12` là "điểm gãy chế độ" vì đường nét đứt `unique vocab` chỉ biến động rất nhẹ (`0,5801 → 0,5522 → 0,6120`) — nghi do vài ví gọi nhiều lần hợp đồng mới kéo xuống (cần kiểm chứng bằng mục `2a`, `2b`).
+  * **Đường xanh dương nét đứt (`method_id overlap (unique vocab %)` — tam giác):** Tính trên **số loại hàm phân biệt** (không nhân theo số lượt gọi), dao động `49–74%` vì mỗi tháng phát sinh nhiều hàm ngách gọi ít lần — giải thích vì sao `v01_build_sequences.py` dùng `<unk>` cho hàm hiếm.
+  * **Đường xanh lá liền nét (`token_address overlap (by event %)` — ô vuông):** Tăng đều theo thời gian (`67,4% → 79,8%` qua các cutoff), nhưng vẫn luôn có `12–25%` lượt chuyển mỗi tháng là token mới $\rightarrow$ mô hình không được phép học thuộc định danh token.
 
-### Panel C: Dịch chuyển phân phối hành vi (`KS` và `PSI`) so với đầu kỳ
-* **Nó tính như thế nào? (Căn cứ thống kê kiểm định Data Drift)**
-  * Lấy 3 tháng đầu (`2023-03` – `2023-05`) làm **phân phối nền (baseline)**, rồi so sánh từng tháng sau đó với nền này bằng 2 chỉ số:
-    1. **`KS(share_erc20)` (Kolmogorov–Smirnov):** Đo **khoảng cách lớn nhất** giữa 2 đường phân phối tích lũy của *tỷ trọng giao dịch ERC-20 trên mỗi ví* (`share_erc20 = số tx ERC-20 / tổng số tx`). `KS` càng lớn nghĩa là thói quen dùng ERC-20 ở tháng đó càng khác xa đầu kỳ.
-    2. **`PSI(n_events)` (Population Stability Index):** Đo mức độ thay đổi phân phối *tổng số giao dịch mỗi ví* (`n_events`), tính bằng $\sum (Q_i - P_i) \ln(Q_i / P_i)$ qua 10 khoảng phân vị. Quy ước chuẩn: $\text{PSI} < 0{,}1$ là ổn định, **$0{,}1 \le \text{PSI} < 0{,}25$ là dịch chuyển trung bình**, **$\ge 0{,}25$ là dịch chuyển mạnh**.
-* **Ý nghĩa từng đường & cách giải thích với giảng viên:**
-  * **Đường tím (`KS(share_erc20) vs early baseline` — chấm tròn):** Theo dõi mức khác biệt phân phối của *tỷ trọng giao dịch ERC-20* qua từng tháng so với đầu 2023 (tháng `2023-03` chỉ có 42 mẫu nên dao động thống kê lớn). Từ mức thấp `0,066` ở `2023-12`, đường tím **nhảy vọt gấp hơn 2 lần lên `0,150` vào `2024-01`** và giữ cao suốt quý 1/2024 (`0,115–0,131`) $\rightarrow$ chứng minh cơ cấu dòng tiền dịch chuyển mạnh sang ERC-20 từ đầu 2024.
-  * **Đường cam (`PSI(n_events) vs early baseline` — hình thoi):** Theo dõi mức trôi dạt phân phối của *tổng số giao dịch mỗi ví*. Đường cam nằm dưới `0,10` trong hầu hết năm 2023 (ổn định), rồi vượt ngưỡng **`0,10–0,15`** trong giai đoạn `2024-04` – `2024-07` trên Bộ A (và đạt **`0,164–0,293`** khi so Train với Test trên Bộ C) — khẳng định hiện tượng **temporal distribution shift** là có thật trên dữ liệu của đề tài.
+### Panel C: Dịch chuyển phân phối hành vi (`KS` và `PSI`)
+* **Nó tính như thế nào?**
+  1. **`KS(share_erc20)` (Kolmogorov–Smirnov):** Khoảng cách lớn nhất giữa 2 hàm phân phối tích lũy của *tỷ trọng giao dịch ERC-20 trên mỗi ví*.
+  2. **`PSI(n_events)` (Population Stability Index):** Đo mức thay đổi phân phối *tổng số giao dịch mỗi ví* qua 10 khoảng phân vị ($\text{PSI} < 0{,}1$: ổn định; $0{,}1 \le \text{PSI} < 0{,}25$: dịch chuyển trung bình; $\ge 0{,}25$: mạnh).
+* **Ý nghĩa & Cách trình bày trung thực với giảng viên:**
+  * **Lưu ý mốc nền trên hình:** Hình hiện tại đang so với `2023-03..05` (chứa tháng `2023-03` chỉ có 42 mẫu nên không đại diện). Hơn nữa, **`KS(share_erc20)` đã tiệm cận mức `0,11` từ giữa năm 2023** (`0,1106` ở `06/23`, `0,1065` ở `07/23`) trước khi lên `0,1497` (`01/24`) và `0,1314` (`03/24`) — tức `01/24` chỉ là tăng nhẹ, **không phải** "nhảy vọt đột biến".
+  * **Độ trôi thực tế giữa `Train` và `Test`:** Theo bảng `eda_17months_cutoffs.csv`, `psi_events_tr_vs_te` ở **Bộ A (`0,0161–0,0335`)** và **Bộ B (`0,0359–0,0665`)** đều `< 0,1` (nhẹ/ổn định); **chỉ Bộ C (`0,1642–0,2927`)** mới có dịch chuyển phân phối rõ rệt.
 
-> **Câu chốt ngắn gọn:** *"Dựa trên 3 thước đo định lượng qua 17 tháng, chúng em phát hiện 2 điểm gãy rõ rệt: tháng `2023-12` xuất hiện 22,3% `method_id` mới (`overlap` tụt xuống 77,7%), và tháng `2024-01` có cú dịch chuyển mạnh về tỷ trọng ERC-20 (`KS` nhảy lên 0,150) kèm mức tăng `PSI` vượt ngưỡng 0,10 ở các tháng cuối 2024. Vì vậy thay vì chia cứng 50/30/20, chúng em đặt 4 mốc cutoff xoay quanh 2 điểm chuyển pha này để kiểm chứng toàn diện khả năng tổng quát hóa theo thời gian của mô hình Fusion."*
+> **Tóm tắt trung thực để trình bày:** *"Trên Bộ A và B, phân phối số sự kiện giữa Train và Test khá ổn định (`PSI < 0,07`), mức chồng lấn `method_id` giữ phẳng quanh `90–92%`, còn `token` overlap tăng dần từ `67,4%` lên `79,8%`; riêng Bộ C mới thể hiện độ trôi mạnh (`PSI = 0,16–0,29`). Để không trộn lẫn độ khó tập Test với khoảng cách thời gian, nhóm sẽ bổ sung bộ phân tích `2a–2f` (đặc biệt là Adversarial Validation `2e` và thiết kế cố định tập Test `05–07/2024` ở `2f`)."*
 
 ---
 
-## 2. Tại sao lại chọn 4 kịch bản Temporal Cutoff này?
+## 2. Đánh giá 4 kịch bản Temporal Cutoff hiện có & Kế hoạch `2f`
 
 ![4 kịch bản Temporal Cutoff trên Bộ A](reports/benchmark_daas/figures/eda_17months_cutoffs.png)
 
-1. **`cut_2023_10_2024_01` (Khắc nghiệt nhất — dự đoán xa 7 tháng):** Chỉ train 7 tháng đầu 2023 (trước mọi biến động), Val trên Q4/2023, rồi Test trên **toàn bộ năm 2024** (~50% mẫu, ~33% token mới) để đo khả năng tổng quát hóa dài hạn.
-2. **`cut_2023_11_2024_02` (Ôm điểm gãy `2023-12` vào Val):** Đưa cú sốc hàm mới tháng `2023-12` vào `Val` (`2023-11..2024-01`), Test từ `2024-02` trở đi để kiểm tra tác dụng của việc hiệu chỉnh ngưỡng/dừng sớm qua điểm chuyển pha.
-3. **`temporal_default` (`2024-01` / `2024-04` — Mốc chuẩn cân bằng):** Train trọn năm 2023 (~50%), Val trên Q1/2024 (chuyển pha ERC-20), Test trên Q2–Q3/2024 (cuối kỳ); dùng làm mốc chính cho RQ2 & RQ3.
-4. **`cut_2024_03_2024_05` (Mở rộng lịch sử train):** Train 12 tháng (chồng lấn token ~80%), Test 3 tháng cuối (`2024-05..07`) để đo mức phục hồi hiệu năng khi hệ thống được cập nhật dữ liệu gần nhất.
+4 kịch bản trên khác nhau chủ yếu ở **độ dài Train** (`31,5% → 65,8%`) và **độ xa Test** (`49,9% → 19,2%`), trong khi `method_overlap_ev_te_in_tr` gần như phẳng (`0,904–0,916` ở Bộ A) và `token_overlap_ev_te_in_tr` tăng đều (`0,674 → 0,798`).
+
+* **Hạn chế khi so sánh trực tiếp 4 kịch bản:** Vì `pct_test` co từ `49,9%` (7 tháng) xuống `19,2%` (3 tháng), tập Test thay đổi làm trộn lẫn *độ khó tập Test* với *khoảng cách thời gian*.
+* **Hướng khắc phục (`2f`):** Thiết kế thêm bộ split **cố định tập Test (`05–07/2024`)** và **cố định tập Val (`03–04/2024`)** tương ứng `cut_2024_03_2024_05`, chỉ thay đổi độ dài/vị trí cửa sổ Train ở quá khứ để đo thuần túy ảnh hưởng của khoảng cách thời gian trong RQ1.
 
 ---
 
