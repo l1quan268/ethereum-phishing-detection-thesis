@@ -1,4 +1,4 @@
-"""Test View 1 (spec, prepare, features, build_features) tren du lieu gia lap; khong can du lieu that, khong goi API."""
+"""Test View 1 V01 (spec + v01_build_features: chuan bi su kien, tinh dac trung, kiem tra) tren du lieu gia lap; khong can du lieu that, khong goi API."""
 import json
 import sys
 from pathlib import Path
@@ -11,9 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.benchmark import dataset_loader as dl  # noqa: E402
 from src.view1_account import spec  # noqa: E402
-from src.view1_account.build_features import build_set, load_features, validate  # noqa: E402
-from src.view1_account.features import compute_features  # noqa: E402
-from src.view1_account.prepare import prepare_events  # noqa: E402
+from src.view1_account.v01_build_features import (build_set, compute_features, load_features,  # noqa: E402
+                                                   prepare_events, validate)
 
 A = "0x" + "a" * 40
 C1, C2, C3 = "0x" + "c" * 40, "0x" + "d" * 40, "0x" + "e" * 40

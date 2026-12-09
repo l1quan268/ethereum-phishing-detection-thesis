@@ -45,11 +45,15 @@ def macro_f1(y: np.ndarray, yh: np.ndarray) -> float:
 
 
 def best_threshold_macro_f1(y: np.ndarray, p: np.ndarray) -> float:
-    """Chon nguong t_val toi da Macro-F1 tren tap Val."""
+    """t_val = toi da Macro-F1 tren Val, xet MOI gia tri xac suat; bang nhau -> nguong gan 0.5 (giong View 1)."""
     y = np.asarray(y, dtype=int)
     p = np.asarray(p, dtype=np.float64)
-    cand = np.unique(np.quantile(p, np.linspace(0.01, 0.99, 99)))
-    return float(max(cand, key=lambda t: macro_f1(y, (p >= t).astype(int))))
+    best_t, best_s = 0.5, -1.0
+    for t in np.unique(np.r_[p, 1.0 + 1e-12]):
+        s = macro_f1(y, (p >= t).astype(int))
+        if s > best_s + 1e-12 or (abs(s - best_s) <= 1e-12 and abs(t - 0.5) < abs(best_t - 0.5)):
+            best_t, best_s = float(t), s
+    return best_t
 
 
 def ece_10bins(y: np.ndarray, p: np.ndarray, bins: int = 10) -> float:

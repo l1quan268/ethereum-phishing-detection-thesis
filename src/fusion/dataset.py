@@ -6,7 +6,7 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 import torch
-from torch.utils.data import Dataset
+from torch.utils.data import Dataset, Sampler
 
 from src.view2_sequence.encoder import TOKENS
 
@@ -88,3 +88,27 @@ def fusion_collate_fn(batch: list[dict]) -> dict:
     if "label" in batch[0]:
         out["label"] = torch.as_tensor([b["label"] for b in batch], dtype=torch.long)
     return out
+
+
+class StratifiedPUBatchSampler(Sampler):
+    """
+    Batch cho nnPU giong View 1 (v02_train.stratified_batches): moi epoch hoan vi rieng L (s=1) va U (s=0),
+    chia thanh k doan, batch i = doan i cua L + doan i cua U -> moi batch co mau co nhan, moi mau dung 1 lan.
+    """
+
+    def __init__(self, s: Sequence[int] | np.ndarray, batch_size: int, seed: int = 0):
+        self.s = np.asarray(s, dtype=int)
+        self.L, self.U = np.flatnonzero(self.s == 1), np.flatnonzero(self.s == 0)
+        if len(self.L) == 0 or len(self.U) == 0:
+            raise ValueError("can ca mau co nhan va khong nhan")
+        self.k = max(1, min(int(np.ceil(len(self.s) / batch_size)), len(self.L)))
+        self.gen = torch.Generator().manual_seed(int(seed))
+
+    def __len__(self) -> int:
+        return self.k
+
+    def __iter__(self):
+        pl = self.L[torch.randperm(len(self.L), generator=self.gen).numpy()]
+        pu = self.U[torch.randperm(len(self.U), generator=self.gen).numpy()]
+        for a, b in zip(np.array_split(pl, self.k), np.array_split(pu, self.k)):
+            yield np.concatenate([a, b]).tolist()
