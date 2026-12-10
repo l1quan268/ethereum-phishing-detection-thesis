@@ -1,0 +1,18 @@
+[collect] master_runs: 636 runs -> E:\GitHub\ethereum-phishing-detection-thesis\reports\results\master_runs.csv
+[collect] predictions_index: 450 entries -> E:\GitHub\ethereum-phishing-detection-thesis\reports\results\predictions_index.csv
+
+=== COVERAGE SUMMARY ===
+status              COMPLETE  MISSING  PARTIAL
+rq             set                            
+RQ1            A          10       25        0
+               B          10       25        0
+               C          10       25        0
+RQ1_fixed_eval A          12       16        0
+               B          12       16        0
+               C          12       16        0
+RQ2            A          19       10        2
+               B          19       10        2
+               C          19       10        2
+RQ3            A           3        4        0
+               B           3        4        0
+               C           3        4        0

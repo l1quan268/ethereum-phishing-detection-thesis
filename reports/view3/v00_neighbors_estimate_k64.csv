@@ -1,0 +1,5 @@
+set,centers,unique_neighbors,median_per_center,p90_per_center,zero_neighbor_centers,est_calls_min,est_hours_at_rate,rate
+A,6583.0,43979,4.0,52.0,0.0,,,
+B,5011.0,40884,5.0,64.0,1.0,,,
+C,2366.0,32917,12.0,64.0,0.0,,,
+UNION,,44709,,,,143069.0,9.94,4.0

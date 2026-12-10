@@ -1,0 +1,31 @@
+\begin{table}[htbp]
+\centering
+\caption{T8: PR-AUC theo nhom (Set A)}
+\begin{tabular}{lllllll}
+\toprule
+Model & Subgroup Type & Subgroup & n\_test & n\_pos & n\_seeds & PR-AUC \\
+\midrule
+Fusion 1 & age\_bucket & 1-7d & 588 & 204 & 3 & 0.978 $\pm$ 0.003 \\
+Fusion 1 & age\_bucket & 7-30d & 96 & 32 & 3 & 0.919 $\pm$ 0.010 \\
+Fusion 1 & age\_bucket & <1d & 1810 & 644 & 3 & 0.964 $\pm$ 0.001 \\
+Fusion 1 & age\_bucket & >=30d & 952 & 318 & 3 & 0.939 $\pm$ 0.012 \\
+Fusion 12 & age\_bucket & 1-7d & 588 & 204 & 3 & 0.981 $\pm$ 0.005 \\
+Fusion 12 & age\_bucket & 7-30d & 96 & 32 & 3 & 0.925 $\pm$ 0.006 \\
+Fusion 12 & age\_bucket & <1d & 1810 & 644 & 3 & 0.965 $\pm$ 0.004 \\
+Fusion 12 & age\_bucket & >=30d & 952 & 318 & 3 & 0.947 $\pm$ 0.012 \\
+Fusion 2 & age\_bucket & 1-7d & 588 & 204 & 3 & 0.971 $\pm$ 0.022 \\
+Fusion 2 & age\_bucket & 7-30d & 96 & 32 & 3 & 0.878 $\pm$ 0.024 \\
+Fusion 2 & age\_bucket & <1d & 1810 & 644 & 3 & 0.937 $\pm$ 0.010 \\
+Fusion 2 & age\_bucket & >=30d & 952 & 318 & 3 & 0.958 $\pm$ 0.023 \\
+GRU\_V2 & age\_bucket & 1-7d & 588 & 204 & 3 & 0.971 $\pm$ 0.022 \\
+GRU\_V2 & age\_bucket & 7-30d & 96 & 32 & 3 & 0.878 $\pm$ 0.024 \\
+GRU\_V2 & age\_bucket & <1d & 1810 & 644 & 3 & 0.937 $\pm$ 0.010 \\
+GRU\_V2 & age\_bucket & >=30d & 952 & 318 & 3 & 0.958 $\pm$ 0.023 \\
+MLP\_V1 & age\_bucket & 1-7d & 294 & 102 & 3 & 0.987 $\pm$ 0.001 \\
+MLP\_V1 & age\_bucket & 7-30d & 48 & 16 & 3 & 0.937 $\pm$ 0.008 \\
+MLP\_V1 & age\_bucket & <1d & 905 & 322 & 3 & 0.972 $\pm$ 0.003 \\
+MLP\_V1 & age\_bucket & >=30d & 476 & 159 & 3 & 0.947 $\pm$ 0.008 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\footnotesize n = 3 seed (voi LR/XGB temporal: n = 1), chua kiem dinh thong ke}
+\end{table}

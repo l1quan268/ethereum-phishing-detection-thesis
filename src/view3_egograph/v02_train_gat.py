@@ -33,13 +33,27 @@ from src.view3_egograph.dataset import View3Dataset, View3GraphStore, view3_coll
 from src.view3_egograph.encoder import View3Classifier  # noqa: E402
 
 
-def _predict(model, loader):
+def _resolve_device(device: str) -> torch.device:
+    if device == "auto":
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    return torch.device(device)
+
+
+def _move_batch(batch: dict, dev: torch.device) -> dict:
+    return {k: (v.to(dev) if isinstance(v, torch.Tensor) else v) for k, v in batch.items()}
+
+
+def _predict(model, loader, dev: torch.device | None = None):
     model.eval()
+    if dev is None:
+        dev = next(model.parameters()).device
     zs, hs = [], []
     with torch.no_grad():
         for b in loader:
+            b = _move_batch(b, dev)
             h = model.encode(b)
-            zs.append(model.head(h).squeeze(-1).numpy()); hs.append(h.numpy())
+            zs.append(model.head(h).squeeze(-1).detach().cpu().numpy())
+            hs.append(h.detach().cpu().numpy())
     return np.concatenate(zs), np.concatenate(hs)
 
 
@@ -50,6 +64,7 @@ def run_one(store, ids, y, splits, s_train, loss, prior, a, seed):
     from src.fusion.trainer import pu_loss
 
     torch.manual_seed(seed); np.random.seed(seed)
+    dev = _resolve_device(getattr(a, "device", "auto"))
     tr, va = np.where(splits == "train")[0], np.where(splits == "val")[0]
     ds_tr = View3Dataset(store, [ids[i] for i in tr], s_train)
     if loss == "nnpu":
@@ -59,24 +74,25 @@ def run_one(store, ids, y, splits, s_train, loss, prior, a, seed):
         tr_loader = DataLoader(ds_tr, batch_size=a.batch_size, shuffle=True, collate_fn=view3_collate_fn,
                                generator=torch.Generator().manual_seed(seed))
     va_loader = DataLoader(View3Dataset(store, [ids[i] for i in va]), batch_size=512, collate_fn=view3_collate_fn)
-    model = View3Classifier(hidden=a.hidden, dropout=a.dropout, layers=a.layers, aggr=a.aggr)
+    model = View3Classifier(hidden=a.hidden, dropout=a.dropout, layers=a.layers, aggr=a.aggr).to(dev)
     opt = torch.optim.Adam(model.parameters(), lr=a.lr, weight_decay=a.weight_decay)
     epochs = a.fixed_epochs or a.max_epochs
     best, best_ep, bad, n_back, state = -1.0, 0, 0, 0, None
     for ep in range(1, epochs + 1):
         model.train()
         for b in tr_loader:
+            b = _move_batch(b, dev)
             z = model(b)
             l, back = pu_loss(z, b["label"], loss, prior, a.pn_weight)
             n_back += int(back)
             opt.zero_grad(); l.backward(); opt.step()
         if a.fixed_epochs:
             continue
-        zv, _ = _predict(model, va_loader)
+        zv, _ = _predict(model, va_loader, dev)
         ap_v = average_precision(y[va], sigmoid(zv))
         if ap_v > best + 1e-12:                          # bang nhau -> giu epoch som hon (nhu src/fusion)
             best, best_ep, bad = ap_v, ep, 0
-            state = {k: v.clone() for k, v in model.state_dict().items()}
+            state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
         else:
             bad += 1
             if bad >= a.patience:
@@ -86,7 +102,7 @@ def run_one(store, ids, y, splits, s_train, loss, prior, a, seed):
     else:
         best_ep = epochs
     all_loader = DataLoader(View3Dataset(store, ids), batch_size=512, collate_fn=view3_collate_fn)
-    z, h = _predict(model, all_loader)
+    z, h = _predict(model, all_loader, dev)
     return {"best_epoch": best_ep, "nnpu_back_steps": n_back}, z, h
 
 
@@ -115,7 +131,9 @@ def main(argv=None):
     ap.add_argument("--patience", type=int, default=20)
     ap.add_argument("--fixed-epochs", type=int, default=0)
     ap.add_argument("--save-emb", action="store_true")
+    ap.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
     ap.add_argument("--data-dir", default=str(ROOT / "data/processed/view3"))
+    ap.add_argument("--out-dir", default=None, help="thu muc ghi predictions/emb (mac dinh trong --data-dir)")
     ap.add_argument("--report-dir", default=str(ROOT / "reports/view3"))
     a = ap.parse_args(argv)
 
@@ -141,10 +159,11 @@ def main(argv=None):
     tr, va, te = splits == "train", splits == "val", splits == "test"
     store.fit_scaler([s for s, m in zip(ids, tr) if m])                       # chuan hoa CHI tren Train
     split_mode = "random" if cutoff.startswith("random") else "temporal"
-    print(f"View 3 | bo {a.set} | {tag} | {cutoff} | {len(ids)} vi | torch {torch.__version__}")
+    dev = _resolve_device(a.device)
+    print(f"View 3 | bo {a.set} | {tag} | {cutoff} | {len(ids)} vi | device={dev} | torch {torch.__version__}")
 
     rows, preds = [], []
-    out = d / "preds" / cutoff
+    out = (Path(a.out_dir) / tag / f"set_{a.set}" / "preds" / cutoff) if a.out_dir else (d / "preds" / cutoff)
     for c in [float(x) for x in a.label_rates.split(",")]:
         for seed in [int(x) for x in a.seeds.split(",")]:
             if a.split_file:
@@ -162,10 +181,15 @@ def main(argv=None):
                 t0 = time.time()
                 info, z, h = run_one(store, ids, y, splits, s_train, loss, prior, a, seed)
                 t_val = best_threshold_macro_f1(y[va], sigmoid(z[va]))
+                val_mt = evaluate_logits(y[va], z[va], t_val)
                 mt = evaluate_logits(y[te], z[te], t_val)
                 rows.append({"view_combination": "3", "set": a.set, "level": a.level, "k": a.k,
                              "split_mode": split_mode, "cutoff": cutoff, "c": c, "seed": seed, "loss": loss,
-                             "pn_weight": a.pn_weight, "prior": round(prior, 6), "prior_source": prior_src,
+                             "pn_weight": a.pn_weight if loss == "pn" else "-",
+                             "prior_mode": a.prior_mode if loss == "nnpu" else "none_pn",
+                             "prior_value": round(prior, 6), "prior": round(prior, 6), "prior_source": prior_src,
+                             "val_pr_auc": val_mt["pr_auc"], "val_roc_auc": val_mt["roc_auc"],
+                             "val_macro_f1_tval": val_mt["macro_f1_tval"],
                              **info, "secs": round(time.time() - t0, 1), **mt})
                 print(f"  c={c} seed={seed} {loss:4s} pi={prior:.3f} ep={info['best_epoch']:3d} "
                       f"PR-AUC={mt['pr_auc']:.3f} MacroF1={mt['macro_f1_tval']:.3f} ({rows[-1]['secs']}s)", flush=True)

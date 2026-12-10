@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\caption{T7: RQ3 Ablation 7 to hop (Set A)}
+\begin{tabular}{llllllll}
+\toprule
+Combo & Role & n & PR-AUC & ROC-AUC & Macro-F1 (t\_val) & ECE & Delta vs 123 \\
+\midrule
+1 & single View & 3 & 0.961 $\pm$ 0.003 & 0.980 $\pm$ 0.001 & 0.922 $\pm$ 0.004 & 0.032 $\pm$ 0.001 & — \\
+2 & single View & 3 & 0.958 $\pm$ 0.001 & 0.975 $\pm$ 0.001 & 0.907 $\pm$ 0.003 & 0.039 $\pm$ 0.005 & — \\
+3 & single View & 0 & — & — & — & — & — \\
+12 & drop V3 & 3 & 0.965 $\pm$ 0.005 & 0.982 $\pm$ 0.001 & 0.927 $\pm$ 0.004 & 0.030 $\pm$ 0.007 & — \\
+13 & drop V2 & 0 & — & — & — & — & — \\
+23 & drop V1 & 0 & — & — & — & — & — \\
+123 & Full & 0 & — & — & — & — & — \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\footnotesize n = 3 seed (voi LR/XGB temporal: n = 1), chua kiem dinh thong ke}
+\end{table}

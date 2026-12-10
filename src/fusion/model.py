@@ -53,6 +53,7 @@ class FusionClassifier(nn.Module):
         v3_encoder: nn.Module | None = None,
         dim: int = 64,
         dropout: float = 0.2,
+        v1_layernorm: bool = False,
     ):
         super().__init__()
         self.combo = combo
@@ -67,6 +68,7 @@ class FusionClassifier(nn.Module):
         self.v1_encoder = v1_encoder
         self.v2_encoder = v2_encoder
         self.v3_encoder = v3_encoder
+        self.v1_norm = nn.LayerNorm(dim) if (self.use_v1 and v1_layernorm) else None
         self.dim = dim
         self.fusion = AttentionFusion(dim=dim, attn_dim=dim)
         self.head = nn.Sequential(
@@ -81,6 +83,8 @@ class FusionClassifier(nn.Module):
             bsz, dev = batch["v1"].shape[0], batch["v1"].device
         elif "v2_mask" in batch:
             bsz, dev = batch["v2_mask"].shape[0], batch["v2_mask"].device
+        elif "v3_center" in batch:
+            bsz, dev = batch["v3_center"].shape[0], batch["v3_center"].device
         elif "v3" in batch:
             bsz, dev = batch["v3"].shape[0], batch["v3"].device
         else:
@@ -88,8 +92,13 @@ class FusionClassifier(nn.Module):
 
         zeros = torch.zeros(bsz, self.dim, device=dev)
         h1 = self.v1_encoder(batch["v1"]) if self.use_v1 else zeros
+        if self.v1_norm is not None:
+            h1 = self.v1_norm(h1)
         h2 = self.v2_encoder(batch["v2_x"], batch["v2_mask"]) if self.use_v2 else zeros
-        h3 = self.v3_encoder(batch["v3"]) if self.use_v3 else zeros
+        if self.use_v3:
+            h3 = self.v3_encoder(batch) if "v3_center" in batch else self.v3_encoder(batch["v3"])
+        else:
+            h3 = zeros
 
         view_mask = torch.zeros(bsz, 3, dtype=torch.bool, device=dev)
         if self.use_v1:

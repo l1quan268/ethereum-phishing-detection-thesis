@@ -1,0 +1,36 @@
+{
+  "name": "results_figures",
+  "module": "src.analysis.make_figures",
+  "args": [
+    "--only",
+    "eda,rq1,rq2,rq3",
+    "--set",
+    "A"
+  ],
+  "command": "python -m src.analysis.make_figures --only eda,rq1,rq2,rq3 --set A",
+  "started_utc": "2026-12-10T11:12:08.729005+00:00",
+  "git_commit": "69b168f0dba13cf1b582bf60eac947bac6044bc9",
+  "git_branch": "feat/view2-pipeline",
+  "git_dirty": true,
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "packages": {
+    "pandas": "3.0.2",
+    "numpy": "2.4.4",
+    "pyarrow": "26.0.0",
+    "requests": "2.33.1",
+    "python-dotenv": "1.2.2",
+    "pytest": "9.2.0"
+  },
+  "inputs": {},
+  "finished_utc": "2026-12-10T11:12:14.985712+00:00",
+  "duration_s": 6.1,
+  "status": "ok",
+  "outputs": {
+    "reports/results/figures": {
+      "exists": true,
+      "is_dir": true,
+      "n_files": 27
+    }
+  }
+}

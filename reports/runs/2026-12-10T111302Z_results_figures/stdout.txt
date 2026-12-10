@@ -1,0 +1,19 @@
+[figures WARN] E6 panel 2: missing data/processed/view3/B_k64/set_A/view3_index.csv
+[figures WARN] RQ1 (Set A): Fusion 123 missing; plotting Fusion 12 (no V3) where available
+[figures WARN] R1-1: missing series GAT_V3 (Set A)
+[figures WARN] R1-2 (temporal_default): missing predictions for XGB
+[figures WARN] R1-2 (cut_2023_10_2024_01): missing predictions for Fusion 12 (no V3)
+[figures WARN] R1-2 (cut_2023_10_2024_01): missing predictions for XGB
+[figures WARN] R1-5: missing temporal_default predictions for XGB
+[figures WARN] RQ2 (Set A): Fusion 123 missing; using Fusion 12 (no V3)
+[figures WARN] R2-1..R2-3: missing neural model GAT_V3 (Set A)
+[figures WARN] R3-1: missing combo '3' (Set A)
+[figures WARN] R3-1: missing combo '13' (Set A)
+[figures WARN] R3-1: missing combo '23' (Set A)
+[figures WARN] R3-1: missing combo '123' (Set A)
+[figures WARN] R3-2 skipped: Fusion 123 missing for Set A
+[figures WARN] R3-3 skipped: Fusion 123 predictions or eval_labels missing for Set A
+[figures WARN] R3-4 skipped: missing predictions_index or data/processed/view3/B_k64/set_A/view3_index.csv
+[figures WARN] R3-5 skipped: View 3 Level A & B ablation data not both present (found=[])
+[figures] Da tao 32 files (16 hinh) -> E:\GitHub\ethereum-phishing-detection-thesis\reports\results\figures
+[figures] Warnings/skips (17) -> E:\GitHub\ethereum-phishing-detection-thesis\reports\results\figures\MISSING.txt

@@ -91,6 +91,12 @@ class TrainConfig:
     device: str = "cpu"
 
 
+def _resolve_device(device: str) -> torch.device:
+    if device == "auto":
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    return torch.device(device)
+
+
 class PUTrainer:
     """Huan luyen end-to-end FusionClassifier va tra ve chi so + predictions + metadata."""
 
@@ -111,7 +117,7 @@ class PUTrainer:
     @torch.no_grad()
     def predict(self, model: torch.nn.Module, loader: DataLoader) -> tuple[np.ndarray, np.ndarray]:
         model.eval()
-        dev = torch.device(self.cfg.device)
+        dev = _resolve_device(self.cfg.device)
         zs, alphas = [], []
         for batch in loader:
             b = self._move_batch(batch, dev)
@@ -134,7 +140,7 @@ class PUTrainer:
         meta_extra: dict | None = None,
     ) -> dict:
         t0 = time.time()
-        dev = torch.device(self.cfg.device)
+        dev = _resolve_device(self.cfg.device)
         model.to(dev)
         opt = torch.optim.Adam(model.parameters(), lr=self.cfg.lr, weight_decay=self.cfg.weight_decay)
 

@@ -7,11 +7,13 @@ from torch.utils.data import DataLoader
 torch = pytest.importorskip("torch")
 
 from src.fusion.dataset import MultiViewDataset, fusion_collate_fn  # noqa: E402
-from src.fusion.encoders import View1MLPEncoder, View2SequenceEncoder, View3GraphEncoder  # noqa: E402
+from src.fusion.encoders import View1MLPEncoder, View2SequenceEncoder, View3EmbeddingEncoder, View3GraphEncoder  # noqa: E402
 from src.fusion.evaluator import evaluate_logits  # noqa: E402
 from src.fusion.model import VALID_COMBOS, FusionClassifier  # noqa: E402
 from src.fusion.trainer import PUTrainer, TrainConfig, nnpu_prior_u, resolve_prior  # noqa: E402
 from src.view2_sequence.encoder import TOKENS  # noqa: E402
+from src.view3_egograph.common import EDGE_DIM, NODE_DIM, pack_graphs  # noqa: E402
+from src.view3_egograph.dataset import View3GraphStore  # noqa: E402
 
 
 def _make_dummy_inputs(n=12, max_len=6, seed=0):
@@ -44,7 +46,7 @@ def test_all_7_combos_forward_and_backward(combo):
         combo=combo,
         v1_encoder=View1MLPEncoder(55, hidden_dim=64) if "1" in combo else None,
         v2_encoder=View2SequenceEncoder(vocab, emb=16, hidden=64) if "2" in combo else None,
-        v3_encoder=View3GraphEncoder(64, hidden_dim=64) if "3" in combo else None,
+        v3_encoder=View3EmbeddingEncoder(64, hidden_dim=64) if "3" in combo else None,
     )
     z = model(batch)
     assert z.shape == (6,)
@@ -66,7 +68,7 @@ def test_has_v2_empty_sequence_gets_zero_attention_weight():
         combo="123",
         v1_encoder=View1MLPEncoder(55, hidden_dim=64, dropout=0.0),
         v2_encoder=enc2,
-        v3_encoder=View3GraphEncoder(64, hidden_dim=64, dropout=0.0),
+        v3_encoder=View3EmbeddingEncoder(64, hidden_dim=64, dropout=0.0),
         dropout=0.0,
     )
     _, alpha, view_mask = model.encode_views(batch)
@@ -110,3 +112,83 @@ def test_nnpu_prior_formula_and_trainer_evaluator():
         assert key in mt
     ev = evaluate_logits(y[24:], res["z_test"], res["t_val"])
     assert abs(ev["ece"] - mt["ece"]) < 1e-6
+
+
+@pytest.mark.parametrize("combo", VALID_COMBOS)
+def test_all_7_combos_with_real_view3_graphs_and_has_v3(tmp_path, combo):
+    sids, x1, v2, idx2, _, y = _make_dummy_inputs(n=6)
+    rng = np.random.default_rng(42)
+    graphs = []
+    for i in range(6):
+        if i == 0:  # khong co doi tac -> has_v3 = False
+            x = np.zeros((1, NODE_DIM), dtype=np.float32)
+            x[0, 0] = 1.0
+            graphs.append({
+                "x": x, "edge_index": np.zeros((2, 0), dtype=np.int64),
+                "edge_attr": np.zeros((0, EDGE_DIM), dtype=np.float32),
+                "edge_ch": np.zeros((0,), dtype=np.int64),
+                "n_neighbors": 0, "n_nn_edges": 0, "n_trunc": 0,
+            })
+        else:
+            x = rng.normal(size=(3, NODE_DIM)).astype(np.float32)
+            x[0] = 0.0; x[0, 0] = 1.0
+            ei = np.array([[0, 1, 1], [1, 0, 2]], dtype=np.int64)
+            ea = rng.normal(size=(3, EDGE_DIM)).astype(np.float32)
+            ech = np.array([0, 1, 2], dtype=np.int64)
+            graphs.append({
+                "x": x, "edge_index": ei, "edge_attr": ea, "edge_ch": ech,
+                "n_neighbors": 2, "n_nn_edges": 1, "n_trunc": 0,
+            })
+    npz_path = tmp_path / "view3_graphs.npz"
+    np.savez(npz_path, **pack_graphs(graphs, sids))
+    v3_store = View3GraphStore(npz_path).fit_scaler(sids[:4])
+
+    vocab = {k: 6 for k in TOKENS}
+    ds = MultiViewDataset(sids, x1=x1, v2_data=v2, v2_index=idx2, v3_store=v3_store, labels=y)
+    batch = next(iter(DataLoader(ds, batch_size=6, shuffle=False, collate_fn=fusion_collate_fn)))
+    assert batch["has_v3"].tolist() == [False, True, True, True, True, True]
+
+    model = FusionClassifier(
+        combo=combo,
+        v1_encoder=View1MLPEncoder(55, hidden_dim=64) if "1" in combo else None,
+        v2_encoder=View2SequenceEncoder(vocab, emb=16, hidden=64) if "2" in combo else None,
+        v3_encoder=View3GraphEncoder(hidden=64) if "3" in combo else None,
+    )
+    z = model(batch)
+    assert z.shape == (6,)
+    assert torch.isfinite(z).all()
+    z.pow(2).mean().backward()
+
+    if combo == "123":
+        _, alpha, view_mask = model.encode_views(batch)
+        assert view_mask[0].tolist() == [True, False, False]
+        assert alpha[0, 2].item() == 0.0
+        assert torch.isclose(alpha[0].sum(), torch.tensor(1.0))
+
+
+def test_resolve_v2_dir_fallback_and_v1_layernorm(tmp_path):
+    from src.fusion.train_fusion import _resolve_v2_dir
+    base_dir = tmp_path / "data/processed/view2/extended_dup1/set_A"
+    base_dir.mkdir(parents=True)
+    (base_dir / "view2_sequences.npz").write_bytes(b"ok")
+    assert _resolve_v2_dir(None, "extended_dup1", "splits/temporal_default.csv", "A", root=tmp_path) == base_dir
+
+    split_dir = tmp_path / "data/processed/view2/extended_dup1/temporal_default/set_A"
+    split_dir.mkdir(parents=True)
+    (split_dir / "view2_sequences.npz").write_bytes(b"split")
+    assert _resolve_v2_dir(None, "extended_dup1", "splits/temporal_default.csv", "A", root=tmp_path) == split_dir
+
+    sids, x1, v2, idx2, _, y = _make_dummy_inputs(n=4)
+    vocab = {k: 6 for k in TOKENS}
+    ds = MultiViewDataset(sids, x1=x1, v2_data=v2, v2_index=idx2, labels=y)
+    batch = next(iter(DataLoader(ds, batch_size=4, shuffle=False, collate_fn=fusion_collate_fn)))
+    model = FusionClassifier(
+        combo="12",
+        v1_encoder=View1MLPEncoder(55, hidden_dim=64),
+        v2_encoder=View2SequenceEncoder(vocab, emb=16, hidden=64),
+        v1_layernorm=True,
+    )
+    assert model.v1_norm is not None
+    z = model(batch)
+    assert z.shape == (4,)
+    z.pow(2).mean().backward()

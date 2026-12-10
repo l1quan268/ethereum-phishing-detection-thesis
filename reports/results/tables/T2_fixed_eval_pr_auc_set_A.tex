@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\caption{T2-FE: RQ1 fixed\_eval PR-AUC (Set A)}
+\begin{tabular}{llllll}
+\toprule
+Model & fixed\_eval\_train\_12m\_full & fixed\_eval\_train\_6m\_recent & fixed\_eval\_train\_4m\_recent & fixed\_eval\_train\_4m\_early & n \\
+\midrule
+LR & — & — & — & — & 0 \\
+XGB & — & — & — & — & 0 \\
+MLP\_V1 & 0.974 $\pm$ 0.002 & 0.976 $\pm$ 0.000 & 0.971 $\pm$ 0.002 & 0.883 $\pm$ 0.003 & 3 \\
+GRU\_V2 & 0.963 $\pm$ 0.001 & 0.961 $\pm$ 0.005 & 0.955 $\pm$ 0.008 & 0.886 $\pm$ 0.005 & 3 \\
+GAT\_V3 & — & — & — & — & 0 \\
+Fusion 123 & — & — & — & — & 0 \\
+Fusion 12 (no V3) & 0.973 $\pm$ 0.008 & 0.973 $\pm$ 0.000 & 0.967 $\pm$ 0.003 & 0.891 $\pm$ 0.001 & 3 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\footnotesize n = 3 seed (voi LR/XGB temporal: n = 1), chua kiem dinh thong ke}
+\end{table}

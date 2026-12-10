@@ -91,10 +91,15 @@ def platt(z, y, iters=500, lr=0.1):
 def metrics(y, z, thr, cal):
     p = 1 / (1 + np.exp(-z)); pc = 1 / (1 + np.exp(-(cal[0] * z + cal[1])))
     yh = (p >= thr).astype(int)
+    yh05 = (p >= 0.5).astype(int)
+    f1_p_05 = f1_bin(y, yh05)
     return {"pr_auc": average_precision(y, p), "roc_auc": roc_auc(y, p),
             "f1_p": f1_bin(y, yh), "macro_f1": (f1_bin(y, yh) + f1_bin(1 - y, 1 - yh)) / 2,
             "recall_p": float(yh[y == 1].mean()) if (y == 1).any() else np.nan,
             "precision_p": float(y[yh == 1].mean()) if yh.any() else 0.0,
+            "macro_f1_05": (f1_p_05 + f1_bin(1 - y, 1 - yh05)) / 2, "f1_p_05": f1_p_05,
+            "recall_p_05": float(yh05[y == 1].mean()) if (y == 1).any() else np.nan,
+            "precision_p_05": float(y[yh05 == 1].mean()) if yh05.any() else 0.0,
             "ece": ece(y, p), "brier": float(((p - y) ** 2).mean()),
             "ece_platt": ece(y, pc), "brier_platt": float(((pc - y) ** 2).mean()), "base_rate": float(y.mean())}
 
@@ -134,12 +139,20 @@ def pu_loss(z, s, loss: str, prior: float):
     return r_pos + r_neg, False
 
 
+def _resolve_device(device: str):
+    import torch
+    if device == "auto":
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    return torch.device(device)
+
+
 # ----------------------------------------------------------------- 1 lan chay
 def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior: float, seed: int,
             vocab_sizes: dict, a, split: np.ndarray | None = None) -> tuple[dict, np.ndarray, np.ndarray]:
     import torch
     torch.manual_seed(seed); np.random.seed(seed)
-    model = build_model(vocab_sizes, a.emb, a.hidden, a.dropout)
+    dev = _resolve_device(getattr(a, "device", "auto"))
+    model = build_model(vocab_sizes, a.emb, a.hidden, a.dropout).to(dev)
     opt = torch.optim.Adam(model.parameters(), lr=a.lr, weight_decay=a.weight_decay)
     X = {k: torch.as_tensor(data[k], dtype=torch.long) for k in TOKENS}
     M = torch.as_tensor(data["mask"], dtype=torch.long)
@@ -151,7 +164,7 @@ def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior
     def batch(b):
         """cat cot theo do dai lon nhat trong batch (chuoi can trai) -> nhanh hon nhieu"""
         Lb = max(int(M[b].sum(1).max()), 1)
-        return {k: X[k][b, :Lb] for k in TOKENS}, M[b, :Lb]
+        return {k: X[k][b, :Lb].to(dev) for k in TOKENS}, M[b, :Lb].to(dev)
 
     def predict(rows, emb=False):
         model.eval(); out, embs = [], []
@@ -159,9 +172,9 @@ def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior
             for i in range(0, len(rows), 512):
                 xb, mb = batch(torch.as_tensor(rows[i:i + 512]))
                 e = model.encode(xb, mb)
-                out.append(model.head(e).squeeze(-1).numpy())
+                out.append(model.head(e).squeeze(-1).detach().cpu().numpy())
                 if emb:
-                    embs.append(e.numpy())
+                    embs.append(e.detach().cpu().numpy())
         return (np.concatenate(out), np.concatenate(embs) if emb else None)
 
     best, best_state, best_ep, bad, n_back = -1.0, None, 0, 0, 0
@@ -174,7 +187,7 @@ def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior
             b = torch.as_tensor(perm[i:i + a.batch_size])
             xb, mb = batch(b)
             z = model(xb, mb)
-            l, back = pu_loss(z, s_t[b], loss, prior)
+            l, back = pu_loss(z, s_t[b].to(dev), loss, prior)
             n_back += int(back)
             opt.zero_grad(); l.backward(); opt.step()
         if a.fixed_epochs:
@@ -183,7 +196,7 @@ def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior
         ap = average_precision(y[va], 1 / (1 + np.exp(-zv)))
         if ap > best:
             best, best_ep, bad = ap, ep, 0
-            best_state = {k: v.clone() for k, v in model.state_dict().items()}
+            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
         else:
             bad += 1
             if bad >= a.patience:
@@ -279,8 +292,10 @@ def main(argv=None):
     ap.add_argument("--split", default="temporal", choices=["temporal", "random"], help="RQ1: cach chia tap")
     ap.add_argument("--split-file", default=None, help="file split ngoai (ho tro nhan drop)")
     ap.add_argument("--split-col", default="split", help="ten cot split trong --split-file")
+    ap.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
     ap.add_argument("--samples-dir", default=str(ROOT / "data/interim/benchmark_daas"))
     ap.add_argument("--data-dir", default=None, help="mac dinh data/processed/view2")
+    ap.add_argument("--out-dir", default=None, help="thu muc ghi predictions/emb/run_config (mac dinh trong --data-dir)")
     ap.add_argument("--report-dir", default=str(ROOT / "reports/view2"))
     a = ap.parse_args(argv)
 
@@ -307,10 +322,12 @@ def main(argv=None):
     months = load_months(a.set, Path(a.samples_dir))
     idx["month"] = idx.sample_id.map(months).fillna("na") if months else "na"
     split_desc = split_stem if split_stem else a.split
-    print(f"bo {a.set} | {a.tag} | split={split_desc} | {len(idx)} chuoi | torch {torch.__version__} | threads {torch.get_num_threads()}")
+    dev = _resolve_device(a.device)
+    print(f"bo {a.set} | {a.tag} | split={split_desc} | {len(idx)} chuoi | device={dev} | torch {torch.__version__} | threads {torch.get_num_threads()}")
 
     suffix = f"_{split_stem}" if split_stem else ("" if a.split == "temporal" else "_random")
     pdir = f"preds_{split_stem}" if split_stem else ("preds" + suffix)
+    out = (Path(a.out_dir) / a.tag / f"set_{a.set}" / pdir) if a.out_dir else (d / pdir)
     rows, preds = [], []
     for c in [float(x) for x in a.label_rates.split(",")]:
         for seed in [int(x) for x in a.seeds.split(",")]:
@@ -345,7 +362,13 @@ def main(argv=None):
                 thr = best_threshold(y[va], 1 / (1 + np.exp(-z[va])), a.thr_rule)
                 cal = platt(z[va], y[va])
                 mt = metrics(y[te], z[te], thr, cal)
-                rows.append({"set": a.set, "tag": a.tag, "split_mode": a.split, "c": c, "seed": seed, "loss": loss, "prior": round(prior, 4), "thr_rule": a.thr_rule, "threshold": round(thr, 6),
+                cutoff_val = split_stem if split_stem else (f"random_seed{seed}" if a.split == "random" else "temporal_default")
+                pn_w = "balanced" if loss == "pn" else "-"
+                p_mode = "override" if a.prior is not None else ("true_u" if loss == "nnpu" else "none_pn")
+                rows.append({"set": a.set, "tag": a.tag, "split_mode": a.split, "cutoff": cutoff_val,
+                             "c": c, "seed": seed, "loss": loss, "pn_weight": pn_w,
+                             "prior_mode": p_mode, "prior_value": round(prior, 6), "prior": round(prior, 4),
+                             "thr_rule": a.thr_rule, "threshold": round(thr, 6),
                              **info, "val_pr_auc": average_precision(y[va], 1 / (1 + np.exp(-z[va]))),
                              **mt, "secs": round(time.time() - t0, 1)})
                 print(f"  c={c} seed={seed} {loss:4s} pi={prior:.3f} ep={info['best_epoch']:2d} "
@@ -355,7 +378,7 @@ def main(argv=None):
                     split=split, score=z, c=c, seed=seed, loss=loss)
                 preds.append(pr)
                 if a.save_emb:
-                    out = d / pdir; out.mkdir(parents=True, exist_ok=True)
+                    out.mkdir(parents=True, exist_ok=True)
                     np.savez_compressed(out / f"emb_c{c}_s{seed}_{loss}.npz", emb=emb.astype(np.float32),
                                         sample_id=idx.sample_id.values.astype(str))
 
@@ -369,7 +392,7 @@ def main(argv=None):
     S = S.reset_index(); S.insert(0, "set", a.set); S.insert(1, "tag", a.tag); S.insert(2, "split_mode", a.split)
     S.to_csv(rep / f"{base}_summary.csv", index=False)
     P = pd.concat(preds, ignore_index=True)
-    out = d / pdir; out.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     P.to_csv(out / "predictions.csv", index=False)
     G = pd.concat([group_metrics(x[x.split == "test"]).assign(c=c, loss=l, seed=sd)
                    for (c, l, sd), x in P.groupby(["c", "loss", "seed"])], ignore_index=True)

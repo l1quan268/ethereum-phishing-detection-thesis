@@ -1,4 +1,4 @@
-"""Encoder tung View (h_v, 64 chieu). View 1 va View 2 import tu thu muc cua View do; View 3 la cho trong."""
+"""Encoder tung View (h_v, 64 chieu). Ca 3 View deu import tu thu muc cua View do; giu View3EmbeddingEncoder cho --v3-npz."""
 from __future__ import annotations
 
 import torch
@@ -6,12 +6,13 @@ from torch import nn
 
 from src.view1_account.encoder import View1MLPEncoder  # 55 -> 128 -> 64, khong LayerNorm (giong MLP View 1)
 from src.view2_sequence.encoder import View2SequenceEncoder
+from src.view3_egograph.encoder import View3GraphEncoder
 
-__all__ = ["View1MLPEncoder", "View2SequenceEncoder", "View3GraphEncoder"]
+__all__ = ["View1MLPEncoder", "View2SequenceEncoder", "View3GraphEncoder", "View3EmbeddingEncoder"]
 
 
-class View3GraphEncoder(nn.Module):
-    """Interface / slot for View 3 ego-graph encoder (GCN/GAT) returning h3 in R^{B x 64}."""
+class View3EmbeddingEncoder(nn.Module):
+    """Tuy chon cho --v3-npz (embedding dong bang) -> h3 in R^{B x 64}."""
 
     def __init__(
         self,

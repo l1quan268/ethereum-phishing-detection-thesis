@@ -9,6 +9,7 @@ import torch
 from torch.utils.data import Dataset, Sampler
 
 from src.view2_sequence.encoder import TOKENS
+from src.view3_egograph.dataset import View3GraphStore, collate_graphs
 
 
 class MultiViewDataset(Dataset):
@@ -22,6 +23,7 @@ class MultiViewDataset(Dataset):
         v2_index: pd.DataFrame | None = None,
         x3: np.ndarray | None = None,
         has_v3: np.ndarray | None = None,
+        v3_store: View3GraphStore | None = None,
         labels: Sequence[int] | np.ndarray | None = None,
     ):
         self.sample_ids = [str(s) for s in sample_ids]
@@ -47,6 +49,11 @@ class MultiViewDataset(Dataset):
         if self.x3 is not None and len(self.x3) != n:
             raise ValueError("Do dai x3 khong khop sample_ids")
         self.has_v3 = None if has_v3 is None else np.asarray(has_v3, dtype=bool)
+        self.v3_store = v3_store
+        if self.v3_store is not None:
+            miss3 = [s for s in self.sample_ids if s not in self.v3_store.pos]
+            if miss3:
+                raise KeyError(f"Thieu {len(miss3)} sample_id trong View 3 graphs, vd: {miss3[:3]}")
         self.labels = None if labels is None else np.asarray(labels, dtype=np.int64)
         if self.labels is not None and len(self.labels) != n:
             raise ValueError("Do dai labels khong khop sample_ids")
@@ -63,7 +70,9 @@ class MultiViewDataset(Dataset):
             item["v2_x"] = {k: torch.as_tensor(self.v2_x[k][i], dtype=torch.long) for k in TOKENS}
             item["v2_mask"] = m
             item["has_v2"] = bool(m.sum().item() > 0)
-        if self.x3 is not None:
+        if self.v3_store is not None:
+            item["v3_graph"] = self.v3_store.graph(self.sample_ids[i])
+        elif self.x3 is not None:
             item["v3"] = torch.as_tensor(self.x3[i], dtype=torch.float32)
             item["has_v3"] = bool(self.has_v3[i]) if self.has_v3 is not None else True
         if self.labels is not None:
@@ -82,7 +91,9 @@ def fusion_collate_fn(batch: list[dict]) -> dict:
         out["v2_x"] = {k: torch.stack([b["v2_x"][k][:lb] for b in batch]) for k in TOKENS}
         out["v2_mask"] = masks[:, :lb]
         out["has_v2"] = masks.sum(1) > 0
-    if "v3" in batch[0]:
+    if "v3_graph" in batch[0]:
+        out.update(collate_graphs([b["v3_graph"] for b in batch]))
+    elif "v3" in batch[0]:
         out["v3"] = torch.stack([b["v3"] for b in batch])
         out["has_v3"] = torch.as_tensor([b["has_v3"] for b in batch], dtype=torch.bool)
     if "label" in batch[0]:

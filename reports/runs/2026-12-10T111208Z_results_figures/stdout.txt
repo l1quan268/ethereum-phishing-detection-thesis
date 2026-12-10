@@ -1,0 +1,30 @@
+E:\GitHub\ethereum-phishing-detection-thesis\src\analysis\make_figures.py:349: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+  ax.legend(frameon=False, loc="lower left")
+E:\GitHub\ethereum-phishing-detection-thesis\src\analysis\make_figures.py:349: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+  ax.legend(frameon=False, loc="lower left")
+[figures WARN] E6 panel 2: missing data/processed/view3/B_k64/set_A/view3_index.csv
+[figures WARN] RQ1 (Set A): Fusion 123 missing; plotting Fusion 12 (no V3) where available
+[figures WARN] R1-1: missing series GAT_V3 (Set A)
+[figures WARN] R1-2 (temporal_default): missing predictions for Fusion 12 (no V3)
+[figures WARN] R1-2 (temporal_default): missing predictions for XGB
+[figures WARN] R1-2 (cut_2023_10_2024_01): missing predictions for Fusion 12 (no V3)
+[figures WARN] R1-2 (cut_2023_10_2024_01): missing predictions for XGB
+[figures WARN] R1-2 skipped: no matching monthly prediction series for Set A
+[figures WARN] R1-5: missing temporal_default predictions for Fusion 12 (no V3)
+[figures WARN] R1-5: missing temporal_default predictions for XGB
+[figures WARN] R1-5 skipped: no age_bucket predictions for Set A
+[figures WARN] RQ2 (Set A): Fusion 123 missing; using Fusion 12 (no V3)
+[figures WARN] R2-1..R2-3: missing neural model GAT_V3 (Set A)
+[figures WARN] R2-4: missing predictions for Fusion 12 (no V3) c=0.25 pn
+[figures WARN] R2-4: missing predictions for Fusion 12 (no V3) c=0.25 nnpu
+[figures WARN] R2-4 skipped: no c=0.25 Fusion predictions for Set A
+[figures WARN] R3-1: missing combo '3' (Set A)
+[figures WARN] R3-1: missing combo '13' (Set A)
+[figures WARN] R3-1: missing combo '23' (Set A)
+[figures WARN] R3-1: missing combo '123' (Set A)
+[figures WARN] R3-2 skipped: Fusion 123 missing for Set A
+[figures WARN] R3-3 skipped: Fusion 123 predictions or eval_labels missing for Set A
+[figures WARN] R3-4 skipped: missing predictions_index or data/processed/view3/B_k64/set_A/view3_index.csv
+[figures WARN] R3-5 skipped: View 3 Level A & B ablation data not both present (found=[])
+[figures] Da tao 26 files (13 hinh) -> E:\GitHub\ethereum-phishing-detection-thesis\reports\results\figures
+[figures] Warnings/skips (24) -> E:\GitHub\ethereum-phishing-detection-thesis\reports\results\figures\MISSING.txt

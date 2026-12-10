@@ -64,6 +64,8 @@ def file_info(p: str) -> dict:
     path = (ROOT / p) if not Path(p).is_absolute() else Path(p)
     if not path.exists():
         return {"exists": False}
+    if path.is_dir():
+        return {"exists": True, "is_dir": True, "n_files": sum(1 for x in path.rglob("*") if x.is_file())}
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):

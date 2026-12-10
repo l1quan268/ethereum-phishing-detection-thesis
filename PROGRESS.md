@@ -2,8 +2,8 @@
 # Thesis Project Progress
 
 > **Thesis:** Learning Unified Graph Representations for Ethereum Phishing Detection under Incomplete Labels and Temporal Shifts  
-> **Updated:** 2026-12-09  
-> **Overall status:** Completed **Benchmark & PU Masks** (Sets A/B/C), **View 1** (`src/view1_account/`), **17-month EDA & Shared Splits** (`data/processed/splits/`), **View 2** (`src/view2_sequence/`), and the **end-to-end Fusion framework** (`src/fusion/`) aligned with the unified **`max_epochs=200, patience=20`** protocol, `pn_weight="count"`, `StratifiedPUBatchSampler`, and `View1Inputs` (55 `no_age_rec` features, no `__missing`). All **23/23 unit tests pass**. **RQ1 & RQ2 are planned to run Fusion 123** (temporarily running **View 1, View 2, and Fusion 12** while finalizing the View 3 baseline), alongside follow-up EDA **`2a–2f`** (fixing Test `05–07/2024`).
+> **Updated:** 2026-12-10  
+> **Overall status:** Completed **Benchmark & PU Masks** (Sets A/B/C), **View 1** (`src/view1_account/`), **17-month EDA + Follow-ups `2a–2f` & Shared/Fixed-Eval Splits** (`data/processed/splits/`), **View 2** (`src/view2_sequence/`), **View 3 Ego-Graph** (`src/view3_egograph/`, 1-hop level B `K=64`, `12/12` tests pass), and **end-to-end Fusion (`123`)** (`src/fusion/`) with unified `--device auto|cpu|cuda` and Kaggle GPU tooling (`scripts/kaggle_prepare_env.py`, `docs/EXPERIMENTS_RUNBOOK_VI.md`, `docs/WORKLOG_0912.md`). Official CPU Task 4 runs (View 1 MLP, View 2 GRU, Fusion `1,2,12` across A/B/C) are complete (`reports/task4_results.zip`); full **View 3 + Fusion 123 + XGBoost** runs are ready for Kaggle GPU execution.
 
 Setup and step-by-step reproduction: [`README.md`](README.md), Sections 4–5.
 
@@ -37,8 +37,12 @@ Setup and step-by-step reproduction: [`README.md`](README.md), Sections 4–5.
 | 20 | **17-month EDA & Shared Splits** (RQ1) | ✅ (2026-12-07) | `scripts/benchmark/eda_17months.py` + `build_shared_splits.py` generated 4 temporal cutoffs (`cut_2023_10_2024_01`, `cut_2023_11_2024_02`, `temporal_default`, `cut_2024_03_2024_05`) and 3 group-isolated `random_seed0/1/2.csv` files in `data/processed/splits/set_<X>/` |
 | 21 | **View 2** (`src/view2_sequence/`) | ✅ (2026-12-07) | `v01_build_sequences.py` supports `--split-file`/`--split-col` (fits vocab/quantiles on `train` only), extracted `View2SequenceEncoder` & `View2Dataset` to `src/view2_sequence/encoder.py`, updated `v02_train_gru.py` |
 | 22 | **Fusion Framework** (`src/fusion/`) | ✅ (2026-12-07) | `encoders.py` (`View1MLPEncoder` `no_age_rec`, `View2SequenceEncoder`, `View3GraphEncoder` slot), `model.py` (`AttentionFusion` with `view_mask` for all 7 combos `1, 2, 3, 12, 13, 23, 123`, enforcing `alpha_2=0` when `has_v2=False`), `trainer.py` (PN & nnPU with $\pi_U = \frac{(1-c)\pi}{1-c\pi}$), `evaluator.py` (PR-AUC, ROC-AUC, raw 10-bin ECE, Brier at `t_val` & `0.5`), `train_fusion.py` (dynamic `make_pu_masks` for `--split-file`, saves `alpha_v1/v2/v3`) |
-| 23 | **Tests & Smoke test** | ✅ (2026-12-07) | **23/23 tests pass** (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`); Set A smoke tests (`temporal_default` & `random_seed0`) passed |
-| 24 | Integrate **View 3** & run full **RQ1–RQ3** | ⬜ | Pending View 3 encoder/embeddings and full experiment matrix execution |
+| 23 | **Tests & Smoke test** | ✅ (2026-12-07) | **23/23 tests pass** (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`); Set A smoke tests (`temporal_default` & `random_seed0`) isolated in `reports/fusion/smoke/` |
+| 24 | **EDA Follow-ups `2a–2f` & `fixed_eval_*` Splits** | ✅ (2026-12-09) | `src/eda/eda_followups.py` (`reports/eda/`) + `scripts/benchmark/build_fixed_eval_splits.py` (fixed Val `03–04/2024`, Test `05–07/2024`, 4 train windows, `"drop"` support in `v02_train.py`/`v02_train_gru.py`) |
+| 25 | **View 3 Ego-Graph (`src/view3_egograph/`) & End-to-End Fusion** | ✅ (2026-12-10) | Implemented 1-hop level B (`K=64`, 3 channels) `View3GraphEncoder` (`12/12` tests pass in `test_view3_egograph.py`) and wired end-to-end into `src/fusion/` (supports both graphs and `--v3-npz`, `alpha_v3=0` when `has_v3=False`) |
+| 26 | **Official CPU Runs (Task 4: View 1 MLP, View 2 GRU, Fusion 12)** | ✅ (2026-12-10) | Completed full `max_epochs=200, patience=20` runs on Sets A/B/C across `temporal_default`, `random`, and 4 `fixed_eval_*` splits (`reports/task4_results.zip`, 76 CSVs, zero 2-epoch rows) |
+| 27 | **Kaggle GPU (T4/P100) Readiness & Runbook** | ✅ (2026-12-10) | Added unified `--device auto|cpu|cuda` & writable `--out-dir` across trainers, `scripts/kaggle_prepare_env.py` (`setup`/`pack`), `docs/EXPERIMENTS_RUNBOOK_VI.md`, `docs/WORKLOG_0912.md`, `52/52` tests pass (`test_kaggle_and_device.py` + fusion/view2/view3) |
+| 28 | Collect View 3 neighbor data & run full **Fusion 123 + XGBoost** on Kaggle GPU | ⬜ | Ready to execute on Kaggle GPU using `docs/EXPERIMENTS_RUNBOOK_VI.md` and analyze via `src/analysis/` |
 
 ---
 
@@ -112,8 +116,9 @@ The 4 cutoffs differ mainly in **Train length** and **Test horizon** (`method_ov
 
 1. Partner confirms the **7 protocol items** in Section 8 of `De_xuat_thong_nhat_RQ1_RQ2_RQ3_Fusion123.md`.
 2. ~~Run `src/fusion/train_fusion.py` smoke test on **Set A** (`combos 1, 2, 12` on `temporal_default` and `random_seed0`).~~ ✅ **Done (2026-12-07)**.
-3. Integrate **View 3** (via `--v3-npz` or by replacing `View3GraphEncoder` with GCN/GAT).
-4. Run the full **RQ1 $\rightarrow$ RQ2 $\rightarrow$ RQ3** experiment matrix and generate summary tables/figures.
+3. ~~Integrate **View 3** (`src/view3_egograph/`) end-to-end into `src/fusion/` and prepare Kaggle GPU execution.~~ ✅ **Done (2026-12-10)**.
+4. Collect View 3 partner histories (`v00_list_neighbors`, `v00_collect_neighbors`, `v01_build_graphs`), upload processed dataset to Kaggle, and execute the full **RQ1 $\rightarrow$ RQ2 $\rightarrow$ RQ3** matrix (`View 1 XGB+MLP`, `View 2 GRU`, `View 3 GAT`, `Fusion 123`) on GPU via `docs/EXPERIMENTS_RUNBOOK_VI.md`.
+5. Pack `kaggle_results.zip`, extract locally, and generate final thesis tables & figures via `src/analysis/` (`collect_results.py`, `make_tables.py`, `make_figures.py`).
 
 ---
 

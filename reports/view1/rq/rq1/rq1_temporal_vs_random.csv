@@ -1,0 +1,4 @@
+set,model,feature_setting,loss,pn_weight,c,n,temporal_pr_auc,temporal_macro_f1_tval,random_pr_auc,random_macro_f1_tval,delta_pr_auc,delta_roc_auc,delta_macro_f1_tval,delta_recall_p_tval,delta_ece,delta_brier,temporal_wins_pr_auc
+A,mlp,no_age_rec,pn,count,1.0,3,0.966 ± 0.003,0.924 ± 0.003,0.974 ± 0.002,0.935 ± 0.006,-0.008 ± 0.003,-0.002 ± 0.002,-0.011 ± 0.009,0.019 ± 0.026,0.008 ± 0.007,0.005 ± 0.004,0
+B,mlp,no_age_rec,pn,count,1.0,3,0.940 ± 0.003,0.884 ± 0.006,0.950 ± 0.004,0.905 ± 0.006,-0.010 ± 0.001,-0.002 ± 0.004,-0.021 ± 0.001,-0.100 ± 0.012,-0.010 ± 0.012,-0.002 ± 0.003,0
+C,mlp,no_age_rec,pn,count,1.0,3,0.927 ± 0.002,0.906 ± 0.002,0.908 ± 0.016,0.888 ± 0.006,0.019 ± 0.015,0.017 ± 0.005,0.018 ± 0.006,0.000 ± 0.023,-0.015 ± 0.008,-0.015 ± 0.007,3

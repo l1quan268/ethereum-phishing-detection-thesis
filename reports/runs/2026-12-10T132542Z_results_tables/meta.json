@@ -1,0 +1,34 @@
+{
+  "name": "results_tables",
+  "module": "src.analysis.make_tables",
+  "args": [
+    "--set",
+    "A"
+  ],
+  "command": "python -m src.analysis.make_tables --set A",
+  "started_utc": "2026-12-10T13:25:42.672077+00:00",
+  "git_commit": "69b168f0dba13cf1b582bf60eac947bac6044bc9",
+  "git_branch": "feat/view2-pipeline",
+  "git_dirty": true,
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "packages": {
+    "pandas": "3.0.2",
+    "numpy": "2.4.4",
+    "pyarrow": "26.0.0",
+    "requests": "2.33.1",
+    "python-dotenv": "1.2.2",
+    "pytest": "9.2.0"
+  },
+  "inputs": {},
+  "finished_utc": "2026-12-10T13:25:44.340277+00:00",
+  "duration_s": 1.5,
+  "status": "ok",
+  "outputs": {
+    "reports/results/tables": {
+      "exists": true,
+      "is_dir": true,
+      "n_files": 42
+    }
+  }
+}

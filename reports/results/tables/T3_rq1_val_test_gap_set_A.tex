@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{T3: Val vs Test PR-AUC Fusion (Set A)}
+\begin{tabular}{llllll}
+\toprule
+Model & Scenario & n & Val PR-AUC & Test PR-AUC & Gap (Val - Test) \\
+\midrule
+Fusion 12 & temporal\_default & 3 & 0.970 $\pm$ 0.003 & 0.965 $\pm$ 0.005 & 0.005 $\pm$ 0.003 \\
+Fusion 12 & Random (3 splits) & 3 & 0.977 $\pm$ 0.002 & 0.978 $\pm$ 0.002 & -0.001 $\pm$ 0.004 \\
+Fusion 12 & fixed\_eval\_train\_12m\_full & 3 & 0.971 $\pm$ 0.005 & 0.973 $\pm$ 0.008 & -0.002 $\pm$ 0.004 \\
+Fusion 12 & fixed\_eval\_train\_6m\_recent & 3 & 0.971 $\pm$ 0.001 & 0.973 $\pm$ 0.000 & -0.002 $\pm$ 0.001 \\
+Fusion 12 & fixed\_eval\_train\_4m\_recent & 3 & 0.969 $\pm$ 0.002 & 0.967 $\pm$ 0.003 & 0.002 $\pm$ 0.002 \\
+Fusion 12 & fixed\_eval\_train\_4m\_early & 3 & 0.878 $\pm$ 0.009 & 0.891 $\pm$ 0.001 & -0.013 $\pm$ 0.008 \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\footnotesize n = 3 seed (voi LR/XGB temporal: n = 1), chua kiem dinh thong ke}
+\end{table}
