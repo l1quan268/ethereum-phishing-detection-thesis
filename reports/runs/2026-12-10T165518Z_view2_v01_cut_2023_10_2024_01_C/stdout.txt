@@ -1,0 +1,5 @@
+bo C | extended_dup1 | cut_2023_10_2024_01 | 2366 chuoi | L = 256 -> E:\GitHub\ethereum-phishing-detection-thesis\data\processed\view2\extended_dup1\cut_2023_10_2024_01\set_C
+set     mode  dup split    n  len_median  len_p90  pct_len_le_2  pct_empty  pct_truncated  dup_ratio
+  C extended    1 train  810         8.0    249.1          29.6        0.0            9.6      0.714
+  C extended    1   val  381        15.0    256.0          21.0        0.0           15.5      0.681
+  C extended    1  test 1175        35.0    256.0          14.0        0.0           21.6      0.687

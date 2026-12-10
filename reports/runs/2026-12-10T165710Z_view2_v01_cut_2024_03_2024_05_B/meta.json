@@ -1,0 +1,42 @@
+{
+  "name": "view2_v01_cut_2024_03_2024_05_B",
+  "module": "src.view2_sequence.v01_build_sequences",
+  "args": [
+    "--set",
+    "B",
+    "--split-file",
+    "data/processed/splits/set_B/cut_2024_03_2024_05.csv"
+  ],
+  "command": "python -m src.view2_sequence.v01_build_sequences --set B --split-file data/processed/splits/set_B/cut_2024_03_2024_05.csv",
+  "started_utc": "2026-12-10T16:57:10.419871+00:00",
+  "git_commit": "12cef358c919bb2679f8c5a11e7bcef5cddcbdec",
+  "git_branch": "feat/view2-pipeline",
+  "git_dirty": true,
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "packages": {
+    "pandas": "3.0.2",
+    "numpy": "2.4.4",
+    "pyarrow": "26.0.0",
+    "requests": "2.33.1",
+    "python-dotenv": "1.2.2",
+    "pytest": "9.2.0"
+  },
+  "inputs": {
+    "data/processed/splits/set_B/cut_2024_03_2024_05.csv": {
+      "exists": true,
+      "bytes": 159596,
+      "sha256": "2ccf8f622c5b3ab0ef9313e876788ca565337d66e8d6eb7f09bf263110b3850d"
+    }
+  },
+  "finished_utc": "2026-12-10T16:57:35.154218+00:00",
+  "duration_s": 24.6,
+  "status": "ok",
+  "outputs": {
+    "data/processed/view2/extended_dup1/cut_2024_03_2024_05/set_B/view2_sequences.npz": {
+      "exists": true,
+      "bytes": 784568,
+      "sha256": "0c638f4d6cfdf409dbb92e42d0b6a4997069d38f0bb142e87093b18acd78d6f7"
+    }
+  }
+}
