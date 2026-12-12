@@ -69,7 +69,7 @@ RQ1_TEMPORAL_CUTOFFS = [
 ]
 
 RQ1_FIXED_EVAL_CUTOFFS = [
-    "fixed_eval_train_12m_full",
+    "fixed_eval_train_10m_full",
     "fixed_eval_train_6m_recent",
     "fixed_eval_train_4m_recent",
     "fixed_eval_train_4m_early",

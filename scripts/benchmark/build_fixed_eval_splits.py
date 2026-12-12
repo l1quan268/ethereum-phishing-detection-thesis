@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-Sinh cac file split co dinh tap Val (03-04/2024) va Test (05-07/2024) cho RQ1 (muc 2f).
+Sinh cac file split co dinh tap Val (01-03/2024) va Test (04-07/2024) cho RQ1 (muc 2f),
+dung chung khung Val/Test voi temporal_default (T1=2024-01, T2=2024-04) de RQ1, RQ2, RQ3
+danh gia tren cung mot tap.
 Cac sample_id ngoai cua so Train duoc giu nguyen dong voi split = "drop" (khong xoa dong).
 
 Kich ban mac dinh (luu tai data/processed/splits/set_<X>/):
-  - fixed_eval_train_12m_full : Train [2023-03 .. 2024-02] (khop cut_2024_03_2024_05)
-  - fixed_eval_train_6m_recent: Train [2023-09 .. 2024-02], con lai truoc 2024-03 -> drop
-  - fixed_eval_train_4m_recent: Train [2023-11 .. 2024-02], con lai truoc 2024-03 -> drop
-  - fixed_eval_train_4m_early : Train [2023-03 .. 2023-06], con lai truoc 2024-03 -> drop
+  - fixed_eval_train_10m_full : Train [2023-03 .. 2023-12] (khop 100% temporal_default)
+  - fixed_eval_train_6m_recent: Train [2023-07 .. 2023-12], con lai truoc 2024-01 -> drop
+  - fixed_eval_train_4m_recent: Train [2023-09 .. 2023-12], con lai truoc 2024-01 -> drop
+  - fixed_eval_train_4m_early : Train [2023-03 .. 2023-06], con lai truoc 2024-01 -> drop
 
 Chay:
   python -m scripts.benchmark.build_fixed_eval_splits --sets A B C
@@ -27,13 +29,13 @@ if str(ROOT) not in sys.path:
 
 from src.benchmark.dataset_loader import SETS, read_samples_raw  # noqa: E402
 
-FIXED_VAL_START = "2024-03"
-FIXED_TEST_START = "2024-05"
+FIXED_VAL_START = "2024-01"
+FIXED_TEST_START = "2024-04"
 
 TRAIN_WINDOWS = [
-    ("fixed_eval_train_12m_full", "2023-03", "2024-02"),
-    ("fixed_eval_train_6m_recent", "2023-09", "2024-02"),
-    ("fixed_eval_train_4m_recent", "2023-11", "2024-02"),
+    ("fixed_eval_train_10m_full", "2023-03", "2023-12"),  # khop 100% temporal_default
+    ("fixed_eval_train_6m_recent", "2023-07", "2023-12"),
+    ("fixed_eval_train_4m_recent", "2023-09", "2023-12"),
     ("fixed_eval_train_4m_early", "2023-03", "2023-06"),
 ]
 

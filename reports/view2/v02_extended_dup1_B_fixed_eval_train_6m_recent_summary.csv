@@ -1,2 +1,0 @@
-set,tag,split_mode,c,loss,pr_auc_mean,pr_auc_std,roc_auc_mean,roc_auc_std,f1_p_mean,f1_p_std,macro_f1_mean,macro_f1_std,recall_p_mean,recall_p_std,precision_p_mean,precision_p_std,ece_mean,ece_std,brier_mean,brier_std,ece_platt_mean,ece_platt_std,base_rate_mean,base_rate_std
-B,extended_dup1,temporal,1.0,pn,0.9267,0.0067,0.9491,0.0035,0.8415,0.0125,0.8784,0.01,0.8505,0.0159,0.8331,0.0218,0.0853,0.0089,0.0994,0.0074,0.0421,0.0073,0.3444,0.0

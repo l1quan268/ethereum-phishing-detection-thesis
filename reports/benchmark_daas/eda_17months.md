@@ -69,11 +69,11 @@ Dựa trên các điểm gãy phân phối ở trên, hệ thống sinh 4 kịch
 
 ## 4. Thiết kế Split cố định tập đánh giá (`2f`) cho RQ1
 
-Để tách bạch ảnh hưởng độ dài & khoảng cách cửa sổ Train khỏi độ khó tập Test, sinh thêm 4 file split cố định **`Val = 03–04/2024`** và **`Test = 05–07/2024`** tại `data/processed/splits/set_{A,B,C}/` (mẫu ngoài cửa sổ Train giữ nguyên dòng với `split = "drop"`, 0 `group_id` rò rỉ; báo cáo [`fixed_eval_splits_summary.csv`](fixed_eval_splits_summary.csv)):
+Để tách bạch ảnh hưởng độ dài & khoảng cách cửa sổ Train khỏi độ khó tập Test, sinh thêm 4 file split cố định **`Val = 01–03/2024`** và **`Test = 04–07/2024`** tại `data/processed/splits/set_{A,B,C}/`. Khung Val/Test này **trùng với `temporal_default`** (`T1 = 2024-01`, `T2 = 2024-04`), nên RQ1, RQ2 và RQ3 cùng đánh giá trên một tập duy nhất; riêng `fixed_eval_train_10m_full` khớp 100% cột `split` với `temporal_default.csv` trên cả 3 bộ. Mẫu ngoài cửa sổ Train giữ nguyên dòng với `split = "drop"`, 0 `group_id` rò rỉ; báo cáo [`fixed_eval_splits_summary.csv`](fixed_eval_splits_summary.csv):
 
 | Kịch bản | Cửa sổ Train | Bộ A (`Tr / Va / Te / Drop`) | Bộ B (`Tr / Va / Te / Drop`) | Bộ C (`Tr / Va / Te / Drop`) |
 |---|---|---:|---:|---:|
-| `fixed_eval_train_12m_full` | `2023-03..2024-02` | `4.333 / 986 / 1.264 / 0` | `3.389 / 722 / 900 / 0` | `1.588 / 321 / 457 / 0` |
-| `fixed_eval_train_6m_recent` | `2023-09..2024-02` | `2.614 / 986 / 1.264 / 1.719` | `1.960 / 722 / 900 / 1.429` | `891 / 321 / 457 / 697` |
-| `fixed_eval_train_4m_recent` | `2023-11..2024-02` | `1.882 / 986 / 1.264 / 2.451` | `1.427 / 722 / 900 / 1.962` | `682 / 321 / 457 / 906` |
-| `fixed_eval_train_4m_early` | `2023-03..2023-06` | `970 / 986 / 1.264 / 3.363` | `835 / 722 / 900 / 2.554` | `467 / 321 / 457 / 1.121` |
+| `fixed_eval_train_10m_full` | `2023-03..2023-12` | `3.299 / 1.561 / 1.723 / 0` | `2.561 / 1.219 / 1.231 / 0` | `1.191 / 580 / 595 / 0` |
+| `fixed_eval_train_6m_recent` | `2023-07..2023-12` | `2.329 / 1.561 / 1.723 / 970` | `1.726 / 1.219 / 1.231 / 835` | `724 / 580 / 595 / 467` |
+| `fixed_eval_train_4m_recent` | `2023-09..2023-12` | `1.580 / 1.561 / 1.723 / 1.719` | `1.132 / 1.219 / 1.231 / 1.429` | `494 / 580 / 595 / 697` |
+| `fixed_eval_train_4m_early` | `2023-03..2023-06` | `970 / 1.561 / 1.723 / 2.329` | `835 / 1.219 / 1.231 / 1.726` | `467 / 580 / 595 / 724` |

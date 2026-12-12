@@ -56,3 +56,23 @@ def test_fixed_eval_split_keeps_drop_and_isolates_groups():
     assert (f.loc[f["t_star_month"] == "2024-01", "split"] == "val").all()
     assert (f.loc[f["t_star_month"].isin(["2024-04", "2024-07"]), "split"] == "test").all()
     assert (f.groupby("group_id")["split"].nunique() == 1).all()
+
+
+def test_fixed_eval_frame_matches_temporal_default():
+    """Khung Val/Test cua fixed_eval phai trung temporal_default; 10m_full phai trung split temporal_default."""
+    from scripts.benchmark.build_fixed_eval_splits import FIXED_TEST_START, FIXED_VAL_START, TRAIN_WINDOWS
+    from scripts.benchmark.build_shared_splits import DEFAULT_TEMPORAL_SPECS
+
+    td = next(x for x in DEFAULT_TEMPORAL_SPECS if x.startswith("temporal_default:"))
+    _, t1, t2 = td.split(":")
+    assert (FIXED_VAL_START, FIXED_TEST_START) == (t1, t2)
+
+    names = [w[0] for w in TRAIN_WINDOWS]
+    assert "fixed_eval_train_10m_full" in names and "fixed_eval_train_12m_full" not in names
+
+    s = _fake_samples()
+    name, t_start, t_end = next(w for w in TRAIN_WINDOWS if w[0] == "fixed_eval_train_10m_full")
+    f = make_fixed_eval_split(s, t_start, t_end, name)
+    t = make_temporal_split(s, t1, t2, "temporal_default")
+    assert (f["split"] != "drop").all()
+    assert f.set_index("sample_id")["split"].equals(t.set_index("sample_id")["split"].reindex(f["sample_id"]))

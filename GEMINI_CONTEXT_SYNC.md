@@ -12,7 +12,7 @@
 * **Phát hiện EDA & Phản biện (09/12/2026):**
   * `2023-12` (`method_overlap_ev = 0.7771`) chỉ tụt 1 tháng rồi hồi lại (`0.9538` ở `01/24`), còn `method_overlap_vocab` biến động nhẹ — nghi do vài ví gọi nhiều hợp đồng mới (cần kiểm chứng `2a, 2b`).
   * `KS(share_erc20)` đã tiệm cận `0.11` từ giữa 2023 (`0.1106` ở `06/23`) trước khi lên `0.1497` (`01/24`); `2023-03` (`n=42`) không đại diện làm mốc nền; `PSI(n_events)` trên Bộ A (`0.016–0.034`) & Bộ B (`0.036–0.067`) ở mức nhẹ/ổn định, chỉ **Bộ C (`0.164–0.293`)** trôi rõ rệt.
-  * Cần chạy bổ sung EDA **`2a–2f`** (đặc biệt `2e` Adversarial Validation bằng 55 cột `no_age_rec`, và `2f` cố định Test `05–07/2024` + Val `03–04/2024` cho RQ1).
+  * Cần chạy bổ sung EDA **`2a–2f`** (đặc biệt `2e` Adversarial Validation bằng 55 cột `no_age_rec`, và `2f` cố định Test `04–07/2024` + Val `01–03/2024` cho RQ1).
   * Báo cáo & hình ảnh: `reports/benchmark_daas/eda_17months.md`, `eda_17months_monthly.csv`, `eda_17months_cutoffs.csv`, `figures/eda_17months_{overview,cutoffs}.png`, và `note.md`.
 * **`scripts/benchmark/build_shared_splits.py`**:
   * Bảo toàn SHA-256 của `samples_{A,B,C}.csv`; xuất 7 file split/set tại `data/processed/splits/set_{A,B,C}/`:
@@ -51,6 +51,6 @@ Trong `source_dump.txt` (bản mới 3,33 MB) có thêm loạt module View 1 ho�
 
 ## 3. Việc cần làm tiếp theo
 
-1. **Chạy EDA bổ sung `2a–2f`** (đặc biệt `2e` Adversarial Validation bằng 55 cột `no_age_rec` và `2f` cố định Test `05–07/2024` + Val `03–04/2024`).
+1. **Chạy EDA bổ sung `2a–2f`** (đặc biệt `2e` Adversarial Validation bằng 55 cột `no_age_rec` và `2f` cố định Test `04–07/2024` + Val `01–03/2024`).
 2. **Tích hợp View 3** (qua `--v3-npz` hoặc thay `View3GraphEncoder` bằng GCN/GAT).
 3. **Chạy full ma trận thực nghiệm RQ1–RQ3** (trước mắt là `1, 2, 12` nếu chưa có View 3) với chuẩn `max_epochs=200, patience=20`.

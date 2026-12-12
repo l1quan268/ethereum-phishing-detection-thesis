@@ -3,7 +3,7 @@
 
 > **Đề tài:** Learning Unified Graph Representations for Ethereum Phishing Detection under Incomplete Labels and Temporal Shifts  
 > **Cập nhật:** 09/12/2026  
-> **Trạng thái tổng thể:** Đã hoàn thiện **Benchmark & PU Masks** (bộ A/B/C), **View 1** (`src/view1_account/`), **EDA 17 tháng & Shared Splits** (`data/processed/splits/`), **View 2** (`src/view2_sequence/`), và **khung Fusion end-to-end** (`src/fusion/`) đồng bộ theo giao thức **`max_epochs=200, patience=20`**, `pn_weight="count"`, `StratifiedPUBatchSampler`, `View1Inputs` (55 cột `no_age_rec`, không `__missing`). Kiểm thử đạt **23/23 passed**. Kế hoạch **RQ1 & RQ2 sẽ chạy Fusion 123** (hiện tạm chạy trước **View 1, View 2, Fusion 12** trong lúc chờ chốt baseline cho View 3); đồng thời triển khai bổ sung EDA **`2a–2f`** (cố định Test `05–07/2024`).
+> **Trạng thái tổng thể:** Đã hoàn thiện **Benchmark & PU Masks** (bộ A/B/C), **View 1** (`src/view1_account/`), **EDA 17 tháng & Shared Splits** (`data/processed/splits/`), **View 2** (`src/view2_sequence/`), và **khung Fusion end-to-end** (`src/fusion/`) đồng bộ theo giao thức **`max_epochs=200, patience=20`**, `pn_weight="count"`, `StratifiedPUBatchSampler`, `View1Inputs` (55 cột `no_age_rec`, không `__missing`). Kiểm thử đạt **23/23 passed**. Kế hoạch **RQ1 & RQ2 sẽ chạy Fusion 123** (hiện tạm chạy trước **View 1, View 2, Fusion 12** trong lúc chờ chốt baseline cho View 3); đồng thời triển khai bổ sung EDA **`2a–2f`** (cố định Test `04–07/2024`).
 
 Cách cài đặt và tái lập từng bước: [`README.md`](README.md) mục 4–5.
 
@@ -84,7 +84,7 @@ Trên toàn bộ 17 tháng (`2023-03` – `2024-07`) của 3 bộ A (6.583 mẫu
 **Kế hoạch EDA bổ sung (`2a–2f`) để chốt mốc RQ1 chuẩn:**
 * `2a–2d`: Đo tỷ lệ từng họ DaaS theo tháng (`2a`), kiểm tra `method_id` overlap sau khi bỏ top 1% ví gọi nhiều (`2b`), đổi mốc nền thành Train từng kịch bản hoặc 3 tháng liền trước (`2c`), và đo drift riêng trên tập ví `P` (`2d`).
 * `2e` (**Adversarial Validation**): Tính AUC phân biệt Train vs Test chỉ bằng **55 cột `no_age_rec`** (tuyệt đối không đưa `age/rec/t_star`).
-* `2f` (**Cố định tập Test `05–07/2024` + Val `03–04/2024`**): Thay đổi độ dài cửa sổ Train trên cùng tập Test/Val cố định để tách bạch *khoảng cách thời gian* khỏi *độ khó tập Test* cho RQ1.
+* `2f` (**Cố định tập Test `04–07/2024` + Val `01–03/2024`**): Thay đổi độ dài cửa sổ Train trên cùng tập Test/Val cố định để tách bạch *khoảng cách thời gian* khỏi *độ khó tập Test* cho RQ1.
 
 ### 3.3. Các mốc Temporal Cutoff đề xuất cho RQ1 (thay cho chia cứng 50/30/20)
 
@@ -98,7 +98,7 @@ Trên toàn bộ 17 tháng (`2023-03` – `2024-07`) của 3 bộ A (6.583 mẫu
 | `cut_2024_03_2024_05` | `2024-03` | `2024-05` | 65.8% / 15.0% / 19.2% | 79.8% | 0.030 / 0.179 | Kịch bản **mở rộng lịch sử train** (12 tháng train, 3 tháng test) |
 
 **Lưu ý chọn kịch bản & đối chiếu giữa 4 mốc cũ:**  
-4 mốc trên khác nhau chủ yếu ở **độ dài Train** và **độ xa Test** (`method_overlap_ev_te_in_tr` gần như phẳng `0,904–0,916` ở Bộ A; `token_overlap` tăng đều `0,674 -> 0,798`). Vì `pct_test` co từ `49,9%` xuống `19,2%`, việc so sánh trực tiếp hiệu năng giữa 4 kịch bản sẽ bị trộn lẫn giữa *độ khó tập Test* và *khoảng cách thời gian* — đó là lý do cần bổ sung thiết kế **`2f` (cố định Test `05–07/2024` + Val `03–04/2024`)**.
+4 mốc trên khác nhau chủ yếu ở **độ dài Train** và **độ xa Test** (`method_overlap_ev_te_in_tr` gần như phẳng `0,904–0,916` ở Bộ A; `token_overlap` tăng đều `0,674 -> 0,798`). Vì `pct_test` co từ `49,9%` xuống `19,2%`, việc so sánh trực tiếp hiệu năng giữa 4 kịch bản sẽ bị trộn lẫn giữa *độ khó tập Test* và *khoảng cách thời gian* — đó là lý do cần bổ sung thiết kế **`2f` (cố định Test `04–07/2024` + Val `01–03/2024`)**.
 
 ---
 

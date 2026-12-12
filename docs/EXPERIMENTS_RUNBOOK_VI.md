@@ -12,12 +12,14 @@
    - Toàn bộ trainer dùng `max_epochs=200`, `patience=20`, `pn_weight="count"`, và lưu metadata đầy đủ (`prior_mode`, `prior_value`, `cutoff`, `c`, `seed`, `best_epoch`, `alpha_v1/v2/v3`).
    - File smoke test 2-epoch cũ đã được tách riêng vào `reports/fusion/smoke/`, không lẫn vào CSV chính thức.
 2. **EDA bổ sung `2a–2f` & 4 split `fixed_eval_*`:**
-   - Hoàn thành `src/eda/eda_followups.py` và `scripts/benchmark/build_fixed_eval_splits.py`, cố định tập đánh giá (`Val = 03–04/2024`, `Test = 05–07/2024`) với 4 cửa sổ Train (`fixed_eval_train_12m_full`, `fixed_eval_train_6m_recent`, `fixed_eval_train_4m_recent`, `fixed_eval_train_4m_early`) cho cả 3 bộ A, B, C (`drop` cho mẫu ngoài cửa sổ Train).
+   - Hoàn thành `src/eda/eda_followups.py` và `scripts/benchmark/build_fixed_eval_splits.py`, cố định tập đánh giá (`Val = 01–03/2024`, `Test = 04–07/2024`) với 4 cửa sổ Train (`fixed_eval_train_10m_full`, `fixed_eval_train_6m_recent`, `fixed_eval_train_4m_recent`, `fixed_eval_train_4m_early`) cho cả 3 bộ A, B, C (`drop` cho mẫu ngoài cửa sổ Train).
+   - **Chuẩn hóa 12/12/2026:** khung Val/Test của `fixed_eval_*` trùng `temporal_default` (`T1 = 2024-01`, `T2 = 2024-04`) để RQ1, RQ2, RQ3 dùng chung một tập đánh giá; `fixed_eval_train_10m_full` (Train `2023-03..2023-12`) khớp 100% `temporal_default.csv` và thay cho `fixed_eval_train_12m_full`. Các cửa sổ còn lại: `6m_recent` = `2023-07..2023-12`, `4m_recent` = `2023-09..2023-12`, `4m_early` = `2023-03..2023-06`.
 3. **Hoàn thiện View 3 (`src/view3_egograph/`) & nối End-to-End vào Fusion:**
    - Cài đặt đầy đủ ego-graph 1-hop mức B (3 kênh gửi / nhận / tất cả, `K=64` đối tác gần `t*` nhất, chuẩn hóa chỉ fit trên Train qua `View3GraphStore.fit_scaler(tr_ids)`): `common.py`, `neighbor_store.py`, `v00_list_neighbors.py`, `v00_collect_neighbors.py`, `v01_build_graphs.py`, `dataset.py`, `encoder.py`, `v02_train_gat.py` (`12/12` test trong `tests/test_view3_egograph.py` pass).
    - Nối `View3GraphEncoder` trực tiếp vào `src/fusion/` (`encoders.py`, `dataset.py`, `model.py`, `train_fusion.py`) hỗ trợ cả đồ thị end-to-end (`--v3-graphs` / `--v3-tag B_k64`) lẫn `--v3-npz` đóng băng; khóa `alpha_v3 = 0` khi `has_v3 = False`.
 4. **Kết quả Task 4 hiện có trên CPU (A/B/C, chưa có XGBoost & View 3 graphs thật):**
    - Đã hoàn tất chạy chính thức View 1 MLP, View 2 GRU, và Fusion (`combos 1,2,12`) cho `temporal_default`, `random`, và 4 split `fixed_eval_*` trên A, B, C (lưu tại `reports/{view1,view2,fusion}/` và nén ở `reports/task4_results.zip`).
+   - ⚠️ Kết quả `fixed_eval_*` trong mục này thuộc **khung cũ** (`Val = 03–04/2024`, `Test = 05–07/2024`) và phải chạy lại theo khung mới (12/12/2026); dữ liệu View 2 đã build cho `fixed_eval_*` cũng cần build lại vì vocab/quantile fit trên cửa sổ Train cũ.
 5. **Sẵn sàng Kaggle GPU (T4/P100, Linux):**
    - Thống nhất `--device auto|cpu|cuda` (mặc định `auto`) và đường dẫn ghi `--report-dir` / `--out-dir` cho `train_fusion.py`, `v02_train_gru.py`, `v02_train_gat.py`, và `v02_train.py` (View 1 dùng `--data-dir`).
    - Bổ sung `scripts/kaggle_prepare_env.py` (`setup` + `pack`) và kiểm thử `52 passed` (`test_kaggle_and_device.py`, `test_fusion.py`, `test_fusion_sync.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_view3_egograph.py`).
@@ -37,7 +39,7 @@ python -m src.view1_account.v01_build_features --sets A B C
 # View 2 (build cho temporal_default, 3 random_seed, và 4 fixed_eval_*, + 3 cutoff temporal nếu cần)
 for SET in A B C; do
   python -m src.view2_sequence.v01_build_sequences --set $SET
-  for SP in random_seed0 random_seed1 random_seed2 cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_12m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
+  for SP in random_seed0 random_seed1 random_seed2 cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_10m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
     python -m src.view2_sequence.v01_build_sequences --set $SET --split-file data/processed/splits/set_${SET}/${SP}.csv
   done
 done
@@ -51,25 +53,25 @@ python -m src.view3_egograph.v01_build_graphs --sets A B C --level B --k 64
 Bao gồm **3 nhóm kịch bản**:
 1. **4 mốc temporal chuẩn (RQ1 chính):** `cut_2023_10_2024_01`, `cut_2023_11_2024_02`, `temporal_default`, `cut_2024_03_2024_05`
 2. **1 cột đối chiếu Random (3 phép chia theo `group_id`):** `random_seed0`, `random_seed1`, `random_seed2`
-3. **4 split `fixed_eval_*` (cố định Val 03–04/2024 & Test 05–07/2024):** `fixed_eval_train_12m_full`, `fixed_eval_train_6m_recent`, `fixed_eval_train_4m_recent`, `fixed_eval_train_4m_early`
+3. **4 split `fixed_eval_*` (cố định Val 01–03/2024 & Test 04–07/2024):** `fixed_eval_train_10m_full`, `fixed_eval_train_6m_recent`, `fixed_eval_train_4m_recent`, `fixed_eval_train_4m_early`
 
 ```bash
 SET=A
 
 # 1) View 1 baselines & MLP (LR cần v01/train_baselines nếu dùng, XGB + MLP trong v02_train.py)
-for SP in temporal_default random cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_12m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
+for SP in temporal_default random cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_10m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
   python -m src.view1_account.v02_train --set $SET --split $SP --models xgb,mlp --label-rates 1.0 --losses pn --device auto
 done
 
 # 2) View 2 GRU
 python -m src.view2_sequence.v02_train_gru --set $SET --split temporal --label-rates 1.0 --losses pn --device auto
 python -m src.view2_sequence.v02_train_gru --set $SET --split random   --label-rates 1.0 --losses pn --device auto
-for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_12m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
+for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_10m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
   python -m src.view2_sequence.v02_train_gru --set $SET --split temporal --split-file data/processed/splits/set_${SET}/${SP}.csv --label-rates 1.0 --losses pn --device auto
 done
 
 # 3) View 3 GAT (1-hop, mức B, K=64)
-for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 temporal_default cut_2024_03_2024_05 random_seed0 random_seed1 random_seed2 fixed_eval_train_12m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
+for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 temporal_default cut_2024_03_2024_05 random_seed0 random_seed1 random_seed2 fixed_eval_train_10m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
   if [[ "$SP" == random_seed* ]]; then
     SD="${SP#random_seed}"
     python -m src.view3_egograph.v02_train_gat --set $SET --split-file data/processed/splits/set_${SET}/${SP}.csv --cutoff $SP --label-rates 1.0 --seeds $SD --losses pn --device auto
@@ -79,7 +81,7 @@ for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 temporal_default cut_2024_03_2
 done
 
 # 4) Fusion 123 (thêm --combos 1,2,3,123 nếu muốn đối chiếu trực tiếp trong cùng trainer)
-for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 temporal_default cut_2024_03_2024_05 fixed_eval_train_12m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
+for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 temporal_default cut_2024_03_2024_05 fixed_eval_train_10m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
   python -m src.fusion.train_fusion --set $SET --combos 123 --split-file data/processed/splits/set_${SET}/${SP}.csv --split-mode temporal --cutoff $SP --label-rates 1.0 --seeds 0,1,2 --losses pn --device auto
 done
 for SD in 0 1 2; do
@@ -183,7 +185,7 @@ Ví dụ chạy **bộ A** (lặp tương tự cho `B`, `C`):
 SET=A
 
 # --- View 1 (XGB + MLP): dùng --report-dir và --data-dir ra /kaggle/working/outputs ---
-for SP in temporal_default random cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_12m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
+for SP in temporal_default random cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_10m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
   LRATES="1.0"; LOSSES="pn"
   if [ "$SP" = "temporal_default" ]; then LRATES="1.0,0.5,0.25"; LOSSES="pn,nnpu"; fi
   python -m src.view1_account.v02_train \
@@ -194,13 +196,13 @@ done
 # --- View 2 GRU ---
 python -m src.view2_sequence.v02_train_gru --set $SET --split temporal --label-rates 1.0,0.5,0.25 --losses pn,nnpu --device auto --report-dir "$OUT/reports/view2" --out-dir "$OUT/preds/view2"
 python -m src.view2_sequence.v02_train_gru --set $SET --split random   --label-rates 1.0 --losses pn --device auto --report-dir "$OUT/reports/view2" --out-dir "$OUT/preds/view2"
-for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_12m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
+for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_10m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
   python -m src.view2_sequence.v02_train_gru --set $SET --split temporal --split-file "data/processed/splits/set_${SET}/${SP}.csv" --label-rates 1.0 --losses pn --device auto --report-dir "$OUT/reports/view2" --out-dir "$OUT/preds/view2"
 done
 
 # --- View 3 GAT (standalone combo '3') ---
 python -m src.view3_egograph.v02_train_gat --set $SET --split-file "data/processed/splits/set_${SET}/temporal_default.csv" --cutoff temporal_default --label-rates 1.0,0.5,0.25 --seeds 0,1,2 --losses pn,nnpu --device auto --report-dir "$OUT/reports/view3" --out-dir "$OUT/preds/view3"
-for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_12m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
+for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_10m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
   python -m src.view3_egograph.v02_train_gat --set $SET --split-file "data/processed/splits/set_${SET}/${SP}.csv" --cutoff "$SP" --label-rates 1.0 --seeds 0,1,2 --losses pn --device auto --report-dir "$OUT/reports/view3" --out-dir "$OUT/preds/view3"
 done
 for SD in 0 1 2; do
@@ -213,7 +215,7 @@ python -m src.fusion.train_fusion --set $SET --combos 1,2,3,12,13,23,123 --split
 python -m src.fusion.train_fusion --set $SET --combos 123 --split-file "data/processed/splits/set_${SET}/temporal_default.csv" --split-mode temporal --cutoff temporal_default --label-rates 0.5,0.25 --seeds 0,1,2 --losses pn,nnpu --device auto --report-dir "$OUT/reports/fusion" --out-dir "$OUT/preds/fusion"
 
 # RQ1: cac moc temporal con lai + random_seed0/1/2
-for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_12m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
+for SP in cut_2023_10_2024_01 cut_2023_11_2024_02 cut_2024_03_2024_05 fixed_eval_train_10m_full fixed_eval_train_6m_recent fixed_eval_train_4m_recent fixed_eval_train_4m_early; do
   python -m src.fusion.train_fusion --set $SET --combos 123 --split-file "data/processed/splits/set_${SET}/${SP}.csv" --split-mode temporal --cutoff "$SP" --label-rates 1.0 --seeds 0,1,2 --losses pn --device auto --report-dir "$OUT/reports/fusion" --out-dir "$OUT/preds/fusion"
 done
 for SD in 0 1 2; do

@@ -32,7 +32,7 @@ def plot_overview(monthly: pd.DataFrame, out_path: Path) -> None:
 
     # Panel A: Monthly P / BE counts
     ax = axes[0]
-    ax.bar(x, df["n_be"], label="BE (Unlabeled pool)", color="#6baed6", alpha=0.9)
+    ax.bar(x, df["n_be"], label="BE (Benign reference, Real-CATS)", color="#6baed6", alpha=0.9)
     ax.bar(x, df["n_p"], bottom=df["n_be"], label="P (Confirmed Phishing)", color="#e6550d", alpha=0.9)
     ax.set_ylabel("Accounts")
     ax.set_title("A. Monthly Sample Distribution on Set A (17 Months: 2023-03 to 2024-07)", fontweight="bold", loc="left")

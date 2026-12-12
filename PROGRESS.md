@@ -38,7 +38,7 @@ Setup and step-by-step reproduction: [`README.md`](README.md), Sections 4–5.
 | 21 | **View 2** (`src/view2_sequence/`) | ✅ (2026-12-07) | `v01_build_sequences.py` supports `--split-file`/`--split-col` (fits vocab/quantiles on `train` only), extracted `View2SequenceEncoder` & `View2Dataset` to `src/view2_sequence/encoder.py`, updated `v02_train_gru.py` |
 | 22 | **Fusion Framework** (`src/fusion/`) | ✅ (2026-12-07) | `encoders.py` (`View1MLPEncoder` `no_age_rec`, `View2SequenceEncoder`, `View3GraphEncoder` slot), `model.py` (`AttentionFusion` with `view_mask` for all 7 combos `1, 2, 3, 12, 13, 23, 123`, enforcing `alpha_2=0` when `has_v2=False`), `trainer.py` (PN & nnPU with $\pi_U = \frac{(1-c)\pi}{1-c\pi}$), `evaluator.py` (PR-AUC, ROC-AUC, raw 10-bin ECE, Brier at `t_val` & `0.5`), `train_fusion.py` (dynamic `make_pu_masks` for `--split-file`, saves `alpha_v1/v2/v3`) |
 | 23 | **Tests & Smoke test** | ✅ (2026-12-07) | **23/23 tests pass** (`test_fusion.py`, `test_view2_v01.py`, `test_view2_v02.py`, `test_shared_splits.py`); Set A smoke tests (`temporal_default` & `random_seed0`) isolated in `reports/fusion/smoke/` |
-| 24 | **EDA Follow-ups `2a–2f` & `fixed_eval_*` Splits** | ✅ (2026-12-09) | `src/eda/eda_followups.py` (`reports/eda/`) + `scripts/benchmark/build_fixed_eval_splits.py` (fixed Val `03–04/2024`, Test `05–07/2024`, 4 train windows, `"drop"` support in `v02_train.py`/`v02_train_gru.py`) |
+| 24 | **EDA Follow-ups `2a–2f` & `fixed_eval_*` Splits** | ✅ (2026-12-09) | `src/eda/eda_followups.py` (`reports/eda/`) + `scripts/benchmark/build_fixed_eval_splits.py` (fixed Val `01–03/2024`, Test `04–07/2024`, 4 train windows, `"drop"` support in `v02_train.py`/`v02_train_gru.py`) |
 | 25 | **View 3 Ego-Graph (`src/view3_egograph/`) & End-to-End Fusion** | ✅ (2026-12-10) | Implemented 1-hop level B (`K=64`, 3 channels) `View3GraphEncoder` (`12/12` tests pass in `test_view3_egograph.py`) and wired end-to-end into `src/fusion/` (supports both graphs and `--v3-npz`, `alpha_v3=0` when `has_v3=False`) |
 | 26 | **Official CPU Runs (Task 4: View 1 MLP, View 2 GRU, Fusion 12)** | ✅ (2026-12-10) | Completed full `max_epochs=200, patience=20` runs on Sets A/B/C across `temporal_default`, `random`, and 4 `fixed_eval_*` splits (`reports/task4_results.zip`, 76 CSVs, zero 2-epoch rows) |
 | 27 | **Kaggle GPU (T4/P100) Readiness & Runbook** | ✅ (2026-12-10) | Added unified `--device auto|cpu|cuda` & writable `--out-dir` across trainers, `scripts/kaggle_prepare_env.py` (`setup`/`pack`), `docs/EXPERIMENTS_RUNBOOK_VI.md`, `docs/WORKLOG_0912.md`, `52/52` tests pass (`test_kaggle_and_device.py` + fusion/view2/view3) |
@@ -88,7 +88,7 @@ Across all 17 months (`2023-03` – `2024-07`) of Sets A (6,583 samples), B (5,0
 **Follow-up EDA plan (`2a–2f`) for principled RQ1 cutoffs:**
 * `2a–2d`: DaaS family shares by month (`2a`), `method_id` overlap after excluding top 1% heavy callers (`2b`), shifting reference baseline to each scenario's Train or prior 3 months (`2c`), and measuring drift separately on `P` (`2d`).
 * `2e` (**Adversarial Validation**): Train-vs-Test AUC using **only the 55 `no_age_rec` features** (strictly excluding `age/rec/t_star`).
-* `2f` (**Fixed Test `05–07/2024` + Val `03–04/2024`**): Vary Train window length on a fixed Test/Val set to isolate temporal distance from Test-set difficulty in RQ1.
+* `2f` (**Fixed Test `04–07/2024` + Val `01–03/2024`**): Vary Train window length on a fixed Test/Val set to isolate temporal distance from Test-set difficulty in RQ1.
 
 ### 3.3. Proposed Temporal Cutoffs for RQ1 (replacing fixed 50/30/20)
 
@@ -102,7 +102,7 @@ Across all 17 months (`2023-03` – `2024-07`) of Sets A (6,583 samples), B (5,0
 | `cut_2024_03_2024_05` | `2024-03` | `2024-05` | 65.8% / 15.0% / 19.2% | 79.8% | 0.030 / 0.179 | **Expanded-history** setting (12m train, final 3m test) |
 
 **Note on comparing the 4 cutoffs above:**  
-The 4 cutoffs differ mainly in **Train length** and **Test horizon** (`method_overlap_ev_te_in_tr` is nearly flat at `0.904–0.916` on Set A; `token_overlap` rises `0.674 -> 0.798`). Because `pct_test` shrinks from `49.9%` to `19.2%`, directly comparing scores across cutoffs confounds *Test-set difficulty* with *temporal distance* — motivating **`2f` (fixed Test `05–07/2024` + Val `03–04/2024`)**.
+The 4 cutoffs differ mainly in **Train length** and **Test horizon** (`method_overlap_ev_te_in_tr` is nearly flat at `0.904–0.916` on Set A; `token_overlap` rises `0.674 -> 0.798`). Because `pct_test` shrinks from `49.9%` to `19.2%`, directly comparing scores across cutoffs confounds *Test-set difficulty* with *temporal distance* — motivating **`2f` (fixed Test `04–07/2024` + Val `01–03/2024`)**.
 
 ---
 
