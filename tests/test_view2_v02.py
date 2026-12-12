@@ -11,6 +11,8 @@ torch = pytest.importorskip("torch")
 from src.view2_sequence import v01_build_sequences as v1   # noqa: E402
 from src.view2_sequence import v02_train_gru as v2         # noqa: E402
 from tests.test_view2_v01 import ev_row, FakeBD      # noqa: E402
+import src.fusion.dataset  # noqa: E402,F401  nap that truoc khi test thay src.benchmark bang module gia
+import src.fusion.trainer  # noqa: E402,F401
 
 
 def make_world(n=240, seed=0):
@@ -58,7 +60,9 @@ def test_v02_end_to_end(tmp_path, monkeypatch):
              "--data-dir", str(tmp_path / "view2"), "--report-dir", str(rep)])
     R = pd.read_csv(rep / "v02_extended_dup1_A.csv")
     assert set(zip(R.c, R.loss)) == {(1.0, "pn"), (0.5, "pn"), (0.5, "nnpu")}   # c = 1 khong chay nnPU
-    assert (R[R.c == 1.0].prior == 0).all() and (R[R.c == 0.5].prior > 0).all()
+    assert (R[R.c == 1.0].prior == 0).all() and (R[R.loss == "nnpu"].prior > 0).all()
+    assert (R[R.loss == "pn"].pn_weight == "count").all() and (R[R.loss == "nnpu"].pn_weight == "-").all()
+    assert (R[R.loss == "nnpu"].prior_mode == "formula").all() and (R[R.loss == "pn"].prior_mode == "none_pn").all()
     assert R.roc_auc.min() > 0.9                                                 # tin hieu ro -> hoc duoc
     assert (rep / "v02_extended_dup1_A_summary.csv").exists()
     G = pd.read_csv(rep / "v02_extended_dup1_A_groups.csv")
@@ -74,6 +78,55 @@ def test_nnpu_loss_nonnegative_branch():
     assert back and l.item() > 0
     l2, back2 = v2.pu_loss(z, s, "pn", prior=0.9)
     assert not back2
+
+
+def test_pn_loss_count_and_balanced():
+    import torch.nn.functional as F
+    z = torch.tensor([2.0, -1.0, 0.5, -3.0])
+    s = torch.tensor([1, 0, 0, 0])
+    l_cnt, _ = v2.pu_loss(z, s, "pn", prior=0.0)                       # mac dinh count = BCE theo mau
+    assert torch.isclose(l_cnt, F.binary_cross_entropy_with_logits(z, s.float()))
+    l_bal, _ = v2.pu_loss(z, s, "pn", prior=0.0, pn_weight="balanced", pos_weight=3.0)
+    assert torch.isclose(l_bal, F.binary_cross_entropy_with_logits(z, s.float(), pos_weight=torch.tensor([3.0])))
+    with pytest.raises(ValueError):
+        v2.pu_loss(z, s, "pn", prior=0.0, pn_weight="x")
+
+
+def test_random_split_reads_shared_file(tmp_path, monkeypatch):
+    from src.benchmark import pu_masks as real_pu
+    bd, lab = make_world()
+    arrays, index, spec = v1.build_set(bd, max_len=16, min_method_count=1)
+    d = tmp_path / "view2" / "extended_dup1" / "set_A"
+    d.mkdir(parents=True)
+    np.savez_compressed(d / "view2_sequences.npz", **arrays)
+    index.to_csv(d / "view2_index.csv", index=False)
+    sp_dir = tmp_path / "splits" / "set_A"
+    sp_dir.mkdir(parents=True)
+    rng = np.random.default_rng(5)
+    shared = {}
+    for k in (0, 1):
+        g = lab.group_id.unique()
+        lab_g = dict(zip(g, rng.choice(["train", "train", "val", "test"], len(g))))
+        shared[k] = lab.assign(split=lab.group_id.map(lab_g))[["sample_id", "split"]]
+        shared[k].to_csv(sp_dir / f"random_seed{k}.csv", index=False)
+    pkg = types.ModuleType("src.benchmark"); mod = types.ModuleType("src.benchmark.pu_masks")
+    mod.load_pu_view = lambda *x, **k: None; mod.load_eval_labels = lambda s: lab
+    mod.make_pu_masks = real_pu.make_pu_masks
+    monkeypatch.setitem(sys.modules, "src.benchmark", pkg)
+    monkeypatch.setitem(sys.modules, "src.benchmark.pu_masks", mod)
+    rep = tmp_path / "rep"
+    v2.main(["--set", "A", "--label-rates", "0.5", "--seeds", "0,1", "--max-epochs", "3", "--split", "random",
+             "--data-dir", str(tmp_path / "view2"), "--report-dir", str(rep), "--splits-dir", str(tmp_path / "splits"),
+             "--samples-dir", str(tmp_path)])
+    R = pd.read_csv(rep / "v02_extended_dup1_A_random.csv")
+    assert set(R.split_source) == {"random_seed0.csv", "random_seed1.csv"}
+    assert set(R.cutoff) == {"random_seed0", "random_seed1"}
+    assert (R[R.loss == "nnpu"].nnpu_batching == "stratified").all()
+    P = pd.read_csv(d / "preds_random" / "predictions.csv")
+    for k in (0, 1):
+        got = P[(P.seed == k) & (P.loss == "pn")].set_index("sample_id").split
+        exp = shared[k].set_index("sample_id").split
+        assert (got.sort_index() == exp.loc[got.index].sort_index()).all()   # dung split cua file chung
 
 
 def test_random_group_split_keeps_groups_and_sizes():
@@ -113,7 +166,7 @@ def test_v02_random_split_and_rq_tables(tmp_path, monkeypatch):
     common = ["--set", "A", "--label-rates", "1.0,0.5", "--seeds", "0,1", "--max-epochs", "5",
               "--data-dir", str(tmp_path / "view2"), "--report-dir", str(rep), "--samples-dir", str(tmp_path)]
     v2.main(common)
-    v2.main(common + ["--split", "random"])
+    v2.main(common + ["--split", "random", "--splits-dir", str(tmp_path / "no_splits")])   # khong co file -> lui ve chia noi bo
     assert (rep / "v02_extended_dup1_A_months.csv").exists()
     assert (rep / "v02_extended_dup1_A_random.csv").exists() and (d / "preds_random" / "predictions.csv").exists()
     from src.view2_sequence import v04_rq_tables as v4

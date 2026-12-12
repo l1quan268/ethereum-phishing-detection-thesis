@@ -261,7 +261,12 @@ def run_2e_adversarial_validation(sets: list[str], out_dir: Path) -> pd.DataFram
     assert len(cols_55) == 55
     assert not set(cols_55) & set(v1_spec.FORBIDDEN_MODEL_COLUMNS)
 
-    scenarios = ["cut_2023_10_2024_01", "cut_2023_11_2024_02", "temporal_default", "cut_2024_03_2024_05", "random_seed0"]
+    scenarios = [
+        "cut_2023_10_2024_01", "cut_2023_11_2024_02", "temporal_default", "cut_2024_03_2024_05", "random_seed0",
+        # RQ1 Fixed-Eval (Val 2024-01..03, Test 2024-04..07); 10m_full == temporal_default
+        "fixed_eval_train_10m_full", "fixed_eval_train_6m_recent",
+        "fixed_eval_train_4m_recent", "fixed_eval_train_4m_early",
+    ]
     rows = []
     for s in sets:
         X_full, meta = load_features(s, config="no_age_rec", root=ROOT)

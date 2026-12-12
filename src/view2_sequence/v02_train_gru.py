@@ -10,21 +10,25 @@ Dau ra  : reports/view2/v02_<tag>_<X>.csv           1 dong / (c, seed, loss): ch
           reports/view2/v02_<tag>_<X>_groups.csv    ROC-AUC / PR-AUC test theo nhom tuoi va nhom do dai chuoi
           data/processed/view2/<tag>/set_<X>/preds/  diem du doan (+ embedding neu --save-emb), khoa theo sample_id
 
-RQ1 (--split random): chia NGAU NHIEN theo nhom (group_id: 1 P + BE ghep cung), giu dung kich thuoc
-          train/val/test cua chia theo thoi gian; P giu nhan trong train duoc rut lai theo c (SCAR, cung quy tac
-          voi PU mask). Ma hoa token (V01) giu nguyen cho ca hai che do de chi khac cach chia.
+Giao thuc (dong bo voi src/fusion/trainer.py PUTrainer, View 1 v02_train, View 3 v02_train_gat):
+RQ1 (--split random): neu khong truyen --split-file, tu doc file chia chung
+          <splits-dir>/set_<X>/random_seed<seed>.csv (+ du lieu V01 cua split do neu co) va tao PU mask bang
+          make_pu_masks nhu --split-file. Chi khi khong co file moi lui ve chia noi bo random_group_split (canh bao).
           Dau ra them hau to _random. Che do temporal xuat them _months.csv (chi so test theo tung thang t*).
 Luoi chay mac dinh: c in {1, 0.5, 0.25} x seed in {0, 1, 2}; c = 1 chi PN (pi_U = 0 -> nnPU vo nghia),
 c < 1 chay PN va nnPU.
 Mo hinh : moi token (dir, src, amt, cnt, dt, newcp, err, method) -> embedding rieng, CONG lai (nhu BERT4ETH),
           -> GRU 1 chieu -> attention pooling co mask -> MLP -> 1 logit.
 Loss    : l(z, +1) = softplus(-z), l(z, -1) = softplus(z).
-          PN   : mean_P l(g,+1) + mean_U l(g,-1)                           (coi U la am)
+          PN   : --pn-weight count (mac dinh, tham chieu) = BCE trung binh moi mau, pos_weight = 1
+                 --pn-weight balanced (do nhay)          = BCE voi pos_weight = n(s=0) / n(s=1) cua train (nhu View 1)
           nnPU : pi mean_P l(g,+1) + max(0, mean_U l(g,-1) - pi mean_P l(g,-1))   [Kiryo et al., NeurIPS 2017]
                  phan am < 0 -> buoc theo -grad(phan am) (beta = 0, gamma = 1).
-          pi mac dinh = ty le P an trong U cua tap train (biet duoc vi PU co kiem soat); --prior de ghi de.
-Chon epoch: theo PR-AUC tren val (nhan tham chieu), --fixed-epochs N de bo chon theo val
-          (khuyen nghi cho bo C, vi val cua C bi lech do dai chuoi).
+          pi (--prior-mode formula, mac dinh) = (1 - c) pi_full / (1 - c pi_full), pi_full = ty le P cua train;
+          --prior-mode true_u = ty le P an thuc trong U (oracle, chi de doi chieu); --prior de ghi de.
+Batch   : nnPU dung StratifiedPUBatchSampler (moi batch co ca s=1 va s=0); PN xao tron thuong (nhu PUTrainer).
+Chon epoch: theo PR-AUC tren val (nhan tham chieu), bang nhau (+-1e-12) -> giu epoch som hon;
+          --fixed-epochs N de bo chon theo val (khuyen nghi cho bo C, vi val cua C bi lech do dai chuoi).
 Nguong  : toi da F1 tren val; hieu chinh xac suat: Platt tren val.
 Chay    : python -m scripts.run --name view2_gru_A --outputs reports/view2/v02_extended_dup1_A_summary.csv
               -- src.view2_sequence.v02_train_gru --set A
@@ -123,13 +127,20 @@ def build_model(vocab_sizes: dict, emb: int, hidden: int, dropout: float):
     return SeqModel()
 
 
-def pu_loss(z, s, loss: str, prior: float):
+def pu_loss(z, s, loss: str, prior: float, pn_weight: str = "count", pos_weight: float = 1.0):
+    """
+    PN-count (tham chieu)  : BCE trung binh moi mau (giong PUTrainer / View 1 --pn-weight count).
+    PN-balanced (do nhay)  : BCE voi pos_weight = n(s=0)/n(s=1) cua train (giong View 1 --pn-weight balanced).
+    nnPU                   : giong het src.fusion.trainer.pu_loss (beta = 0, gamma = 1).
+    """
     import torch.nn.functional as F
     zp, zu = z[s == 1], z[s == 0]
     if loss == "pn" or prior <= 0:
-        lp = F.softplus(-zp).mean() if len(zp) else z.sum() * 0
-        lu = F.softplus(zu).mean() if len(zu) else z.sum() * 0
-        return lp + lu, False
+        if pn_weight == "count":
+            return F.binary_cross_entropy_with_logits(z, s.float()), False
+        if pn_weight != "balanced":
+            raise ValueError(f"pn_weight khong hop le: {pn_weight}")
+        return F.binary_cross_entropy_with_logits(z, s.float(), pos_weight=z.new_tensor([pos_weight])), False
     if len(zp) == 0 or len(zu) == 0:
         return z.sum() * 0, False
     r_pos = prior * F.softplus(-zp).mean()
@@ -177,24 +188,36 @@ def run_one(data: dict, idx: pd.DataFrame, s_train: np.ndarray, loss: str, prior
                     embs.append(e.detach().cpu().numpy())
         return (np.concatenate(out), np.concatenate(embs) if emb else None)
 
+    pn_weight = getattr(a, "pn_weight", "count")
+    s_tr = np.asarray(s_train)[tr]
+    pos_weight = max(int((s_tr == 0).sum()), 1) / max(int((s_tr == 1).sum()), 1) if pn_weight == "balanced" else 1.0
+    sampler = None
+    if loss == "nnpu" and getattr(a, "nnpu_batching", "stratified") == "stratified":
+        from src.fusion.dataset import StratifiedPUBatchSampler
+        sampler = StratifiedPUBatchSampler(s_tr, a.batch_size, seed)   # chi so vi tri trong tr
+
     best, best_state, best_ep, bad, n_back = -1.0, None, 0, 0, 0
     rng = np.random.default_rng(seed)
     epochs = a.fixed_epochs or a.max_epochs
     for ep in range(1, epochs + 1):
         model.train()
-        perm = tr[rng.permutation(len(tr))]
-        for i in range(0, len(tr), a.batch_size):
-            b = torch.as_tensor(perm[i:i + a.batch_size])
+        if sampler is not None:
+            batches = [tr[np.asarray(bi, dtype=int)] for bi in sampler]
+        else:
+            perm = tr[rng.permutation(len(tr))]
+            batches = [perm[i:i + a.batch_size] for i in range(0, len(tr), a.batch_size)]
+        for bi in batches:
+            b = torch.as_tensor(bi)
             xb, mb = batch(b)
             z = model(xb, mb)
-            l, back = pu_loss(z, s_t[b].to(dev), loss, prior)
+            l, back = pu_loss(z, s_t[b].to(dev), loss, prior, pn_weight, pos_weight)
             n_back += int(back)
             opt.zero_grad(); l.backward(); opt.step()
         if a.fixed_epochs:
             continue
         zv, _ = predict(va)
         ap = average_precision(y[va], 1 / (1 + np.exp(-zv)))
-        if ap > best:
+        if ap > best + 1e-12:                         # bang nhau -> giu epoch som hon (nhu PUTrainer)
             best, best_ep, bad = ap, ep, 0
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
         else:
@@ -276,7 +299,14 @@ def main(argv=None):
     ap.add_argument("--label-rates", default="1.0,0.5,0.25")
     ap.add_argument("--seeds", default="0,1,2")
     ap.add_argument("--losses", default="pn,nnpu")
-    ap.add_argument("--prior", type=float, default=None, help="ghi de pi cho nnPU (mac dinh = pi_U thuc cua train)")
+    ap.add_argument("--prior", type=float, default=None, help="ghi de pi cho nnPU (bo qua --prior-mode)")
+    ap.add_argument("--prior-mode", default="formula", choices=["formula", "true_u"],
+                    help="formula (mac dinh, nhu PUTrainer) | true_u (oracle, chi de doi chieu)")
+    ap.add_argument("--pn-weight", default="count", choices=["count", "balanced"],
+                    help="count (mac dinh, tham chieu) | balanced (do nhay, pos_weight = n_u / n_p)")
+    ap.add_argument("--nnpu-batching", default="stratified", choices=["stratified", "shuffle"])
+    ap.add_argument("--splits-dir", default=str(ROOT / "data/processed/splits"),
+                    help="thu muc split chung; --split random tu doc set_<X>/random_seed<seed>.csv")
     ap.add_argument("--emb", type=int, default=32)
     ap.add_argument("--hidden", type=int, default=64)
     ap.add_argument("--dropout", type=float, default=0.2)
@@ -301,37 +331,68 @@ def main(argv=None):
 
     import torch
     from src.benchmark.pu_masks import load_eval_labels, load_pu_view
+    from src.fusion.trainer import resolve_prior
     from src.view2_sequence.v01_build_sequences import load_split_override
 
     base_data_dir = Path(a.data_dir) if a.data_dir else (ROOT / "data/processed/view2")
     split_stem = Path(a.split_file).stem if a.split_file else None
-    if split_stem and (a.data_dir is None or (base_data_dir / a.tag / split_stem / f"set_{a.set}").exists()):
-        d = base_data_dir / a.tag / split_stem / f"set_{a.set}"
-    else:
-        d = base_data_dir / a.tag / f"set_{a.set}"
-    data = dict(np.load(d / "view2_sequences.npz"))
-    idx = pd.read_csv(d / "view2_index.csv")
     lab = load_eval_labels(a.set)[["sample_id", "group_id", "y_true", "age_bucket"]].drop_duplicates("sample_id")
-    idx = idx.merge(lab, on="sample_id", how="left", validate="one_to_one")
-    assert idx.y_true.notna().all(), "thieu nhan tham chieu cho mot so sample_id"
-    if a.split_file:
-        ov = load_split_override(a.split_file, a.split_col)
-        idx["split"] = idx["sample_id"].astype(str).map(ov)
-        assert idx["split"].notna().all(), "split_file thieu mot so sample_id"
-    vocab = {k: int(max(data[k].max() + 1, 2)) for k in TOKENS}
     months = load_months(a.set, Path(a.samples_dir))
-    idx["month"] = idx.sample_id.map(months).fillna("na") if months else "na"
+
+    def split_file_for(seed: int) -> str | None:
+        """--split-file uu tien; --split random -> file chia chung random_seed<seed>.csv neu co."""
+        if a.split_file:
+            return a.split_file
+        if a.split == "random":
+            f = Path(a.splits_dir) / f"set_{a.set}" / f"random_seed{seed}.csv"
+            if f.exists():
+                return str(f)
+            print(f"  [canh bao] khong thay {f} -> lui ve chia noi bo random_group_split (khong khop View 1/3/Fusion)")
+        return None
+
+    cache: dict = {}
+
+    def load_inputs(sf: str | None):
+        """-> (data, idx, vocab, d) cho 1 file chia (du lieu V01 cua split do neu co)."""
+        if sf in cache:
+            return cache[sf]
+        stem = Path(sf).stem if sf else None
+        if stem and (a.data_dir is None or (base_data_dir / a.tag / stem / f"set_{a.set}").exists()):
+            d = base_data_dir / a.tag / stem / f"set_{a.set}"
+        else:
+            d = base_data_dir / a.tag / f"set_{a.set}"
+        data = dict(np.load(d / "view2_sequences.npz"))
+        idx = pd.read_csv(d / "view2_index.csv")
+        idx = idx.merge(lab, on="sample_id", how="left", validate="one_to_one")
+        assert idx.y_true.notna().all(), "thieu nhan tham chieu cho mot so sample_id"
+        if sf:
+            ov = load_split_override(sf, a.split_col)
+            idx["split"] = idx["sample_id"].astype(str).map(ov)
+            assert idx["split"].notna().all(), f"{sf} thieu mot so sample_id"
+        idx["month"] = idx.sample_id.map(months).fillna("na") if months else "na"
+        vocab = {k: int(max(data[k].max() + 1, 2)) for k in TOKENS}
+        cache[sf] = (data, idx, vocab, d)
+        return cache[sf]
+
     split_desc = split_stem if split_stem else a.split
     dev = _resolve_device(a.device)
-    print(f"bo {a.set} | {a.tag} | split={split_desc} | {len(idx)} chuoi | device={dev} | torch {torch.__version__} | threads {torch.get_num_threads()}")
+    print(f"bo {a.set} | {a.tag} | split={split_desc} | PN {a.pn_weight} | prior {a.prior_mode} | nnPU batch {a.nnpu_batching} "
+          f"| device={dev} | torch {torch.__version__} | threads {torch.get_num_threads()}")
 
     suffix = f"_{split_stem}" if split_stem else ("" if a.split == "temporal" else "_random")
     pdir = f"preds_{split_stem}" if split_stem else ("preds" + suffix)
-    out = (Path(a.out_dir) / a.tag / f"set_{a.set}" / pdir) if a.out_dir else (d / pdir)
+    if a.out_dir:
+        out = Path(a.out_dir) / a.tag / f"set_{a.set}" / pdir
+    elif split_stem:
+        out = load_inputs(a.split_file)[3] / pdir
+    else:
+        out = base_data_dir / a.tag / f"set_{a.set}" / pdir
     rows, preds = [], []
     for c in [float(x) for x in a.label_rates.split(",")]:
         for seed in [int(x) for x in a.seeds.split(",")]:
-            if a.split_file:
+            sf = split_file_for(seed)
+            data, idx, vocab, _ = load_inputs(sf)
+            if sf:
                 from src.benchmark.pu_masks import make_pu_masks
                 split = idx.split.values
                 tr = split == "train"
@@ -339,39 +400,48 @@ def main(argv=None):
                 m = pm[pm["split"] == "train"][["sample_id", "s_observed"]].drop_duplicates("sample_id")
                 s = idx[["sample_id"]].astype(str).merge(m, on="sample_id", how="left").s_observed.fillna(0).astype(int).values
                 s = np.where(tr, s, 0)
+                split_source = Path(sf).name
             elif a.split == "random":
                 split = random_group_split(idx, seed)
                 tr = split == "train"
                 s = resample_labels(idx.y_true.values.astype(int), split, c, seed)
+                split_source = "internal_random_group_split"
             else:
                 split = idx.split.values
                 tr = split == "train"
                 m = load_pu_view(a.set, label_rate=c, seed=seed)[["sample_id", "s_observed"]].drop_duplicates("sample_id")
                 s = idx[["sample_id"]].merge(m, on="sample_id", how="left").s_observed.fillna(0).astype(int).values
                 s = np.where(tr, s, 0)
+                split_source = "pu_masks"
             va, te = split == "val", split == "test"
-            unl = tr & (s == 0)
-            pi_u = float(idx.y_true.values[unl].mean()) if unl.any() else 0.0
+            y = idx.y_true.values.astype(int)
             for loss in a.losses.split(","):
                 if loss == "nnpu" and c >= 1.0:
                     continue                                    # pi_U = 0 -> nnPU vo nghia
-                prior = a.prior if a.prior is not None else pi_u
+                prior, prior_src = resolve_prior(c, loss, y[tr], s[tr], a.prior_mode, a.prior)
                 t0 = time.time()
                 info, z, emb = run_one(data, idx, s, loss, prior, seed, vocab, a, split=split)
-                y = idx.y_true.values.astype(int)
                 thr = best_threshold(y[va], 1 / (1 + np.exp(-z[va])), a.thr_rule)
                 cal = platt(z[va], y[va])
                 mt = metrics(y[te], z[te], thr, cal)
                 cutoff_val = split_stem if split_stem else (f"random_seed{seed}" if a.split == "random" else "temporal_default")
-                pn_w = "balanced" if loss == "pn" else "-"
-                p_mode = "override" if a.prior is not None else ("true_u" if loss == "nnpu" else "none_pn")
+                pn_w = a.pn_weight if loss == "pn" else "-"
+                if loss == "pn":
+                    p_mode = "none_pn"
+                elif a.prior is not None:
+                    p_mode = "override"
+                else:
+                    p_mode = a.prior_mode
                 rows.append({"set": a.set, "tag": a.tag, "split_mode": a.split, "cutoff": cutoff_val,
+                             "split_source": split_source,
                              "c": c, "seed": seed, "loss": loss, "pn_weight": pn_w,
-                             "prior_mode": p_mode, "prior_value": round(prior, 6), "prior": round(prior, 4),
+                             "prior_mode": p_mode, "prior_value": round(prior, 6), "prior_source": prior_src,
+                             "prior": round(prior, 4),
+                             "nnpu_batching": a.nnpu_batching if loss == "nnpu" else "-",
                              "thr_rule": a.thr_rule, "threshold": round(thr, 6),
                              **info, "val_pr_auc": average_precision(y[va], 1 / (1 + np.exp(-z[va]))),
                              **mt, "secs": round(time.time() - t0, 1)})
-                print(f"  c={c} seed={seed} {loss:4s} pi={prior:.3f} ep={info['best_epoch']:2d} "
+                print(f"  c={c} seed={seed} {loss:4s} {pn_w:8s} pi={prior:.3f} ep={info['best_epoch']:2d} "
                       f"test PR-AUC={mt['pr_auc']:.3f} ROC-AUC={mt['roc_auc']:.3f} MacroF1={mt['macro_f1']:.3f} F1_P={mt['f1_p']:.3f} "
                       f"({rows[-1]['secs']}s)")
                 pr = idx[["sample_id", "seq_len", "y_true", "age_bucket", "month"]].assign(
