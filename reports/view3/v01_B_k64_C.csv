@@ -1,0 +1,7 @@
+split,label,n,zero_neighbors,nb_median,nb_p90,nb_le2_pct,nn_edges_mean,trunc_neighbors_mean,missing_hist_neighbors_mean
+test,BE,394,0,29.0,64.0,15.0,65.77,23.69,0.0
+test,P,201,0,11.0,64.0,19.4,25.89,8.07,0.0
+train,BE,781,0,7.0,64.0,28.7,39.98,14.25,0.0
+train,P,410,0,8.0,64.0,28.3,26.7,6.87,0.0
+val,BE,382,0,30.5,64.0,10.5,66.29,23.62,0.0
+val,P,198,0,11.0,64.0,18.7,35.4,8.81,0.0
