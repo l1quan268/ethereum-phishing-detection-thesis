@@ -171,12 +171,19 @@ def test_resolve_v2_dir_fallback_and_v1_layernorm(tmp_path):
     base_dir = tmp_path / "data/processed/view2/extended_dup1/set_A"
     base_dir.mkdir(parents=True)
     (base_dir / "view2_sequences.npz").write_bytes(b"ok")
-    assert _resolve_v2_dir(None, "extended_dup1", "splits/temporal_default.csv", "A", root=tmp_path) == base_dir
+    assert _resolve_v2_dir(None, "extended_dup1", None, "A", root=tmp_path) == base_dir
+    # Co file chia nhung thieu chuoi rieng -> bao loi ro rang, KHONG am tham dung chuoi mac dinh
+    with pytest.raises(FileNotFoundError, match="v01_build_sequences"):
+        _resolve_v2_dir(None, "extended_dup1", "splits/temporal_default.csv", "A", root=tmp_path)
 
     split_dir = tmp_path / "data/processed/view2/extended_dup1/temporal_default/set_A"
     split_dir.mkdir(parents=True)
     (split_dir / "view2_sequences.npz").write_bytes(b"split")
     assert _resolve_v2_dir(None, "extended_dup1", "splits/temporal_default.csv", "A", root=tmp_path) == split_dir
+    # 10m_full.csv la ban sao tung byte cua temporal_default.csv -> dung chung chuoi qua SPLIT_ALIASES
+    assert _resolve_v2_dir(None, "extended_dup1", "splits/10m_full.csv", "A", root=tmp_path) == split_dir
+    with pytest.raises(FileNotFoundError):
+        _resolve_v2_dir(None, "extended_dup1", "splits/6m_recent.csv", "A", root=tmp_path)
 
     sids, x1, v2, idx2, _, y = _make_dummy_inputs(n=4)
     vocab = {k: 6 for k in TOKENS}
@@ -192,3 +199,20 @@ def test_resolve_v2_dir_fallback_and_v1_layernorm(tmp_path):
     z = model(batch)
     assert z.shape == (4,)
     z.pow(2).mean().backward()
+
+
+def test_merge_save_flag_cols_no_duplicate_when_old_file_lacks_column(tmp_path):
+    """File cu chua co v3_drop_popularity: gop khong bien True thanh 1.0, chay lai khong sinh dong trung."""
+    import pandas as pd
+    from src.fusion.train_fusion import merge_save
+    key = ["view_combination", "seed", "v3_drop_popularity"]
+    path = tmp_path / "res.csv"
+    pd.DataFrame([{"view_combination": "1", "seed": 0, "pr_auc": 0.5}]).to_csv(path, index=False)
+    row = pd.DataFrame([{"view_combination": "123", "seed": 0, "v3_drop_popularity": True, "pr_auc": 0.9}])
+    merge_save(row, path, key, csv=True)
+    merge_save(row.assign(pr_auc=0.8), path, key, csv=True)
+    out = pd.read_csv(path, dtype=str, keep_default_na=False)
+    assert len(out) == 2
+    r = out[out.view_combination == "123"].iloc[0]
+    assert r.v3_drop_popularity == "True" and float(r.pr_auc) == 0.8
+    assert out[out.view_combination == "1"].iloc[0].v3_drop_popularity == ""

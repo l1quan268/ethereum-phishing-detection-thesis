@@ -1,0 +1,99 @@
+
+================ SET A (data\processed\view3\B_k64\set_A) ================
+[npz] keys / shape / dtype:
+   sample_id        (6583,)            <U10
+   x                (89873, 14)        float32
+   edge_index       (2, 333344)        int64
+   edge_attr        (333344, 12)       float32
+   edge_ch          (333344,)          int64
+   node_ptr         (6584,)            int64
+   edge_ptr         (6584,)            int64
+   n_neighbors      (6583,)            int64
+   n_nn_edges       (6583,)            int64
+   n_trunc          (6583,)            int64
+[index] 6583 dong | thieu nhan sau merge: 0 | sample_id trung: 0
+[theo nhan] trung vi:
+        n_neighbors  n_nn_edges  n_trunc  trunc_share
+y_true                                               
+0               4.0         1.0      3.0        1.000
+1               6.0         2.0      2.0        0.487
+[theo nhan] trung binh / ti le:
+        n_neighbors  empty  has_nn  trunc_share
+y_true                                         
+0            11.944    0.0   0.504        0.796
+1            13.980    0.0   0.605        0.445
+[theo nhan] phan vi n_neighbors (p10/p50/p90):
+        0.1  0.5   0.9
+y_true                
+0       1.0  4.0  61.8
+1       1.0  6.0  46.1
+[theo thang t*] ti le do thi rong & trunc_share trung binh:
+t_star_month  2023-03  2023-04  2023-05  2023-06  2023-07  2023-08  2023-09  2023-10  2023-11  2023-12  2024-01  2024-02  2024-03  2024-04  2024-05  2024-06  2024-07
+empty           0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000
+trunc_share     0.656    0.711    0.691    0.726    0.723    0.703    0.708    0.696    0.679    0.647    0.647    0.623    0.631    0.654    0.664    0.677    0.675
+
+================ SET B (data\processed\view3\B_k64\set_B) ================
+[npz] keys / shape / dtype:
+   sample_id        (5011,)            <U10
+   x                (81710, 14)        float32
+   edge_index       (2, 315496)        int64
+   edge_attr        (315496, 12)       float32
+   edge_ch          (315496,)          int64
+   node_ptr         (5012,)            int64
+   edge_ptr         (5012,)            int64
+   n_neighbors      (5011,)            int64
+   n_nn_edges       (5011,)            int64
+   n_trunc          (5011,)            int64
+[index] 5011 dong | thieu nhan sau merge: 0 | sample_id trung: 0
+[theo nhan] trung vi:
+        n_neighbors  n_nn_edges  n_trunc  trunc_share
+y_true                                               
+0               4.0         1.0      3.0        0.875
+1               9.0         5.0      4.0        0.429
+[theo nhan] trung binh / ti le:
+        n_neighbors  empty  has_nn  trunc_share
+y_true                                         
+0            14.684  0.000   0.550        0.789
+1            16.485  0.001   0.689        0.397
+[theo nhan] phan vi n_neighbors (p10/p50/p90):
+        0.1  0.5   0.9
+y_true                
+0       1.0  4.0  64.0
+1       1.0  9.0  55.0
+[theo thang t*] ti le do thi rong & trunc_share trung binh:
+t_star_month  2023-03  2023-04  2023-05  2023-06  2023-07  2023-08  2023-09  2023-10  2023-11  2023-12  2024-01  2024-02  2024-03  2024-04  2024-05  2024-06  2024-07
+empty           0.000    0.000     0.00    0.000    0.000    0.000    0.000    0.000    0.003    0.000    0.000    0.000    0.000    0.000    0.000    0.000     0.00
+trunc_share     0.647    0.677     0.66    0.657    0.648    0.634    0.666    0.695    0.653    0.653    0.665    0.635    0.645    0.641    0.642    0.637     0.67
+
+================ SET C (data\processed\view3\B_k64\set_C) ================
+[npz] keys / shape / dtype:
+   sample_id        (2366,)            <U10
+   x                (60082, 14)        float32
+   edge_index       (2, 249413)        int64
+   edge_attr        (249413, 12)       float32
+   edge_ch          (249413,)          int64
+   node_ptr         (2367,)            int64
+   edge_ptr         (2367,)            int64
+   n_neighbors      (2366,)            int64
+   n_nn_edges       (2366,)            int64
+   n_trunc          (2366,)            int64
+[index] 2366 dong | thieu nhan sau merge: 0 | sample_id trung: 0
+[theo nhan] trung vi:
+        n_neighbors  n_nn_edges  n_trunc  trunc_share
+y_true                                               
+0              14.0        13.0     10.0        0.800
+1              10.0         6.0      3.0        0.333
+[theo nhan] trung binh / ti le:
+        n_neighbors  empty  has_nn  trunc_share
+y_true                                         
+0            26.950    0.0   0.726        0.757
+1            19.475    0.0   0.698        0.334
+[theo nhan] phan vi n_neighbors (p10/p50/p90):
+        0.1   0.5   0.9
+y_true                 
+0       1.0  14.0  64.0
+1       1.0  10.0  64.0
+[theo thang t*] ti le do thi rong & trunc_share trung binh:
+t_star_month  2023-03  2023-04  2023-05  2023-06  2023-07  2023-08  2023-09  2023-10  2023-11  2023-12  2024-01  2024-02  2024-03  2024-04  2024-05  2024-06  2024-07
+empty           0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000    0.000     0.00    0.000    0.000    0.000     0.00    0.000    0.000    0.000
+trunc_share     0.641    0.647    0.624    0.613    0.571    0.582    0.589    0.677    0.642     0.61    0.599    0.585    0.598     0.64    0.622    0.614    0.599

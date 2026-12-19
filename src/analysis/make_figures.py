@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """
-Ve toan bo bieu do EDA (E1-E6) va RQ1-RQ3 (R1-1..R3-5) bang matplotlib (PNG 300 dpi + PDF).
-Thieu du lieu -> bo qua chuoi hoac hinh co canh bao va ghi vao MISSING.txt, khong ve so gia.
+Bieu do F1-F8 theo docs/KE_HOACH_BANG_KET_QUA_RQ1_RQ3.md -> <root>/results/figures/F{1..8}_*.png (200 dpi) + .pdf.
+  python -m src.analysis.make_figures --root reports/_smoke
+Thieu du lieu -> bo qua chuoi / hinh, ghi ly do vao MISSING.txt, khong ve so gia.
+
+--legacy: bieu do cu EDA (E1-E6) va R1-1..R3-5 tu master_runs.csv (--root = thu muc repo).
 """
 from __future__ import annotations
 
@@ -869,18 +872,337 @@ def run_figures(
     return created, missing
 
 
+# ===================================================================== F1-F8 theo ke hoach
+from src.analysis.experiment_plan import COMBO_LABELS, SUBGROUPS, WINDOWS  # noqa: E402
+from src.analysis.make_tables import (  # noqa: E402
+    RQ_MODELS,
+    compute_subgroup_ap,
+    load_run_preds,
+    load_sample_meta,
+    paired_diff,
+    plan_rows,
+    resolve_preds_root,
+)
+from src.analysis.style import PLAN_MODEL_STYLE, PLAN_SERIES  # noqa: E402
+
+PLAN_DPI = 200
+
+
+def _ms(vals) -> tuple[float, float, int]:
+    arr = pd.to_numeric(pd.Series(list(vals)), errors="coerce").dropna().to_numpy(dtype=float)
+    if len(arr) == 0:
+        return np.nan, np.nan, 0
+    return float(arr.mean()), float(arr.std(ddof=1)) if len(arr) > 1 else 0.0, len(arr)
+
+
+def _style(cmb: str) -> dict:
+    return PLAN_MODEL_STYLE[COMBO_LABELS[cmb]]
+
+
+def _save(fig, out_dir: Path, name: str, created: list) -> None:
+    created.extend(save_figure(fig, out_dir / name, dpi=PLAN_DPI))
+
+
+def plan_f1(runs, out_dir, created, missing, **_):
+    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    xs = np.arange(1, len(WINDOWS) + 1)
+    drawn = False
+    for k, cmb in enumerate(RQ_MODELS):
+        st = _style(cmb)
+        stats = [_ms(plan_rows(runs, "A", w, cmb, "pn", 1.0).get("pr_auc", [])) for w in WINDOWS]
+        m = np.array([x[0] for x in stats]); sd = np.array([x[1] for x in stats])
+        ok = np.isfinite(m)
+        off = (k - 1.5) * 0.06
+        if ok.any():
+            drawn = True
+            ax.errorbar(xs[ok] + off, m[ok], yerr=sd[ok], color=st["color"], marker=st["marker"], ls=st["ls"],
+                        lw=2, ms=7, capsize=3, label=COMBO_LABELS[cmb])
+        rm, rsd, rn = _ms(plan_rows(runs, "A", "Random", cmb, "pn", 1.0).get("pr_auc", []))
+        if rn:
+            drawn = True
+            ax.errorbar([0 + off], [rm], yerr=[rsd], color=st["color"], marker=st["marker"], ls="none", ms=7,
+                        capsize=3, mfc="white", mew=2, label=None if ok.any() else COMBO_LABELS[cmb])
+    if not drawn:
+        plt.close(fig)
+        missing.append("F1 bo qua: chua co lan chay RQ1 bo A (c = 1.0, PN)")
+        return
+    ax.axvline(0.5, color="#999999", lw=1, ls="--")
+    ax.set_xticks([0, *xs], ["Random", *WINDOWS])
+    ax.set_xlabel("Cửa sổ huấn luyện (Val/Test cố định); Random = điểm rỗng riêng")
+    ax.set_ylabel("PR-AUC (Test)")
+    ax.set_title("F1 — PR-AUC theo cửa sổ huấn luyện (Bộ A, c = 1.0, PN-count)")
+    ax.legend(loc="best", frameon=False)
+    _save(fig, out_dir, "F1_rq1_pr_auc_windows", created)
+
+
+def _month_ap(pr: pd.DataFrame, meta: pd.DataFrame) -> pd.Series:
+    te = pr[pr["split"] == "test"].join(meta[["t_star_month"]], on="sample_id")
+    out = {}
+    for mth, g in te.groupby("t_star_month"):
+        if g["y_true"].sum() > 0:
+            out[mth] = average_precision(g["y_true"].to_numpy(), g["prob"].to_numpy())
+    return pd.Series(out).sort_index()
+
+
+def plan_f2(runs, out_dir, created, missing, preds_root=None, meta=None, **_):
+    if meta is None:
+        missing.append("F2 bo qua: thieu sample_meta_A.csv")
+        return
+    m_idx = meta.set_index("sample_id")
+    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    drawn = False
+    for color, mk, w in [(PLAN_SERIES[0], "o", "10m_full"), (PLAN_SERIES[1], "s", "4m_early")]:
+        curves = []
+        for _, row in plan_rows(runs, "A", w, "123", "pn", 1.0).iterrows():
+            pr = load_run_preds(preds_root, row)
+            if pr is not None:
+                curves.append(_month_ap(pr, m_idx))
+        if not curves:
+            continue
+        drawn = True
+        allm = sorted(set().union(*[c.index for c in curves]))
+        for c in curves:
+            ax.plot(allm, c.reindex(allm).to_numpy(), color=color, lw=1, alpha=0.35)
+        mean = pd.concat(curves, axis=1).reindex(allm).mean(axis=1)
+        ax.plot(allm, mean.to_numpy(), color=color, lw=2.5, marker=mk, ms=7, label=f"{w} (trung bình {len(curves)} seed)")
+    if not drawn:
+        plt.close(fig)
+        missing.append("F2 bo qua: chua co du doan Fusion 123 o 10m_full / 4m_early (bo A, c = 1.0, PN)")
+        return
+    ax.set_xlabel("Tháng t* trong Test")
+    ax.set_ylabel("PR-AUC (Test, theo tháng)")
+    ax.set_title("F2 — Fusion 123 theo tháng t* (đường mờ = từng seed)")
+    ax.legend(frameon=False)
+    _save(fig, out_dir, "F2_rq1_fusion_by_month", created)
+
+
+def plan_f3(runs, out_dir, created, missing, preds_root=None, **_):
+    fig, ax = plt.subplots(figsize=(4.6, 4.4))
+    ax.plot([0, 1], [0, 1], color="#999999", lw=1, ls="--", label="Hiệu chỉnh hoàn hảo")
+    drawn = False
+    edges = np.linspace(0, 1, 11)
+    for color, mk, w in [(PLAN_SERIES[1], "s", "Random"), (PLAN_SERIES[0], "o", "10m_full")]:
+        rows = plan_rows(runs, "A", w, "123", "pn", 1.0)
+        parts = [load_run_preds(preds_root, r) for _, r in rows.iterrows()]
+        parts = [x[x["split"] == "test"] for x in parts if x is not None]
+        if not parts:
+            continue
+        drawn = True
+        te = pd.concat(parts, ignore_index=True)
+        b = np.clip((te["prob"].to_numpy() * 10).astype(int), 0, 9)
+        conf = [te["prob"][b == k].mean() if (b == k).any() else np.nan for k in range(10)]
+        freq = [te["y_true"][b == k].mean() if (b == k).any() else np.nan for k in range(10)]
+        ece = pd.to_numeric(rows["ece"]).mean()
+        ax.plot(conf, freq, color=color, marker=mk, lw=2, ms=7, label=f"{w} (ECE TB = {ece:.3f}, {len(parts)} lần chạy)")
+    if not drawn:
+        plt.close(fig)
+        missing.append("F3 bo qua: chua co du doan Fusion 123 (Random / 10m_full)")
+        return
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1)
+    ax.set_xticks(edges[::2])
+    ax.set_xlabel("Xác suất dự đoán (10 bins)")
+    ax.set_ylabel("Tỉ lệ P thực tế")
+    ax.set_title("F3 — Biểu đồ hiệu chỉnh Fusion 123 (Test)")
+    ax.legend(frameon=False, loc="upper left")
+    _save(fig, out_dir, "F3_rq1_reliability_fusion", created)
+
+
+def plan_f4(runs, out_dir, created, missing, **_):
+    cs = [1.0, 0.5, 0.25]
+    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    drawn = False
+    for k, cmb in enumerate(RQ_MODELS):
+        st = _style(cmb)
+        off = (k - 1.5) * 0.04
+        pn = [_ms(plan_rows(runs, "A", "10m_full", cmb, "pn", c).get("pr_auc", [])) for c in cs]
+        nn = [pn[0]] + [_ms(plan_rows(runs, "A", "10m_full", cmb, "nnpu", c).get("pr_auc", [])) for c in cs[1:]]
+        for stats, ls, lab, mfc in [(pn, "-", f"{COMBO_LABELS[cmb]} · PN", None), (nn, "--", f"{COMBO_LABELS[cmb]} · nnPU", "white")]:
+            m = np.array([x[0] for x in stats]); sd = np.array([x[1] for x in stats])
+            ok = np.isfinite(m)
+            if ls == "--" and ok.sum() <= 1:
+                continue
+            if ok.any():
+                drawn = True
+                ax.errorbar(np.arange(3)[ok] + off, m[ok], yerr=sd[ok], color=st["color"], marker=st["marker"], ls=ls,
+                            lw=2, ms=7, capsize=3, mfc=mfc or st["color"], mew=1.5, label=lab)
+    if not drawn:
+        plt.close(fig)
+        missing.append("F4 bo qua: chua co lan chay bo A 10m_full")
+        return
+    ax.set_xticks(range(3), [f"c = {c}" for c in cs])
+    ax.set_ylabel("PR-AUC (Test)")
+    ax.set_title("F4 — PR-AUC theo tỉ lệ giữ nhãn (Bộ A, 10m_full); PN nét liền, nnPU nét đứt")
+    ax.legend(frameon=False, fontsize=7.5, ncol=2)
+    _save(fig, out_dir, "F4_rq2_pr_auc_by_c", created)
+
+
+def plan_f5(runs, out_dir, created, missing, **_):
+    cs = [1.0, 0.5, 0.25]
+    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.6), sharey=True)
+    drawn = False
+    for ax, s in zip(axes, ("A", "B")):
+        for color, mk, ls, loss in [(PLAN_SERIES[0], "o", "-", "pn"), (PLAN_SERIES[1], "s", "--", "nnpu")]:
+            stats = [_ms(plan_rows(runs, s, "10m_full", "123", loss if c < 1 else "pn", c).get("recall_p_tval", []))
+                     for c in cs]
+            m = np.array([x[0] for x in stats]); sd = np.array([x[1] for x in stats])
+            ok = np.isfinite(m)
+            if ok.any() and not (loss == "nnpu" and ok.sum() <= 1):
+                drawn = True
+                ax.errorbar(np.arange(3)[ok], m[ok], yerr=sd[ok], color=color, marker=mk, ls=ls, lw=2, ms=7,
+                            capsize=3, label="PN-count" if loss == "pn" else "nnPU")
+        ax.set_xticks(range(3), [f"c = {c}" for c in cs])
+        ax.set_title(f"Bộ {s}")
+        if ax.get_legend_handles_labels()[0]:
+            ax.legend(frameon=False)
+    if not drawn:
+        plt.close(fig)
+        missing.append("F5 bo qua: chua co lan chay Fusion 123 10m_full (bo A/B)")
+        return
+    axes[0].set_ylabel("Recall_P (t_val, Test)")
+    fig.suptitle("F5 — Recall_P của Fusion 123 theo c")
+    _save(fig, out_dir, "F5_rq2_recall_by_c", created)
+
+
+def plan_f6(runs, out_dir, created, missing, **_):
+    combos = ["1", "2", "3", "12", "13", "23"]
+    fig, ax = plt.subplots(figsize=(6.6, 3.8))
+    x = np.arange(len(combos)); w = 0.38
+    drawn = False
+    for k, (s, color, hatch) in enumerate([("A", PLAN_SERIES[0], None), ("B", PLAN_SERIES[1], "//")]):
+        full = plan_rows(runs, s, "10m_full", "123", "pn", 1.0)
+        stats = [_ms(paired_diff(plan_rows(runs, s, "10m_full", c, "pn", 1.0), full)) for c in combos]
+        m = np.array([v[0] for v in stats]); sd = np.array([v[1] for v in stats])
+        ok = np.isfinite(m)
+        if ok.any():
+            drawn = True
+            ax.bar(x[ok] + (k - 0.5) * w, m[ok], w * 0.92, yerr=sd[ok], color=color, hatch=hatch, edgecolor="white",
+                   capsize=3, label=f"Bộ {s}")
+    if not drawn:
+        plt.close(fig)
+        missing.append("F6 bo qua: can ca to hop con va 123 (cung seed) o 10m_full")
+        return
+    ax.axhline(0, color="#333333", lw=1)
+    ax.set_xticks(x, combos)
+    ax.set_xlabel("Tổ hợp góc nhìn")
+    ax.set_ylabel("Δ PR-AUC so với 123 (ghép cặp seed)")
+    ax.set_title("F6 — Ablation: chênh lệch so với Fusion 123 (c = 1.0, PN)")
+    ax.legend(frameon=False)
+    _save(fig, out_dir, "F6_rq3_ablation_delta", created)
+
+
+def plan_f7(runs, out_dir, created, missing, preds_root=None, meta=None, **_):
+    ap, sizes = compute_subgroup_ap(runs, preds_root, meta)
+    groups = list(SUBGROUPS)
+    fig, ax = plt.subplots(figsize=(7.2, 3.9))
+    x = np.arange(len(groups)); w = 0.2
+    order = ["1", "2", "3", "123"]
+    drawn = False
+    for k, cmb in enumerate(order):
+        st = _style(cmb)
+        stats = [_ms(list(ap[g][cmb].values())) for g in groups]
+        m = np.array([v[0] for v in stats]); sd = np.array([v[1] for v in stats])
+        ok = np.isfinite(m)
+        if ok.any():
+            drawn = True
+            ax.bar(x[ok] + (k - 1.5) * w, m[ok], w * 0.92, yerr=sd[ok], color=st["color"], edgecolor="white",
+                   capsize=2, label=COMBO_LABELS[cmb])
+    if not drawn:
+        plt.close(fig)
+        missing.append("F7 bo qua: chua co du doan bo A 10m_full c = 1.0 PN hoac thieu sample_meta_A.csv")
+        return
+    labels = [f"{g}\n(P {sizes[g][0]} / n {sizes[g][1]})" if g in sizes else g for g in groups]
+    ax.set_xticks(x, labels, fontsize=8)
+    ax.set_ylabel("PR-AUC (Test)")
+    ax.set_ylim(bottom=max(0.0, ax.get_ylim()[0]))
+    ax.set_title("F7 — PR-AUC theo nhóm ví (Bộ A, 10m_full, c = 1.0, PN)", pad=26)
+    ax.legend(frameon=False, ncol=4, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.0))
+    _save(fig, out_dir, "F7_rq3_subgroups", created)
+
+
+def plan_f8(runs, out_dir, created, missing, preds_root=None, **_):
+    rows = plan_rows(runs, "A", "10m_full", "123", "pn", 1.0)
+    parts = [load_run_preds(preds_root, r) for _, r in rows.iterrows()]
+    parts = [p for p in parts if p is not None]
+    if not parts:
+        missing.append("F8 bo qua: chua co du doan Fusion 123 (bo A, 10m_full, c = 1.0, PN)")
+        return
+    d = pd.concat(parts, ignore_index=True)
+    views = [("V1", "alpha_v1", None), ("V2", "alpha_v2", "has_v2"), ("V3", "alpha_v3", "has_v3")]
+    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.7), sharey=True)
+    for ax, sp in zip(axes, ("val", "test")):
+        g = d[d["split"] == sp]
+        for j, (vname, acol, hcol) in enumerate(views):
+            gv = g if hcol is None else g[g[hcol].fillna(False).astype(bool)]   # chi mau co goc nhin do
+            for k, (lab, yv) in enumerate([("P", 1), ("BE", 0)]):
+                vals = gv.loc[gv["y_true"] == yv, acol].to_numpy()
+                if len(vals) == 0:
+                    continue
+                bp = ax.boxplot(vals, positions=[j + (k - 0.5) * 0.36], widths=0.3, patch_artist=True,
+                                showfliers=False, medianprops={"color": "#191919", "lw": 1.5})
+                bp["boxes"][0].set_facecolor(LABEL_COLORS[lab])
+                bp["boxes"][0].set_edgecolor("white")
+        ax.set_xticks(range(3), [v[0] for v in views])
+        ax.set_title("Val" if sp == "val" else "Test")
+    axes[0].set_ylabel("Trọng số attention α")
+    handles = [plt.Rectangle((0, 0), 1, 1, color=LABEL_COLORS[k]) for k in ("P", "BE")]
+    fig.legend(handles, ["P", "BE"], frameon=False, loc="lower center", ncol=2, bbox_to_anchor=(0.5, -0.06))
+    fig.suptitle(f"F8 — Phân bố α theo góc nhìn, Fusion 123 (Bộ A, 10m_full, {len(parts)} seed)\n"
+                 "chỉ tính mẫu có góc nhìn đó (has_v2 / has_v3)", y=1.06)
+    _save(fig, out_dir, "F8_rq3_attention_alpha", created)
+
+
+PLAN_FIGURES = [plan_f1, plan_f2, plan_f3, plan_f4, plan_f5, plan_f6, plan_f7, plan_f8]
+
+
+def run_plan_figures(report_root: Path, data_root: Path = ROOT, preds_root=None, out_dir=None,
+                     runs: pd.DataFrame | None = None) -> tuple[list[str], list[str]]:
+    from src.analysis.collect_results import load_plan_runs  # noqa: E402
+    report_root = Path(report_root)
+    out_dir = Path(out_dir) if out_dir else report_root / "results" / "figures"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    runs = load_plan_runs(report_root) if runs is None else runs
+    preds_root = resolve_preds_root(report_root, preds_root)
+    meta = load_sample_meta(report_root, "A", data_root)
+    apply_style()
+    created, missing = [], []
+    for fn in PLAN_FIGURES:
+        fn(runs, out_dir, created, missing, preds_root=preds_root, meta=meta)
+    (out_dir / "MISSING.txt").write_text("\n".join(missing) + ("\n" if missing else ""), encoding="utf-8")
+    return created, missing
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--only", default="eda,rq1,rq2,rq3")
-    ap.add_argument("--set", default="A", choices=["A", "B", "C"])
-    ap.add_argument("--lang", default="en", choices=["en", "vi"])
-    ap.add_argument("--root", default=str(ROOT))
-    ap.add_argument("--master", default=None)
-    ap.add_argument("--preds-index", default=None)
+    for _s in (sys.stdout, sys.stderr):
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", default=None, help="thu muc bao cao (mac dinh reports/); voi --legacy: thu muc repo")
+    ap.add_argument("--data-root", default=str(ROOT))
+    ap.add_argument("--preds-root", default=None)
     ap.add_argument("--out-dir", default=None)
+    ap.add_argument("--legacy", action="store_true", help="bieu do cu EDA + R1-1..R3-5")
+    ap.add_argument("--only", default="eda,rq1,rq2,rq3", help="(legacy)")
+    ap.add_argument("--set", default="A", choices=["A", "B", "C"], help="(legacy)")
+    ap.add_argument("--lang", default="en", choices=["en", "vi"], help="(legacy)")
+    ap.add_argument("--master", default=None, help="(legacy)")
+    ap.add_argument("--preds-index", default=None, help="(legacy)")
     a = ap.parse_args(argv)
 
-    root = Path(a.root).resolve()
+    if not a.legacy:
+        root = Path(a.root).resolve() if a.root else ROOT / "reports"
+        out_dir = Path(a.out_dir) if a.out_dir else root / "results" / "figures"
+        created, missing = run_plan_figures(root, Path(a.data_root), a.preds_root, out_dir)
+        print(f"[figures] Da tao {len(created)} file ({len(created) // 2} hinh) -> {out_dir.as_posix()}")
+        for c in created:
+            if c.endswith(".png"):
+                print(f"  {Path(c).name}")
+        for m in missing:
+            print(f"  [bo qua] {m}")
+        return 0
+
+    root = Path(a.root).resolve() if a.root else ROOT
     master_p = Path(a.master) if a.master else (root / "reports/results/master_runs.csv")
     pidx_p = Path(a.preds_index) if a.preds_index else (root / "reports/results/predictions_index.csv")
     out_dir = Path(a.out_dir) if a.out_dir else (root / "reports/results/figures")

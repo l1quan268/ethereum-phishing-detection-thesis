@@ -247,3 +247,120 @@ def test_hub_chunks_overlap_not_double_counted(tmp_path):
     v = C.neighbor_node_features(h, CEN, T, st.meta(NB[0]))
     assert np.isclose(v[C.NODE_FEATS.index("log_n_tx")], np.log1p(2))
     assert np.isclose(v[C.NODE_FEATS.index("log_val_in_eth")], np.log1p(3.0))
+
+
+# ------------------------------------------------------------------ bo dac trung nut truncated khi nap
+def _packed_trunc(tmp_path):
+    """npz gia co cot truncated (13) khac 0 o moi nut doi tac."""
+    from src.view3_egograph.dataset import TRUNCATED_COL
+    p = _packed(tmp_path)
+    z = dict(np.load(p, allow_pickle=False))
+    nptr = z["node_ptr"]
+    for i in range(len(nptr) - 1):
+        z["x"][nptr[i] + 1:nptr[i + 1], TRUNCATED_COL] = np.array([1.0, 0.0] * 64)[: nptr[i + 1] - nptr[i] - 1]
+    assert (z["x"][:, TRUNCATED_COL] != 0).any()
+    q = tmp_path / "g_trunc.npz"
+    np.savez_compressed(q, **z)
+    return q
+
+
+def test_store_drops_truncated_by_default(tmp_path):
+    from src.view3_egograph.dataset import TRUNCATED_COL
+    assert TRUNCATED_COL == C.NODE_FEATS.index("truncated") == 13
+    st = View3GraphStore(_packed_trunc(tmp_path))
+    assert st.drop_truncated and (st.x[:, TRUNCATED_COL] == 0).all()
+    st.fit_scaler(["s0", "s2"])
+    for sid in ("s0", "s1", "s2"):
+        assert (st.graph(sid)["x"][:, TRUNCATED_COL] == 0).all()
+
+
+def test_store_keep_truncated(tmp_path):
+    from src.view3_egograph.dataset import TRUNCATED_COL
+    p = _packed_trunc(tmp_path)
+    raw = np.load(p)["x"][:, TRUNCATED_COL]
+    st = View3GraphStore(p, drop_truncated=False)
+    assert not st.drop_truncated and np.array_equal(st.x[:, TRUNCATED_COL], raw)
+    st.fit_scaler(["s0", "s2"])
+    i = st.pos["s0"]
+    g = st.graph("s0")["x"]
+    assert np.array_equal(g[1:, TRUNCATED_COL], raw[st.nptr[i] + 1:st.nptr[i + 1]])   # cot nhi phan: khong chuan hoa
+
+
+def test_drop_truncated_does_not_modify_file(tmp_path):
+    from src.view3_egograph.dataset import TRUNCATED_COL
+    p = _packed_trunc(tmp_path)
+    before = np.load(p)["x"].copy()
+    View3GraphStore(p).fit_scaler(["s0", "s2"])
+    after = np.load(p)["x"]
+    assert np.array_equal(before, after) and (after[:, TRUNCATED_COL] != 0).any()
+
+
+def test_scaler_no_nan_with_dropped_column(tmp_path):
+    st = View3GraphStore(_packed_trunc(tmp_path)).fit_scaler(["s0", "s2"])
+    for sid in ("s0", "s1", "s2"):
+        g = st.graph(sid)
+        assert np.isfinite(g["x"]).all() and np.isfinite(g["edge_attr"]).all()
+
+
+# ------------------------------------------------------------------ 6 dac trung do pho bien doi tac
+def _pop_cols():
+    from src.view3_egograph.dataset import POPULARITY_COLS, POPULARITY_FEATS
+    assert POPULARITY_FEATS == ["log_n_tx", "log_deg_in", "log_deg_out", "log_val_in_eth", "log_val_out_eth",
+                                "log_active_days"]
+    assert POPULARITY_COLS == [C.NODE_FEATS.index(f) for f in POPULARITY_FEATS]
+    return POPULARITY_COLS
+
+
+def _packed_pop(tmp_path):
+    """npz gia: 6 cot do pho bien khac 0 (va khac nhau) o moi nut, truncated cung khac 0."""
+    cols = _pop_cols()
+    p = _packed_trunc(tmp_path)
+    z = dict(np.load(p, allow_pickle=False))
+    rng = np.random.default_rng(0)
+    z["x"][:, cols] = rng.uniform(0.5, 5.0, size=(len(z["x"]), len(cols))).astype(z["x"].dtype)
+    q = tmp_path / "g_pop.npz"
+    np.savez_compressed(q, **z)
+    return q
+
+
+def test_store_drops_popularity_by_default(tmp_path):
+    cols = _pop_cols()
+    st = View3GraphStore(_packed_pop(tmp_path))
+    assert st.drop_popularity and (st.x[:, cols] == 0).all()
+    st.fit_scaler(["s0", "s2"])
+    assert (st.node_sd[cols] == 1.0).all() and (st.node_mu[cols] == 0.0).all()   # sd = 0 -> 1, khong chia cho 0
+    for sid in ("s0", "s1", "s2"):
+        assert (st.graph(sid)["x"][:, cols] == 0).all()                          # ca nut tam lan doi tac
+    kept = [i for i in range(C.NODE_DIM) if i not in cols and i != 13]
+    assert [C.NODE_FEATS[i] for i in kept] == ["is_center", "has_history", "log_age_days", "share_erc20",
+                                               "share_internal", "err_rate", "is_contract"]
+
+
+def test_store_keep_popularity(tmp_path):
+    cols = _pop_cols()
+    p = _packed_pop(tmp_path)
+    raw = np.load(p)["x"][:, cols]
+    st = View3GraphStore(p, drop_popularity=False)
+    assert not st.drop_popularity and np.array_equal(st.x[:, cols], raw)
+    assert st.drop_truncated and (st.x[:, 13] == 0).all()                         # 2 co doc lap
+    st.fit_scaler(["s0", "s2"])
+    assert (st.graph("s0")["x"][1:, cols] != 0).any()
+
+
+def test_drop_popularity_does_not_modify_file(tmp_path):
+    cols = _pop_cols()
+    p = _packed_pop(tmp_path)
+    before = np.load(p)["x"].copy()
+    View3GraphStore(p).fit_scaler(["s0", "s2"])
+    after = np.load(p)["x"]
+    assert np.array_equal(before, after) and (after[:, cols] != 0).all()
+
+
+def test_no_nan_when_truncated_and_popularity_dropped(tmp_path):
+    cols = _pop_cols()
+    st = View3GraphStore(_packed_pop(tmp_path)).fit_scaler(["s0", "s2"])
+    assert np.isfinite(st.node_mu).all() and np.isfinite(st.node_sd).all() and (st.node_sd > 0).all()
+    for sid in ("s0", "s1", "s2"):
+        g = st.graph(sid)
+        assert np.isfinite(g["x"]).all() and np.isfinite(g["edge_attr"]).all()
+        assert (g["x"][:, cols + [13]] == 0).all()

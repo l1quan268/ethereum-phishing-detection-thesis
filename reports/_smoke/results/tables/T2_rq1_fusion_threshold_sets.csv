@@ -1,0 +1,5 @@
+Bộ,PR-AUC (Val),PR-AUC (Test),Δ (Test − Val),Macro-F1 (t_val),Recall_P (t_val),ECE ↓
+A — Random (mốc),—,—,—,—,—,—
+A,0.982,0.984,+0.002,0.944,0.947,0.060
+B,—,—,—,—,—,—
+C,—,—,—,—,—,—

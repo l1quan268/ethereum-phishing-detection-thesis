@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """
-Sinh cac bang so lieu T0-T8 tu master_runs.csv (+ EDA CSV, predictions) o 3 dinh dang:
-.csv, .md, va .tex (LaTeX booktabs). Ho tro --bootstrap 1000 tinh 95% CI cho PR-AUC.
+Sinh Bang 0-6 dung cau truc docs/KE_HOACH_BANG_KET_QUA_RQ1_RQ3.md (cung dong, cot, thu tu), 3 dinh dang
+.csv / .md (o = mean ± std qua seed) / .tex vao <root>/results/tables/T{0..6}_*.  O thieu so lieu = "—".
+  python -m src.analysis.make_tables --root reports/_smoke [--data-root .] [--preds-root ...]
+Tien ich: bootstrap_ci(preds, metric, n=1000, by="group_id", preds_b=None) -> KTC 95% PR-AUC / chenh lech 2 mo hinh.
+
+--legacy: bang cu T0-T8 tu master_runs.csv (--root = thu muc repo, --set).
 """
 from __future__ import annotations
 
@@ -49,7 +53,9 @@ def _tex_escape(s: object) -> str:
     txt = txt.replace("\\", "\\textbackslash{}")
     for ch in ("_", "%", "&", "#"):
         txt = txt.replace(ch, "\\" + ch)
-    txt = txt.replace("±", "$\\pm$")
+    for a, b in (("±", "$\\pm$"), ("Δ", "$\\Delta$"), ("≤", "$\\le$"), ("↓", "$\\downarrow$"),
+                 ("−", "$-$"), ("—", "---"), ("–", "--"), ("·", "$\\cdot$")):
+        txt = txt.replace(a, b)
     return txt
 
 
@@ -552,17 +558,323 @@ def run_tables(
     return created
 
 
+# ===================================================================== Bang 0-6 theo ke hoach
+from src.analysis.experiment_plan import (  # noqa: E402
+    COMBO_LABELS,
+    COMBO_ROLES,
+    MIN_P_SUBGROUP,
+    SINGLE_COMBOS,
+    SUBGROUPS,
+    WINDOWS,
+    build_t0_data_sizes,
+)
+from src.fusion.evaluator import roc_auc as _roc_auc  # noqa: E402
+
+DASH = "—"
+RQ_MODELS = ("1", "2", "3", "123")
+
+
+def _fmt(vals, digits: int = 3, signed: bool = False) -> str:
+    arr = pd.to_numeric(pd.Series(list(vals)), errors="coerce").dropna().to_numpy(dtype=float)
+    if len(arr) == 0:
+        return DASH
+    f = f"{{:{'+' if signed else ''}.{digits}f}}"
+    if len(arr) == 1:
+        return f.format(arr[0])
+    return f"{f.format(arr.mean())} ± {arr.std(ddof=1):.{digits}f}"
+
+
+def plan_rows(runs: pd.DataFrame, set_name: str, window: str, combo: str, loss: str, c: float) -> pd.DataFrame:
+    """Cac lan chay dung giao thuc cua 1 o (moi seed / moi lan chia 1 dong)."""
+    if runs is None or runs.empty:
+        return pd.DataFrame()
+    m = runs[runs["in_plan"].astype(bool)] if "in_plan" in runs.columns else runs
+    q = ((m["set"] == set_name) & (m["window"] == window) & (m["view_combination"] == combo)
+         & (m["loss"] == loss) & np.isclose(m["c"].astype(float), c))
+    return m[q]
+
+
+def _by_seed(df: pd.DataFrame, metric: str) -> pd.Series:
+    """Gia tri theo seed (Random: trung binh qua 3 lan chia cho cung seed)."""
+    if df.empty or metric not in df.columns:
+        return pd.Series(dtype=float)
+    return pd.to_numeric(df[metric], errors="coerce").groupby(df["seed"].astype(int)).mean().dropna()
+
+
+def paired_diff(a: pd.DataFrame, b: pd.DataFrame, metric: str = "pr_auc") -> pd.Series:
+    """a - b ghep cap theo seed (cung seed o ca hai)."""
+    sa, sb = _by_seed(a, metric), _by_seed(b, metric)
+    common = sa.index.intersection(sb.index)
+    return (sa[common] - sb[common]).sort_index()
+
+
+def wins_str(diff: pd.Series) -> str:
+    """'(x/n)': so seed nnPU thang PN (chenh lech > 0) tren n seed ghep cap."""
+    return f"({int((diff > 0).sum())}/{len(diff)})" if len(diff) else ""
+
+
+def build_plan_t1(runs: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for cmb in RQ_MODELS:
+        r = {"Mô hình": COMBO_LABELS[cmb]}
+        cells = {w: plan_rows(runs, "A", w, cmb, "pn", 1.0) for w in ("Random",) + WINDOWS}
+        for w, d in cells.items():
+            r[w] = _fmt(d["pr_auc"]) if not d.empty else DASH
+        r["Δ_random"] = _fmt(paired_diff(cells["10m_full"], cells["Random"]), signed=True)
+        r["Δ_decay"] = _fmt(paired_diff(cells["4m_recent"], cells["4m_early"]), signed=True)
+        rows.append(r)
+    return pd.DataFrame(rows, columns=["Mô hình", "Random", *WINDOWS, "Δ_random", "Δ_decay"])
+
+
+def build_plan_t2(runs: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for label, s, w in [("A — Random (mốc)", "A", "Random"), ("A", "A", "10m_full"), ("B", "B", "10m_full"),
+                        ("C", "C", "10m_full")]:
+        d = plan_rows(runs, s, w, "123", "pn", 1.0)
+        get = (lambda col: d[col] if col in d.columns else []) if not d.empty else (lambda col: [])
+        gap = (pd.to_numeric(d["pr_auc"]) - pd.to_numeric(d["val_pr_auc"])) if (not d.empty and "val_pr_auc" in d) else []
+        rows.append({"Bộ": label, "PR-AUC (Val)": _fmt(get("val_pr_auc")), "PR-AUC (Test)": _fmt(get("pr_auc")),
+                     "Δ (Test − Val)": _fmt(gap, signed=True), "Macro-F1 (t_val)": _fmt(get("macro_f1_tval")),
+                     "Recall_P (t_val)": _fmt(get("recall_p_tval")), "ECE ↓": _fmt(get("ece"))})
+    return pd.DataFrame(rows)
+
+
+def build_plan_t3(runs: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for cmb in RQ_MODELS:
+        pn1 = plan_rows(runs, "A", "10m_full", cmb, "pn", 1.0)
+        r = {"Mô hình": COMBO_LABELS[cmb], "c = 1.0": _fmt(pn1["pr_auc"]) if not pn1.empty else DASH}
+        for c in (0.5, 0.25):
+            pn = plan_rows(runs, "A", "10m_full", cmb, "pn", c)
+            nn = plan_rows(runs, "A", "10m_full", cmb, "nnpu", c)
+            r[f"c = {c} PN / nnPU"] = (f"{_fmt(pn['pr_auc']) if not pn.empty else DASH} / "
+                                      f"{_fmt(nn['pr_auc']) if not nn.empty else DASH}")
+        pn25 = plan_rows(runs, "A", "10m_full", cmb, "pn", 0.25)
+        nn25 = plan_rows(runs, "A", "10m_full", cmb, "nnpu", 0.25)
+        r["Tụt PN (0.25 − 1.0)"] = _fmt(paired_diff(pn25, pn1), signed=True)
+        d = paired_diff(nn25, pn25)
+        r["Δ (nnPU − PN) @ 0.25"] = f"{_fmt(d, signed=True)} {wins_str(d)}".strip() if len(d) else DASH
+        rows.append(r)
+    return pd.DataFrame(rows, columns=["Mô hình", "c = 1.0", "c = 0.5 PN / nnPU", "c = 0.25 PN / nnPU",
+                                       "Tụt PN (0.25 − 1.0)", "Δ (nnPU − PN) @ 0.25"])
+
+
+def build_plan_t4(runs: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for s in ("A", "B"):
+        for cfg, loss, c in [("c = 1.0 · PN", "pn", 1.0), ("c = 0.25 · PN", "pn", 0.25), ("c = 0.25 · nnPU", "nnpu", 0.25)]:
+            d = plan_rows(runs, s, "10m_full", "123", loss, c)
+            g = (lambda col: d[col]) if not d.empty else (lambda col: [])
+            rows.append({"Bộ": s, "Cấu hình": cfg, "PR-AUC": _fmt(g("pr_auc")), "Recall_P": _fmt(g("recall_p_tval")),
+                         "Precision_P": _fmt(g("precision_p_tval")), "ECE ↓": _fmt(g("ece"))})
+    return pd.DataFrame(rows)
+
+
+def build_plan_t5(runs: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    full = {s: plan_rows(runs, s, "10m_full", "123", "pn", 1.0) for s in ("A", "B")}
+    for cmb in ("1", "2", "3", "12", "13", "23", "123"):
+        r = {"Tổ hợp": cmb, "Vai trò": COMBO_ROLES[cmb]}
+        for s in ("A", "B"):
+            d = plan_rows(runs, s, "10m_full", cmb, "pn", 1.0)
+            r[f"{s}: PR-AUC"] = _fmt(d["pr_auc"]) if not d.empty else DASH
+            if cmb == "123":
+                r[f"{s}: Δ vs 123"] = "0.000" if not d.empty else DASH
+            else:
+                r[f"{s}: Δ vs 123"] = _fmt(paired_diff(d, full[s]), signed=True)
+        nn = plan_rows(runs, "A", "10m_full", cmb, "nnpu", 0.25)
+        r["A (c=0.25, nnPU): PR-AUC"] = _fmt(nn["pr_auc"]) if not nn.empty else DASH
+        rows.append(r)
+    return pd.DataFrame(rows, columns=["Tổ hợp", "Vai trò", "A: PR-AUC", "A: Δ vs 123", "B: PR-AUC", "B: Δ vs 123",
+                                       "A (c=0.25, nnPU): PR-AUC"])
+
+
+def resolve_preds_root(report_root: Path, preds_root=None) -> Path:
+    """Thu muc du doan: --preds-root, hoac <root>/fusion neu co preds/*.parquet, hoac data/processed/fusion."""
+    if preds_root:
+        return Path(preds_root)
+    cand = Path(report_root) / "fusion"
+    if cand.exists() and any(cand.glob("set_*/*/preds/*.parquet")):
+        return cand
+    return ROOT / "data/processed/fusion"
+
+
+def load_run_preds(preds_root: Path, row) -> pd.DataFrame | None:
+    """Doc file du doan cua 1 dong ket qua (cot preds_file)."""
+    pf = str(row.get("preds_file", "") or "")
+    if not pf or pf == "nan":
+        return None
+    p = Path(preds_root) / f"set_{row['set']}" / str(row["cutoff"]) / "preds" / pf
+    return pd.read_parquet(p) if p.exists() else None
+
+
+def load_sample_meta(report_root: Path, set_name: str, data_root: Path | None = None) -> pd.DataFrame | None:
+    p = Path(report_root) / "results" / f"sample_meta_{set_name}.csv"
+    if p.exists():
+        return pd.read_csv(p, dtype={"sample_id": str})
+    if data_root is not None:
+        from src.analysis.experiment_plan import build_sample_meta  # noqa: E402
+        try:
+            return build_sample_meta(set_name, data_root)
+        except Exception:  # noqa: BLE001
+            return None
+    return None
+
+
+def compute_subgroup_ap(runs: pd.DataFrame, preds_root: Path, meta: pd.DataFrame | None,
+                        set_name: str = "A", window: str = "10m_full") -> tuple[dict, dict]:
+    """PR-AUC tren Test theo nhom vi (SUBGROUPS) cho 4 mo hinh: ap[nhom][combo][seed], sizes[nhom] = (so P, n)."""
+    ap: dict = {g: {c: {} for c in RQ_MODELS} for g in SUBGROUPS}
+    sizes: dict = {}
+    if meta is None:
+        return ap, sizes
+    meta = meta.set_index("sample_id")
+    for cmb in RQ_MODELS:
+        d = plan_rows(runs, set_name, window, cmb, "pn", 1.0)
+        for _, row in d.iterrows():
+            pr = load_run_preds(preds_root, row)
+            if pr is None:
+                continue
+            te = pr[pr["split"] == "test"].join(meta[["v2_len", "v3_n_neighbors"]], on="sample_id")
+            for g, (col, fn) in SUBGROUPS.items():
+                sub = te[fn(te[col].astype(float))]
+                sizes[g] = (int(sub["y_true"].sum()), int(len(sub)))
+                ap[g][cmb][int(row["seed"])] = average_precision(sub["y_true"].to_numpy(), sub["prob"].to_numpy())
+    return ap, sizes
+
+
+def build_plan_t6(runs: pd.DataFrame, preds_root: Path, meta: pd.DataFrame | None) -> pd.DataFrame:
+    cols = ["Nhóm ví", "Số P / n", "View 1", "View 2", "View 3", "Fusion 123", "Δ (123 − tốt nhất đơn lẻ)"]
+    model_cols = {"1": "View 1", "2": "View 2", "3": "View 3", "123": "Fusion 123"}
+    ap, sizes = compute_subgroup_ap(runs, preds_root, meta)
+    rows = []
+    for g in SUBGROUPS:
+        r = {"Nhóm ví": g}
+        if g in sizes:
+            n_p, n = sizes[g]
+            r["Số P / n"] = f"{n_p} / {n}" + (" (ít mẫu)" if n_p < MIN_P_SUBGROUP else "")
+        else:
+            r["Số P / n"] = DASH
+        for cmb, name in model_cols.items():
+            r[name] = _fmt(list(ap[g][cmb].values()))
+        singles = {c: pd.Series(ap[g][c]) for c in SINGLE_COMBOS if ap[g][c]}
+        full = pd.Series(ap[g]["123"])
+        if singles and len(full):
+            best = max(singles, key=lambda c: singles[c].mean())       # goc nhin don le tot nhat (theo trung binh)
+            common = full.index.intersection(singles[best].index)
+            r["Δ (123 − tốt nhất đơn lẻ)"] = _fmt(full[common] - singles[best][common], signed=True) if len(common) else DASH
+        else:
+            r["Δ (123 − tốt nhất đơn lẻ)"] = DASH
+        rows.append(r)
+    return pd.DataFrame(rows, columns=cols)
+
+
+def bootstrap_ci(preds: pd.DataFrame, metric="pr_auc", n: int = 1000, by: str = "group_id",
+                 preds_b: pd.DataFrame | None = None, seed: int = 0, level: float = 0.95) -> dict:
+    """
+    KTC bootstrap (lay mau lai THEO NHOM `by`, vd group_id) cho metric tren preds (cot y_true, prob, `by`).
+    preds_b != None -> KTC cua chenh lech metric(preds) - metric(preds_b), ghep theo sample_id va dung CUNG
+    chi so mau cho ca hai mo hinh. Tra ve {estimate, lo, hi, n_boot, n_groups}.
+    """
+    fn = {"pr_auc": average_precision, "roc_auc": _roc_auc}.get(metric, metric) if isinstance(metric, str) else metric
+    a = preds.reset_index(drop=True)
+    if by not in a.columns:
+        raise KeyError(f"preds thieu cot {by} (ghep tu sample_meta)")
+    if preds_b is not None:
+        b = preds_b[["sample_id", "y_true", "prob"]].rename(columns={"y_true": "y_b", "prob": "prob_b"})
+        a = a.merge(b, on="sample_id", how="inner", validate="one_to_one")
+        if not (a["y_true"].to_numpy() == a["y_b"].to_numpy()).all():
+            raise ValueError("y_true cua hai mo hinh khong khop")
+    y = a["y_true"].to_numpy(dtype=int)
+    pa = a["prob"].to_numpy(dtype=float)
+    pb = a["prob_b"].to_numpy(dtype=float) if preds_b is not None else None
+
+    def stat(idx):
+        v = fn(y[idx], pa[idx])
+        return v - fn(y[idx], pb[idx]) if pb is not None else v
+
+    codes, uniq = pd.factorize(a[by])
+    members = [np.flatnonzero(codes == k) for k in range(len(uniq))]
+    rng = np.random.default_rng(seed)
+    vals = np.empty(n)
+    for i in range(n):
+        pick = rng.integers(0, len(members), len(members))
+        vals[i] = stat(np.concatenate([members[k] for k in pick]))
+    vals = vals[np.isfinite(vals)]
+    q = (1 - level) / 2
+    return {"estimate": float(stat(np.arange(len(y)))), "lo": float(np.quantile(vals, q)),
+            "hi": float(np.quantile(vals, 1 - q)), "n_boot": int(len(vals)), "n_groups": int(len(uniq))}
+
+
+PLAN_TABLES = [
+    ("T0_data_sizes", "Bảng 0 — Quy mô dữ liệu (Tổng / P)", "Val và Test cố định cho mọi cửa sổ; Random cùng kích thước 10m_full."),
+    ("T1_rq1_pr_auc_windows", "Bảng 1 — PR-AUC theo cách chia và cửa sổ huấn luyện (Bộ A, c = 1.0, PN-count)",
+     "Δ_random = 10m_full − Random; Δ_decay = 4m_recent − 4m_early (ghép cặp theo seed; Random = trung bình 3 lần chia cùng seed)."),
+    ("T2_rq1_fusion_threshold_sets", "Bảng 2 — Fusion 123 tại ngưỡng thực tế và qua 3 bộ (10m_full, c = 1.0, PN-count)",
+     "t_val = ngưỡng Macro-F1 tốt nhất trên Val; ECE 10 bins trên xác suất thô."),
+    ("T3_rq2_pn_vs_nnpu", "Bảng 3 — PR-AUC của PN-count và nnPU theo tỉ lệ giữ nhãn (Bộ A, 10m_full)",
+     "Ở c = 1.0, nnPU trùng PN (π_U = 0). (x/n) là số seed nnPU thắng PN (ghép cặp cùng seed)."),
+    ("T4_rq2_decision_calibration", "Bảng 4 — Ảnh hưởng lên quyết định và xác suất của Fusion 123 (10m_full, Bộ A và B)",
+     "Recall_P, Precision_P tại t_val; ECE 10 bins trên xác suất thô."),
+    ("T5_rq3_ablation", "Bảng 5 — Ablation 7 tổ hợp (10m_full)",
+     "Cột A và B tính ở c = 1.0, PN-count; Δ vs 123 ghép cặp theo seed."),
+    ("T6_rq3_subgroups", "Bảng 6 — PR-AUC theo nhóm ví trên Test (Bộ A, 10m_full, c = 1.0, PN-count)",
+     f"Chỉ so các mô hình trong cùng một dòng. Nhóm có dưới {MIN_P_SUBGROUP} ví P được đánh dấu \"ít mẫu\". "
+     "Tốt nhất đơn lẻ = góc nhìn đơn lẻ có PR-AUC trung bình cao nhất trong nhóm."),
+]
+
+
+def run_plan_tables(report_root: Path, data_root: Path = ROOT, preds_root=None, out_dir=None,
+                    runs: pd.DataFrame | None = None) -> list[str]:
+    from src.analysis.collect_results import load_plan_runs  # noqa: E402
+    report_root = Path(report_root)
+    out_dir = Path(out_dir) if out_dir else report_root / "results" / "tables"
+    runs = load_plan_runs(report_root) if runs is None else runs
+    preds_root = resolve_preds_root(report_root, preds_root)
+    tables = {
+        "T0_data_sizes": build_t0_data_sizes(data_root),
+        "T1_rq1_pr_auc_windows": build_plan_t1(runs),
+        "T2_rq1_fusion_threshold_sets": build_plan_t2(runs),
+        "T3_rq2_pn_vs_nnpu": build_plan_t3(runs),
+        "T4_rq2_decision_calibration": build_plan_t4(runs),
+        "T5_rq3_ablation": build_plan_t5(runs),
+        "T6_rq3_subgroups": build_plan_t6(runs, preds_root, load_sample_meta(report_root, "A", data_root)),
+    }
+    created = []
+    for name, caption, note in PLAN_TABLES:
+        created.extend(export_table(tables[name], out_dir, name, caption, note))
+    return created
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
+    for _s in (sys.stdout, sys.stderr):
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", default=None, help="thu muc bao cao (mac dinh reports/); voi --legacy: thu muc repo")
+    ap.add_argument("--data-root", default=str(ROOT), help="thu muc goc chua data/processed (Bang 0, sample_meta)")
+    ap.add_argument("--preds-root", default=None, help="thu muc du doan <set_X>/<cutoff>/preds")
+    ap.add_argument("--out-dir", default=None, help="Mac dinh <root>/results/tables")
+    ap.add_argument("--legacy", action="store_true", help="bang cu T0-T8 tu master_runs.csv")
     ap.add_argument("--set", default="A", choices=["A", "B", "C"])
-    ap.add_argument("--root", default=str(ROOT))
-    ap.add_argument("--master", default=None, help="Duong dan master_runs.csv")
-    ap.add_argument("--preds-index", default=None, help="Duong dan predictions_index.csv")
-    ap.add_argument("--out-dir", default=None, help="Mac dinh reports/results/tables")
-    ap.add_argument("--bootstrap", type=int, default=0, help="So mau bootstrap CI (vd 1000)")
+    ap.add_argument("--master", default=None, help="(legacy) Duong dan master_runs.csv")
+    ap.add_argument("--preds-index", default=None, help="(legacy) Duong dan predictions_index.csv")
+    ap.add_argument("--bootstrap", type=int, default=0, help="(legacy) So mau bootstrap CI (vd 1000)")
     a = ap.parse_args(argv)
 
-    root = Path(a.root).resolve()
+    if not a.legacy:
+        root = Path(a.root).resolve() if a.root else ROOT / "reports"
+        out_dir = Path(a.out_dir) if a.out_dir else root / "results" / "tables"
+        created = run_plan_tables(root, Path(a.data_root), a.preds_root, out_dir)
+        print(f"[tables] Da tao {len(created)} file ({len(created) // 3} bang) -> {out_dir.as_posix()}")
+        for n in created:
+            if n.endswith(".csv"):
+                print(f"  {n}")
+        return 0
+
+    root = Path(a.root).resolve() if a.root else ROOT
     master_p = Path(a.master) if a.master else (root / "reports/results/master_runs.csv")
     pidx_p = Path(a.preds_index) if a.preds_index else (root / "reports/results/predictions_index.csv")
     out_dir = Path(a.out_dir) if a.out_dir else (root / "reports/results/tables")

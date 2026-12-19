@@ -58,3 +58,6 @@ data/interim/
 
 claude_output/
 .claude/
+
+# Goi dong goi Kaggle (scripts/kaggle_pack.py)
+dist/

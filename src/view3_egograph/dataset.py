@@ -5,6 +5,23 @@ Khong can PyTorch Geometric: batch = noi cac do thi nho, chi so canh duoc cong o
 Dau ra collate_fn (khoa 'v3_*' de ghep vao fusion sau nay):
   v3_x [N, NODE_DIM], v3_edge_index [2, E] (chi so toan cuc), v3_edge_attr [E, EDGE_DIM], v3_edge_ch [E],
   v3_batch [N] (do thi cua tung nut), v3_center [B] (chi so nut tam), has_v3 [B] (co >= 1 doi tac)
+
+Dac trung nut `truncated` (cot TRUNCATED_COL) bi DAT = 0 khi nap (mac dinh, drop_truncated=True) vi:
+  1. Ro ri tuong lai: co duoc gan 1 lan cho moi doi tac theo lich su den t* LON NHAT trong cac vi tam
+     co chung doi tac do (v00_collect_neighbors.collect_one / neighbor_store.meta), roi dung cho moi vi tam,
+     ke ca vi co t* som hon -> vi pham point-in-time.
+  2. Duong tat phu thuoc cach thu du lieu: co = 1 nghia la "> --max-records ban ghi" (nguong do minh dat
+     luc thu); trunc_share cua BE ~0.76-0.80, cua P ~0.33-0.45.
+Nhom 6 dac trung nut "do pho bien cua doi tac" (POPULARITY_FEATS: log_n_tx, log_deg_in, log_deg_out,
+log_val_in_eth, log_val_out_eth, log_active_days) cung bi DAT = 0 khi nap (mac dinh, drop_popularity=True) vi:
+  chan doan cho thay View 3 chu yeu dua vao viec doi tac "quen hay la": phep dem doi tac chung (khong mo hinh)
+  da dat PR-AUC 0.91-0.92 o ca 3 bo, va Fusion 123 don alpha ~ 0.99 vao View 3.
+  drop_popularity=False (--keep-popularity / --v3-keep-popularity) = bien the giu nguyen, ket qua hau to _v3pop.
+
+Ban chinh con dung 7 dac trung nut: is_center, has_history, log_age_days, share_erc20, share_internal,
+err_rate, is_contract. Dac trung CANH (EDGE_FEATS) giu nguyen. File .npz KHONG bi sua (chi sua ban sao trong
+bo nho). Kich thuoc x van la NODE_DIM = 14 (7 cot co gia tri + 7 cot hang 0); cot hang 0 co do lech chuan 0
+-> fit_scaler doi thanh 1 nen khong chia cho 0. drop_truncated=False / drop_popularity=False de chay ablation.
 """
 from __future__ import annotations
 
@@ -15,7 +32,11 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from src.view3_egograph.common import EDGE_DIM, NODE_DIM
+from src.view3_egograph.common import EDGE_DIM, NODE_DIM, NODE_FEATS
+
+TRUNCATED_COL = NODE_FEATS.index("truncated")   # = 13
+POPULARITY_FEATS = ["log_n_tx", "log_deg_in", "log_deg_out", "log_val_in_eth", "log_val_out_eth", "log_active_days"]
+POPULARITY_COLS = [NODE_FEATS.index(f) for f in POPULARITY_FEATS]
 
 # cot nhi phan / ty le: khong chuan hoa
 NODE_BINARY = [0, 1, 8, 9, 11, 12, 13]
@@ -23,11 +44,20 @@ EDGE_BINARY = [5, 6, 7, 8, 9, 10, 11]
 
 
 class View3GraphStore:
-    def __init__(self, npz_path: str | Path):
+    def __init__(self, npz_path: str | Path, drop_truncated: bool = True, drop_popularity: bool = True):
         z = dict(np.load(npz_path, allow_pickle=False))
         self.sample_ids = [str(s) for s in z["sample_id"]]
         self.pos = {s: i for i, s in enumerate(self.sample_ids)}
         self.x, self.ei, self.ea, self.ech = z["x"], z["edge_index"], z["edge_attr"], z["edge_ch"]
+        self.drop_truncated = bool(drop_truncated)
+        if self.drop_truncated:                              # ro ri tuong lai + duong tat thu du lieu (xem docstring)
+            self.x = self.x.copy()
+            self.x[:, TRUNCATED_COL] = 0.0
+        self.drop_popularity = bool(drop_popularity)
+        if self.drop_popularity:                             # duong tat "doi tac quen / la" (xem docstring)
+            if not self.drop_truncated:
+                self.x = self.x.copy()
+            self.x[:, POPULARITY_COLS] = 0.0
         self.nptr, self.eptr = z["node_ptr"], z["edge_ptr"]
         self.n_neighbors = z["n_neighbors"]
         self.node_mu = np.zeros(NODE_DIM, np.float32); self.node_sd = np.ones(NODE_DIM, np.float32)

@@ -32,6 +32,16 @@ MODEL_MARKERS = {
 }
 
 LABEL_COLORS = {"P": "#ec4647", "BE": "#257de0"}
+
+# Bieu do theo ke hoach (F1-F8): 4 o dau cua bang mau phan loai mac dinh, thu tu co dinh (khong xoay vong),
+# luon kem marker / kieu net rieng va chu giai (ma hoa phu cho nguoi mu mau).
+PLAN_MODEL_STYLE = {
+    "Fusion 123": {"color": "#257de0", "marker": "o", "ls": "-"},
+    "View 1 (1)": {"color": "#f47230", "marker": "s", "ls": "--"},
+    "View 2 (2)": {"color": "#00b894", "marker": "^", "ls": "-."},
+    "View 3 (3)": {"color": "#f2a600", "marker": "D", "ls": ":"},
+}
+PLAN_SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600"]
 LOSS_COLORS = {"pn": "#257de0", "nnpu": "#f47230"}
 LOSS_MARKERS = {"pn": "o", "nnpu": "s"}
 SET_COLORS = {"A": "#257de0", "B": "#f47230", "C": "#00b894"}
@@ -87,11 +97,11 @@ def apply_style() -> None:
     })
 
 
-def save_figure(fig: plt.Figure, out_base: Path) -> list[str]:
+def save_figure(fig: plt.Figure, out_base: Path, dpi: int = 300) -> list[str]:
     out_base.parent.mkdir(parents=True, exist_ok=True)
     png_p = out_base.with_suffix(".png")
     pdf_p = out_base.with_suffix(".pdf")
-    fig.savefig(png_p, dpi=300, bbox_inches="tight")
+    fig.savefig(png_p, dpi=dpi, bbox_inches="tight")
     fig.savefig(pdf_p, bbox_inches="tight")
     plt.close(fig)
     return [png_p.as_posix(), pdf_p.as_posix()]

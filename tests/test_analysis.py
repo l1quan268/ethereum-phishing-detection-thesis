@@ -296,8 +296,8 @@ def test_collect_tables_and_figures_full_synthetic(tmp_path):
     from src.analysis import make_figures as mf_mod, make_tables as mt_mod
     t_cli = tmp_path / "reports/results/tables_cli"
     f_cli = tmp_path / "reports/results/figures_cli"
-    assert mt_mod.main(["--set", "A", "--root", str(tmp_path), "--out-dir", str(t_cli)]) == 0
-    assert mf_mod.main(["--only", "rq1,rq2,rq3", "--set", "A", "--root", str(tmp_path), "--out-dir", str(f_cli)]) == 0
+    assert mt_mod.main(["--legacy", "--set", "A", "--root", str(tmp_path), "--out-dir", str(t_cli)]) == 0
+    assert mf_mod.main(["--legacy", "--only", "rq1,rq2,rq3", "--set", "A", "--root", str(tmp_path), "--out-dir", str(f_cli)]) == 0
     assert (t_cli / "T8_subgroup_pr_auc_set_A.csv").exists()
     assert (f_cli / "rq1/R1-2_monthly_test.png").exists()
     assert (f_cli / "rq2/R2-4_reliability_c025.png").exists()

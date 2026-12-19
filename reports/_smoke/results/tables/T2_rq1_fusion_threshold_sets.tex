@@ -1,0 +1,15 @@
+\begin{table}[htbp]
+\centering
+\caption{Bảng 2 --- Fusion 123 tại ngưỡng thực tế và qua 3 bộ (10m\_full, c = 1.0, PN-count)}
+\begin{tabular}{lllllll}
+\toprule
+Bộ & PR-AUC (Val) & PR-AUC (Test) & $\Delta$ (Test $-$ Val) & Macro-F1 (t\_val) & Recall\_P (t\_val) & ECE $\downarrow$ \\
+\midrule
+A --- Random (mốc) & --- & --- & --- & --- & --- & --- \\
+A & 0.982 & 0.984 & +0.002 & 0.944 & 0.947 & 0.060 \\
+B & --- & --- & --- & --- & --- & --- \\
+C & --- & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\footnotesize t\_val = ngưỡng Macro-F1 tốt nhất trên Val; ECE 10 bins trên xác suất thô.}
+\end{table}

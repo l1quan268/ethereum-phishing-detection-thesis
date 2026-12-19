@@ -196,12 +196,14 @@ class PUTrainer:
             "epochs_run": ep if not self.cfg.fixed_epochs else epochs,
             "nnpu_back_steps": n_back,
             "secs": secs,
-            "val_pr_auc": round(val_mt["pr_auc"], 6),
-            "val_roc_auc": round(val_mt["roc_auc"], 6),
-            "val_macro_f1_tval": round(val_mt["macro_f1_tval"], 6),
+            "device": str(dev),
+            # Chi so KHONG lam tron: tinh lai tu file du doan phai khop (< 1e-9)
+            "val_pr_auc": float(val_mt["pr_auc"]),
+            "val_roc_auc": float(val_mt["roc_auc"]),
+            "val_macro_f1_tval": float(val_mt["macro_f1_tval"]),
         }
         for k, v in test_mt.items():
-            row[k] = round(v, 6) if isinstance(v, float) and np.isfinite(v) else v
+            row[k] = float(v) if isinstance(v, (float, np.floating)) else v
 
         return {
             "metrics": row,

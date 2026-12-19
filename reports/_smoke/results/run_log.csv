@@ -1,0 +1,8 @@
+time,part,set,cutoff,split_mode,view_combination,loss,pn_weight,c,seed,prior_mode,feature_config,v3_tag,v3_drop_truncated,v3_drop_popularity,status,seconds,pr_auc,best_epoch,message
+2026-12-19 11:51:45,rq1,A,10m_full,temporal,123,pn,count,1.0,0,formula,no_age_rec,B_k64,True,,ok,22.82,0.9836999156854651,2,
+2026-12-19 11:51:47,rq1,A,10m_full,temporal,1,pn,count,1.0,0,formula,no_age_rec,,,,ok,1.94,0.949322768110636,2,
+2026-12-19 11:52:01,rq1,A,10m_full,temporal,2,pn,count,1.0,0,formula,no_age_rec,,,,ok,14.58,0.9020971403936134,2,
+2026-12-19 11:52:08,rq1,A,10m_full,temporal,3,pn,count,1.0,0,formula,no_age_rec,B_k64,True,,ok,6.16,0.9872444804912289,2,
+2026-12-19 11:52:22,rq3,A,10m_full,temporal,12,pn,count,1.0,0,formula,no_age_rec,,,,ok,14.08,0.9549550397635603,2,
+2026-12-19 11:52:28,rq3,A,10m_full,temporal,13,pn,count,1.0,0,formula,no_age_rec,B_k64,True,,ok,6.48,0.9801223196804336,2,
+2026-12-19 12:48:35,rq1,A,10m_full,temporal,123,pn,count,1.0,0,formula,no_age_rec,B_k64,True,True,ok,23.16,0.9840819238888651,2,

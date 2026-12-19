@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Bảng 4 --- Ảnh hưởng lên quyết định và xác suất của Fusion 123 (10m\_full, Bộ A và B)}
+\begin{tabular}{llllll}
+\toprule
+Bộ & Cấu hình & PR-AUC & Recall\_P & Precision\_P & ECE $\downarrow$ \\
+\midrule
+A & c = 1.0 $\cdot$ PN & 0.984 & 0.947 & 0.909 & 0.060 \\
+A & c = 0.25 $\cdot$ PN & --- & --- & --- & --- \\
+A & c = 0.25 $\cdot$ nnPU & --- & --- & --- & --- \\
+B & c = 1.0 $\cdot$ PN & --- & --- & --- & --- \\
+B & c = 0.25 $\cdot$ PN & --- & --- & --- & --- \\
+B & c = 0.25 $\cdot$ nnPU & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\footnotesize Recall\_P, Precision\_P tại t\_val; ECE 10 bins trên xác suất thô.}
+\end{table}

@@ -44,6 +44,8 @@ EXTRA_COLUMNS = [
     "alpha_v2_mean",
     "alpha_v3_mean",
     "v3_level",
+    "v3_drop_truncated",   # True = bo dac trung nut truncated (mac dinh); False = ablation; NaN = khong dung do thi V3
+    "v3_drop_popularity",  # True = bo 6 dac trung do pho bien doi tac (mac dinh); False = bien the _v3pop
 ]
 
 KEY_COLUMNS = [
@@ -57,6 +59,8 @@ KEY_COLUMNS = [
     "seed",
     "loss",
     "pn_weight",
+    "v3_drop_truncated",   # ablation View 3 co/khong truncated khong bi coi la trung khoa
+    "v3_drop_popularity",  # bien the giu / bo do pho bien doi tac la 2 lan chay khac nhau
 ]
 
 ALL_COLUMNS = MANDATORY_COLUMNS + EXTRA_COLUMNS

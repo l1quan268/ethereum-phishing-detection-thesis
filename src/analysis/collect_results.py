@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
 """
-Gop ket qua moi lan chay (View 1/2/3 + Fusion) ve mot schema chung, khu trung theo khoa
-(giu ban moi nhat theo mtime), kiem tra do phu RQ1-RQ3, va tao chi muc predictions.
+Gop ket qua thuc nghiem.
+
+Mac dinh (ke hoach docs/KE_HOACH_BANG_KET_QUA_RQ1_RQ3.md): --root la thu muc bao cao (mac dinh reports/),
+doc <root>/fusion/fusion_*.csv do train_fusion / scripts/run_experiments.py ghi (to hop 1/2/3 la goc nhin don le
+trong cung khung Fusion), anh xa cutoff -> window, gan ten mo hinh hien thi, khu trung theo khoa, va ghi:
+  <root>/results/plan_runs.csv        moi lan chay (co cot window, model_label, in_plan)
+  <root>/results/coverage_missing.csv o con thieu so voi ma tran 180 lan chay
+  python -m src.analysis.collect_results --root reports/_smoke
+
+--legacy: hanh vi cu (--root = thu muc repo, gop View 1/2/3 rieng + Fusion vao master_runs.csv, coverage.csv).
 """
 from __future__ import annotations
 
@@ -24,6 +32,20 @@ from src.analysis import (  # noqa: E402
     RQ1_TEMPORAL_CUTOFFS,
     RQ2_RATES,
     RQ3_COMBOS,
+)
+
+from src.analysis.experiment_plan import (  # noqa: E402
+    COMBO_LABELS,
+    FEATURE_CONFIG,
+    PN_WEIGHT,
+    PRIOR_MODE,
+    V3_TAG,
+    build_matrix,
+    cutoff_to_window,
+    frame_keys,
+    norm_bool_str,
+    norm_combo,
+    norm_str,
 )
 
 V1_MODEL_MAP = {"lr": "LR", "xgb": "XGB", "mlp": "MLP_V1"}
@@ -197,7 +219,12 @@ def _load_view3(root: Path) -> list[pd.DataFrame]:
         out["model"] = "GAT_V3"
         out["view_combination"] = "3"
         if "level" in df.columns and "k" in df.columns:
-            out["feature_config"] = [f"{lv}_k{int(k)}" for lv, k in zip(df["level"], df["k"])]
+            base_cfg = [f"{lv}_k{int(k)}" for lv, k in zip(df["level"], df["k"])]
+            if "feature_config" in df.columns:          # file moi: B_k64 | B_k64_trunc (ablation)
+                out["feature_config"] = [fc if isinstance(fc, str) and fc else b
+                                         for fc, b in zip(df["feature_config"], base_cfg)]
+            else:
+                out["feature_config"] = base_cfg
             out["v3_level"] = df["level"].astype(str).values
         if "prior_value" not in df.columns and "prior" in df.columns:
             out["prior_value"] = df["prior"].values
@@ -262,6 +289,11 @@ def collect_master_runs(root: Path, gru_from_fusion: bool = True) -> tuple[pd.Da
     for col in ("set", "model", "view_combination", "feature_config", "split_mode", "cutoff", "loss", "pn_weight"):
         df[col] = df[col].fillna("").astype(str).str.strip()
     df["view_combination"] = df["view_combination"].map(_norm_combo)
+    # v3_drop_truncated -> "True" / "False" / "" (khong dung do thi View 3) de khoa on dinh
+    for _col in ("v3_drop_truncated", "v3_drop_popularity"):
+        _v3d = df[_col].astype(str).str.strip().str.lower()
+        df[_col] = np.where(_v3d.isin(["true", "1", "1.0"]), "True",
+                            np.where(_v3d.isin(["false", "0", "0.0"]), "False", ""))
     df["c"] = pd.to_numeric(df["c"], errors="coerce").round(4)
     df["seed"] = pd.to_numeric(df["seed"], errors="coerce").astype("Int64")
 
@@ -292,11 +324,29 @@ def collect_master_runs(root: Path, gru_from_fusion: bool = True) -> tuple[pd.Da
     return df[ALL_COLUMNS], warnings
 
 
+def _is_trunc_ablation(df: pd.DataFrame) -> pd.Series:
+    """True voi lan chay giu dac trung nut truncated (v3_drop_truncated = False); NaN/True -> False."""
+    if "v3_drop_truncated" not in df.columns:
+        return pd.Series(False, index=df.index)
+    return df["v3_drop_truncated"].astype(str).str.strip().str.lower().isin(["false", "0", "0.0"])
+
+
+def _is_pop_variant(df: pd.DataFrame) -> pd.Series:
+    """True voi lan chay giu 6 dac trung do pho bien doi tac (v3_drop_popularity = False); NaN/True -> False."""
+    if "v3_drop_popularity" not in df.columns:
+        return pd.Series(False, index=df.index)
+    return df["v3_drop_popularity"].astype(str).str.strip().str.lower().isin(["false", "0", "0.0"])
+
+
 def _primary_mask(df: pd.DataFrame) -> pd.Series:
     return (
-        ((df["model"].isin(["LR", "XGB", "MLP_V1", "Fusion"])) & (df["feature_config"] == "no_age_rec"))
-        | ((df["model"] == "GRU_V2") & (df["feature_config"].isin(["fusion_combo2", "extended_dup1"])))
-        | ((df["model"] == "GAT_V3") & (df["feature_config"] == "B_k64"))
+        (
+            ((df["model"].isin(["LR", "XGB", "MLP_V1", "Fusion"])) & (df["feature_config"] == "no_age_rec"))
+            | ((df["model"] == "GRU_V2") & (df["feature_config"].isin(["fusion_combo2", "extended_dup1"])))
+            | ((df["model"] == "GAT_V3") & (df["feature_config"] == "B_k64"))
+        )
+        & ~_is_trunc_ablation(df)
+        & ~_is_pop_variant(df)
     )
 
 
@@ -463,15 +513,110 @@ def run_collect(
     return master, coverage, preds_idx
 
 
+# ===================================================================== ke hoach RQ1-RQ3
+def load_plan_runs(report_root: Path) -> pd.DataFrame:
+    """
+    Doc <report_root>/fusion/fusion_*.csv. Them: window (temporal_default/10m_full -> 10m_full, random_seedK -> Random),
+    model_label (View 1 (1) ... Fusion 123), run_key, in_plan (dung giao thuc cua ke hoach va do pipeline moi ghi).
+    Khu trung theo khoa: giu dong moi nhat (mtime file, thu tu dong).
+    """
+    fdir = Path(report_root) / "fusion"
+    frames = []
+    for p in sorted(fdir.glob("fusion_*.csv")) if fdir.exists() else []:
+        try:
+            df = pd.read_csv(p)
+        except pd.errors.EmptyDataError:
+            continue
+        if df.empty or "view_combination" not in df.columns:
+            continue
+        df["source_file"] = p.name
+        df["_mtime"] = float(p.stat().st_mtime)
+        df["_row"] = np.arange(len(df))
+        frames.append(df)
+    if not frames:
+        return pd.DataFrame(columns=["set", "cutoff", "window", "view_combination", "model_label", "loss", "c",
+                                     "seed", "pr_auc", "run_key", "in_plan"])
+    df = pd.concat(frames, ignore_index=True)
+    df["view_combination"] = df["view_combination"].map(norm_combo)
+    if "feature_config" not in df.columns:
+        df["feature_config"] = np.nan
+    if "feature_setting" in df.columns:
+        df["feature_config"] = df["feature_config"].where(df["feature_config"].notna(), df["feature_setting"])
+    for col in ("v3_tag", "v3_drop_truncated", "v3_drop_popularity", "preds_file", "prior_mode", "pn_weight", "split_mode"):
+        if col not in df.columns:
+            df[col] = np.nan
+    df["run_key"] = ["|".join(k) for k in frame_keys(df)]
+    df = df.sort_values(["_mtime", "source_file", "_row"], kind="mergesort")
+    df = df.drop_duplicates("run_key", keep="last")
+    df["window"] = df["cutoff"].map(cutoff_to_window)
+    df["model_label"] = df["view_combination"].map(lambda c: COMBO_LABELS.get(c, f"Fusion {c}"))
+    df["c"] = pd.to_numeric(df["c"], errors="coerce").astype(float)
+    df["seed"] = pd.to_numeric(df["seed"], errors="coerce").astype("Int64")
+    has3 = df["view_combination"].str.contains("3")
+    v3_ok = ~has3 | ((df["v3_tag"].map(norm_str) == V3_TAG) & (df["v3_drop_truncated"].map(norm_bool_str) == "True")
+                     & (df["v3_drop_popularity"].map(norm_bool_str) == "True"))
+    pw = df["pn_weight"].map(norm_str)
+    df["in_plan"] = (
+        (df["feature_config"].map(norm_str) == FEATURE_CONFIG)
+        & (df["prior_mode"].map(norm_str) == PRIOR_MODE)
+        & (((df["loss"] == "pn") & (pw == PN_WEIGHT)) | (df["loss"] == "nnpu"))
+        & v3_ok
+        & df["preds_file"].map(norm_str).ne("")                # pipeline moi (co du doan tung mau)
+    )
+    return df.drop(columns=["_mtime", "_row"]).sort_values(["set", "cutoff", "view_combination", "loss", "c", "seed"]).reset_index(drop=True)
+
+
+def build_coverage_missing(plan_runs: pd.DataFrame, sets=None) -> pd.DataFrame:
+    """Cac lan chay cua ma tran 180 chua co ket qua dung giao thuc."""
+    done = set(plan_runs.loc[plan_runs["in_plan"], "run_key"]) if not plan_runs.empty else set()
+    rows = []
+    for r in build_matrix(sets=sets):
+        if "|".join(r.key()) not in done:
+            rows.append({"part": r.part.upper(), "set": r.set, "window": r.window, "cutoff": r.cutoff,
+                         "view_combination": r.combo, "model_label": COMBO_LABELS[r.combo],
+                         "loss": r.loss, "c": r.c, "seed": r.seed})
+    return pd.DataFrame(rows, columns=["part", "set", "window", "cutoff", "view_combination", "model_label",
+                                       "loss", "c", "seed"])
+
+
+def run_plan_collect(report_root: Path, out_dir: Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    out_dir = Path(out_dir) if out_dir else Path(report_root) / "results"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    runs = load_plan_runs(report_root)
+    missing = build_coverage_missing(runs)
+    runs.to_csv(out_dir / "plan_runs.csv", index=False)
+    missing.to_csv(out_dir / "coverage_missing.csv", index=False)
+    return runs, missing
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--root", default=str(ROOT), help="Thu muc goc repo")
-    ap.add_argument("--out-dir", default=None, help="Mac dinh <root>/reports/results")
+    for _s in (sys.stdout, sys.stderr):
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", default=None, help="thu muc bao cao (mac dinh reports/); voi --legacy: thu muc repo")
+    ap.add_argument("--out-dir", default=None, help="Mac dinh <root>/results (legacy: <root>/reports/results)")
+    ap.add_argument("--legacy", action="store_true", help="pipeline cu: View 1/2/3 rieng + Fusion -> master_runs")
     ap.add_argument("--legacy-gru-v2", action="store_true",
-                    help="Doc GRU_V2 tu reports/view2/v02_*.csv cu thay vi Fusion combo 2")
+                    help="(voi --legacy) Doc GRU_V2 tu reports/view2/v02_*.csv cu thay vi Fusion combo 2")
     a = ap.parse_args(argv)
 
-    root = Path(a.root).resolve()
+    if not a.legacy:
+        root = Path(a.root).resolve() if a.root else (ROOT / "reports")
+        runs, missing = run_plan_collect(root, a.out_dir)
+        n_plan = int(runs["in_plan"].sum()) if not runs.empty else 0
+        n_total = len(build_matrix())
+        out = Path(a.out_dir) if a.out_dir else root / "results"
+        print(f"[collect] {len(runs)} lan chay doc tu {root.as_posix()}/fusion ({n_plan} dung giao thuc ke hoach) "
+              f"-> {(out / 'plan_runs.csv').as_posix()}")
+        print(f"[collect] con thieu {len(missing)} / {n_total} lan chay -> {(out / 'coverage_missing.csv').as_posix()}")
+        if not missing.empty:
+            print(missing.groupby(["part", "set"]).size().rename("n_missing").to_string())
+        return 0
+
+    root = Path(a.root).resolve() if a.root else ROOT
     out_dir = Path(a.out_dir) if a.out_dir else (root / "reports/results")
     if not out_dir.is_absolute():
         out_dir = root / out_dir

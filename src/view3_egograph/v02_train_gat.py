@@ -131,6 +131,10 @@ def main(argv=None):
     ap.add_argument("--patience", type=int, default=20)
     ap.add_argument("--fixed-epochs", type=int, default=0)
     ap.add_argument("--save-emb", action="store_true")
+    ap.add_argument("--keep-truncated", action="store_true",
+                    help="ablation: giu dac trung nut truncated (mac dinh bo vi ro ri tuong lai)")
+    ap.add_argument("--keep-popularity", action="store_true",
+                    help="bien the: giu 6 dac trung nut do pho bien doi tac (mac dinh bo; ket qua hau to _v3pop)")
     ap.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
     ap.add_argument("--data-dir", default=str(ROOT / "data/processed/view3"))
     ap.add_argument("--out-dir", default=None, help="thu muc ghi predictions/emb (mac dinh trong --data-dir)")
@@ -143,7 +147,11 @@ def main(argv=None):
 
     tag = f"{a.level}_k{a.k}"
     d = Path(a.data_dir) / tag / f"set_{a.set}"
-    store = View3GraphStore(d / "view3_graphs.npz")
+    drop_trunc = not a.keep_truncated
+    drop_pop = not a.keep_popularity
+    cfg_suffix = ("" if drop_trunc else "_trunc") + ("" if drop_pop else "_v3pop")   # bien the khong de len ket qua chinh
+    feature_config = f"{tag}{cfg_suffix}"
+    store = View3GraphStore(d / "view3_graphs.npz", drop_truncated=drop_trunc, drop_popularity=drop_pop)
     ev = load_eval_labels(a.set)[["sample_id", "group_id", "split", "y_true"]].drop_duplicates("sample_id")
     ev["sample_id"] = ev["sample_id"].astype(str)
     cutoff = a.cutoff or (Path(a.split_file).stem if a.split_file else "benchmark_default")
@@ -160,10 +168,11 @@ def main(argv=None):
     store.fit_scaler([s for s, m in zip(ids, tr) if m])                       # chuan hoa CHI tren Train
     split_mode = "random" if cutoff.startswith("random") else "temporal"
     dev = _resolve_device(a.device)
-    print(f"View 3 | bo {a.set} | {tag} | {cutoff} | {len(ids)} vi | device={dev} | torch {torch.__version__}")
+    print(f"View 3 | bo {a.set} | {feature_config} | drop_truncated={drop_trunc} | drop_popularity={drop_pop} | {cutoff} | {len(ids)} vi | device={dev} | torch {torch.__version__}")
 
     rows, preds = [], []
-    out = (Path(a.out_dir) / tag / f"set_{a.set}" / "preds" / cutoff) if a.out_dir else (d / "preds" / cutoff)
+    pdir = f"{cutoff}{cfg_suffix}"
+    out = (Path(a.out_dir) / tag / f"set_{a.set}" / "preds" / pdir) if a.out_dir else (d / "preds" / pdir)
     for c in [float(x) for x in a.label_rates.split(",")]:
         for seed in [int(x) for x in a.seeds.split(",")]:
             if a.split_file:
@@ -184,6 +193,8 @@ def main(argv=None):
                 val_mt = evaluate_logits(y[va], z[va], t_val)
                 mt = evaluate_logits(y[te], z[te], t_val)
                 rows.append({"view_combination": "3", "set": a.set, "level": a.level, "k": a.k,
+                             "feature_config": feature_config, "v3_drop_truncated": drop_trunc,
+                             "v3_drop_popularity": drop_pop,
                              "split_mode": split_mode, "cutoff": cutoff, "c": c, "seed": seed, "loss": loss,
                              "pn_weight": a.pn_weight if loss == "pn" else "-",
                              "prior_mode": a.prior_mode if loss == "nnpu" else "none_pn",
@@ -195,7 +206,9 @@ def main(argv=None):
                       f"PR-AUC={mt['pr_auc']:.3f} MacroF1={mt['macro_f1_tval']:.3f} ({rows[-1]['secs']}s)", flush=True)
                 preds.append(pd.DataFrame({"sample_id": ids, "split": splits, "y_true": y, "score_logit": z,
                                            "score_prob": sigmoid(z), "c": c, "seed": seed, "loss": loss,
-                                           "cutoff": cutoff, "view_combination": "3"}))
+                                           "cutoff": cutoff, "view_combination": "3",
+                                           "feature_config": feature_config, "v3_drop_truncated": drop_trunc,
+                                           "v3_drop_popularity": drop_pop}))
                 if a.save_emb:
                     out.mkdir(parents=True, exist_ok=True)
                     np.savez_compressed(out / f"emb_c{c}_s{seed}_{loss}.npz", sample_id=np.asarray(ids),
@@ -203,7 +216,7 @@ def main(argv=None):
                                         has_v3=np.asarray([store.n_neighbors[store.pos[s]] > 0 for s in ids]))
 
     rep = Path(a.report_dir); rep.mkdir(parents=True, exist_ok=True)
-    f = rep / f"v02_{tag}_{a.set}_{cutoff}.csv"
+    f = rep / f"v02_{feature_config}_{a.set}_{cutoff}.csv"
     R = pd.DataFrame(rows)
     key = ["view_combination", "split_mode", "cutoff", "c", "seed", "loss", "pn_weight"]
     if f.exists():

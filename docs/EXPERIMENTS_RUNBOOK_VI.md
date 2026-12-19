@@ -248,8 +248,53 @@ Tại thư mục gốc repo trên máy local (PowerShell):
 # 1. Giai nen dung cau truc reports/ va data/processed/ vao goc repo (khong dong toi samples_*.csv)
 Expand-Archive -Path "$env:USERPROFILE\Downloads\kaggle_results.zip" -DestinationPath . -Force
 
-# 2. Chay pipeline tong hop bang & bieu do (theo TASK_results_tables_figures.md)
-.\.venv\Scripts\python.exe -m scripts.run --name results_collect --outputs reports/results/master_runs.csv -- src.analysis.collect_results
-.\.venv\Scripts\python.exe -m scripts.run --name results_tables  --outputs reports/results/tables -- src.analysis.make_tables --set A
-.\.venv\Scripts\python.exe -m scripts.run --name results_figures --outputs reports/results/figures -- src.analysis.make_figures --only eda,rq1,rq2,rq3 --set A
+# 2. Bang 0-6 va F1-F8 theo docs/KE_HOACH_BANG_KET_QUA_RQ1_RQ3.md (xem muc 4)
+.\.venv\Scripts\python.exe -m src.analysis.collect_results --root reports
+.\.venv\Scripts\python.exe -m src.analysis.make_tables --root reports
+.\.venv\Scripts\python.exe -m src.analysis.make_figures --root reports
+# Bang / hinh cu (T0-T8, E1-E6, R1-1..R3-5 tu master_runs.csv): them --legacy (--root = thu muc repo)
 ```
+
+---
+
+## 4. Ma trận 180 lần chạy theo kế hoạch bảng (`docs/KE_HOACH_BANG_KET_QUA_RQ1_RQ3.md`)
+
+### 4.1. File chia theo cửa sổ
+
+`python -m scripts.benchmark.build_fixed_eval_splits --sets A B C` sinh trong `data/processed/splits/set_{A,B,C}/`:
+
+| File | Train (t*) | Ghi chú |
+|---|---|---|
+| `10m_full.csv` | 03–12/2023 | **Bản sao từng byte của `temporal_default.csv`** (chỉ để tên thống nhất). Kết quả cũ ghi `cutoff = temporal_default` và kết quả mới ghi `10m_full` đều được `collect_results` quy về cửa sổ `10m_full`. Chuỗi View 2 của `10m_full` dùng chung thư mục `view2/extended_dup1/temporal_default/` (alias trong `SPLIT_ALIASES`, có kiểm tra cột `split` trùng file chia). |
+| `6m_recent.csv` | 07–12/2023 | Sinh từ `temporal_default.csv`: Val/Test giữ nguyên từng dòng, mẫu Train ngoài cửa sổ có `split = drop` (không huấn luyện, không đánh giá). |
+| `4m_recent.csv` | 09–12/2023 | như trên |
+| `4m_early.csv` | 03–06/2023 | như trên |
+
+Script không ghi đè file đã có nếu nội dung khác, kiểm tra Val/Test trùng `temporal_default`, Train nằm trong cửa sổ và không tách `group_id`, rồi in và lưu Bảng 0 (`reports/results/tables/T0_data_sizes.csv`). Các file `fixed_eval_train_*.csv` cũ có cùng cách gán `split` với các file mới.
+
+Chuỗi View 2 cần riêng cho từng file chia (vocab và ngưỡng chia giỏ chỉ fit trên Train):
+```powershell
+foreach ($w in "6m_recent","4m_recent","4m_early") { .\.venv\Scripts\python.exe -m src.view2_sequence.v01_build_sequences --set A --split-file data/processed/splits/set_A/$w.csv }
+```
+`train_fusion` báo lỗi nếu thiếu thư mục chuỗi của file chia, và nếu cột `split` trong `view2_index.csv` khác file chia.
+
+### 4.2. Chạy ma trận
+
+```powershell
+python scripts/run_experiments.py --part all --dry-run          # danh sach 180 lan chay + kiem tra dau vao
+python scripts/run_experiments.py --part rq1 --sets A --device cuda
+# Kaggle: --data-root <repo da lien ket du lieu> --report-root /kaggle/working/reports --out-root /kaggle/working/out
+```
+
+- Mọi lần chạy đi qua `src/fusion/train_fusion.py` (`FusionRunner`). Tổ hợp `1`, `2`, `3` là các góc nhìn đơn lẻ trong cùng khung Fusion.
+- Giao thức cố định: PN-count, prior `formula`, batch nnPU phân tầng, tối đa 200 epoch với patience 20, `no_age_rec`, View 3 `B_k64` (bỏ `truncated` và 6 đặc trưng độ phổ biến của đối tác; biến thể giữ lại dùng `--v3-keep-popularity`, hậu tố `_v3pop`).
+- Chạy tiếp được khi bị ngắt: một khóa đã có trong `<report-root>/fusion/fusion_<X>_<cutoff>.csv` thì bỏ qua. Chỉ tính các dòng do pipeline mới ghi (có `preds_file`); dòng cũ sẽ được chạy lại và thay thế.
+- Đầu ra:
+  - mỗi lần chạy 1 dòng kết quả, gồm khóa, các chỉ số Test tại `t_val` và tại 0.5, ECE/Brier, các chỉ số Val, `n_*`, `train_seconds`, `device`;
+  - 1 file dự đoán `<out-root>/fusion/set_<X>/<cutoff>/preds/*.parquet`;
+  - `reports/results/run_log.csv` và `reports/results/sample_meta_<X>.csv`.
+- `--fixed-epochs 2` chỉ dùng cho smoke test, và chỉ ghi vào `reports/_smoke`.
+
+### 4.3. Bảng và hình
+
+`collect_results` ghi `plan_runs.csv` và `coverage_missing.csv` (các ô còn thiếu so với ma trận). `make_tables` sinh `T0`–`T6` dưới dạng `.csv`, `.md` và `.tex`; ô thiếu ghi `—`. `make_figures` sinh `F1`–`F8` dưới dạng `.png` (200 dpi) và `.pdf`. Khoảng tin cậy bootstrap theo `group_id`: `src.analysis.make_tables.bootstrap_ci`.

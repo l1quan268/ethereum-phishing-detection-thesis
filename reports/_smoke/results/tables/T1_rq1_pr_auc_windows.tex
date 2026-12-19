@@ -1,0 +1,15 @@
+\begin{table}[htbp]
+\centering
+\caption{Bảng 1 --- PR-AUC theo cách chia và cửa sổ huấn luyện (Bộ A, c = 1.0, PN-count)}
+\begin{tabular}{llllllll}
+\toprule
+Mô hình & Random & 10m\_full & 6m\_recent & 4m\_recent & 4m\_early & $\Delta$\_random & $\Delta$\_decay \\
+\midrule
+View 1 (1) & --- & 0.949 & --- & --- & --- & --- & --- \\
+View 2 (2) & --- & 0.902 & --- & --- & --- & --- & --- \\
+View 3 (3) & --- & 0.987 & --- & --- & --- & --- & --- \\
+Fusion 123 & --- & 0.984 & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}{\footnotesize $\Delta$\_random = 10m\_full $-$ Random; $\Delta$\_decay = 4m\_recent $-$ 4m\_early (ghép cặp theo seed; Random = trung bình 3 lần chia cùng seed).}
+\end{table}

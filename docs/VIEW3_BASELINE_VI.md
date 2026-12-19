@@ -143,6 +143,34 @@ Trong phạm vi 1-hop có hai mức đặc trưng:
 
 **Nút tâm:** vector học được cố định (không dùng đặc trưng View 1, để tránh trùng thông tin giữa các View).
 
+#### Đặc trưng `truncated` bị bỏ khi nạp dữ liệu
+
+`View3GraphStore` (mặc định `drop_truncated=True`) đặt cột `truncated` (chỉ số `TRUNCATED_COL = NODE_FEATS.index("truncated")`, tức 13) về 0 ngay khi nạp, trên bản sao trong bộ nhớ. File `view3_graphs.npz` không bị sửa, không cần dựng lại đồ thị hay thu lại dữ liệu. Có hai lý do:
+
+1. **Rò rỉ tương lai.** Cờ được gán một lần cho mỗi đối tác, theo lịch sử tính đến t\* **lớn nhất** trong các ví tâm có chung đối tác đó (`v00_collect_neighbors.collect_one`, `neighbor_store.meta`). Sau đó cờ được dùng cho mọi ví tâm, kể cả ví có t\* sớm hơn, nên vi phạm nguyên tắc point-in-time.
+2. **Đường tắt phụ thuộc cách thu dữ liệu.** Cờ = 1 nghĩa là "có hơn `--max-records` bản ghi", một ngưỡng tự đặt lúc thu. Tỷ lệ đối tác bị cắt trung bình của BE khoảng 0,76–0,80, của P khoảng 0,33–0,45, nên mô hình có thể học ngưỡng thu thập thay vì hành vi.
+
+Nếu chỉ bỏ `truncated` (biến thể `--keep-popularity`), đặc trưng nút gồm 13 cột có giá trị và 1 cột hằng 0. Kích thước `x` vẫn là 14 (`NODE_DIM`). Cột `truncated` là nhị phân nên không bị chuẩn hóa; cột toàn 0 vẫn là 0.
+
+Chạy ablation giữ `truncated`:
+- View 3 riêng: `python -m src.view3_egograph.v02_train_gat ... --keep-truncated`. `feature_config` thành `B_k64_trunc`, file kết quả `reports/view3/v02_B_k64_trunc_<X>_<cutoff>.csv`, dự đoán ở `preds/<cutoff>_trunc/`.
+- Fusion: `python -m src.fusion.train_fusion ... --v3-keep-truncated`. Kết quả ghi vào `fusion_<X>_<cutoff>_v3trunc.csv` và `<out-dir>/set_<X>/<cutoff>_v3trunc/`. Cờ chỉ có tác dụng với đường `--v3-graphs` / `--v3-tag`, không ảnh hưởng `--v3-npz`.
+- Mỗi dòng kết quả có cột `v3_drop_truncated` (True/False; để trống khi combo không có View 3). `src.analysis` đưa cột này vào khóa và `_primary_mask` loại các lần chạy `v3_drop_truncated = False`.
+
+#### Nhóm "độ phổ biến của đối tác" bị bỏ khi nạp dữ liệu (bản chính)
+
+`View3GraphStore` (mặc định `drop_popularity=True`) đặt 6 cột `POPULARITY_FEATS` = `log_n_tx`, `log_deg_in`, `log_deg_out`, `log_val_in_eth`, `log_val_out_eth`, `log_active_days` (chỉ số `POPULARITY_COLS` = 3, 4, 5, 6, 7, 10, lấy theo tên từ `NODE_FEATS`) về 0 ngay khi nạp, trên bản sao trong bộ nhớ. File `view3_graphs.npz` không bị sửa.
+
+Lý do: các cột này đo mức "nổi tiếng" của đối tác (sàn, router, hợp đồng phổ biến). Chỉ riêng việc đếm số đối tác dùng chung giữa các ví đã đạt PR-AUC khoảng 0,91–0,92 trên Test (A 0,917; B 0,912; C 0,922), và trong Fusion 123 trọng số attention dồn gần hết cho View 3 (α_v3 ≈ 0,99). Nghĩa là View 3 có thể đang nhận dạng "ví này chạm vào những đối tác nào" thay vì hành vi giao dịch. Bỏ nhóm này buộc mô hình dựa vào cấu trúc cạnh và hành vi.
+
+Sau khi bỏ cả `truncated` lẫn nhóm độ phổ biến, đặc trưng nút đưa vào mô hình gồm **7 cột có giá trị** (`is_center`, `has_history`, `log_age_days`, `share_erc20`, `share_internal`, `err_rate`, `is_contract`) **và 7 cột hằng 0**. Kích thước `x` vẫn là 14. Các cột liên tục bị đặt về 0 có độ lệch chuẩn trên Train < 1e-6 nên `fit_scaler` đặt sd = 1, giá trị sau chuẩn hóa vẫn là 0 (không NaN). Đặc trưng cạnh (12 cột) giữ nguyên.
+
+Chạy biến thể giữ nhóm độ phổ biến (ablation):
+- View 3 riêng: `python -m src.view3_egograph.v02_train_gat ... --keep-popularity`. `feature_config` thành `B_k64_v3pop` (kết hợp với `--keep-truncated` thành `B_k64_trunc_v3pop`), dự đoán ở `preds/<cutoff>_v3pop/`.
+- Fusion: `python -m src.fusion.train_fusion ... --v3-keep-popularity`. Kết quả ghi vào `fusion_<X>_<cutoff>_v3pop.csv` và `<out-dir>/set_<X>/<cutoff>_v3pop/`. Dùng với `--v3-npz` thì cờ bị bỏ qua và có cảnh báo.
+- Ma trận: `python scripts/run_experiments.py ... --v3-keep-popularity` chỉ chạy các combo có View 3, file kết quả có hậu tố `_v3pop`.
+- Mỗi dòng kết quả, dự đoán và `run_log` có cột `v3_drop_popularity` (True/False; để trống khi combo không có View 3). Cột này nằm trong khóa (`RUN_KEY`, `KEY_COLUMNS`, `merge_run_reports.KEY`), nên hai lần chạy chỉ khác cờ này là hai lần chạy khác nhau. `_primary_mask` loại các dòng `v3_drop_popularity = False`. Kết quả cũ chưa có cột này không khớp khóa bản chính và sẽ được chạy lại.
+
 ### 7.5. Encoder
 
 ```text

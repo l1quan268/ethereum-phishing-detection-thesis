@@ -1,0 +1,175 @@
+part,set,window,cutoff,view_combination,model_label,loss,c,seed
+RQ1,A,10m_full,10m_full,1,View 1 (1),pn,1.0,1
+RQ1,A,10m_full,10m_full,1,View 1 (1),pn,1.0,2
+RQ1,A,10m_full,10m_full,2,View 2 (2),pn,1.0,1
+RQ1,A,10m_full,10m_full,2,View 2 (2),pn,1.0,2
+RQ1,A,10m_full,10m_full,3,View 3 (3),pn,1.0,1
+RQ1,A,10m_full,10m_full,3,View 3 (3),pn,1.0,2
+RQ1,A,10m_full,10m_full,123,Fusion 123,pn,1.0,1
+RQ1,A,10m_full,10m_full,123,Fusion 123,pn,1.0,2
+RQ1,A,6m_recent,6m_recent,1,View 1 (1),pn,1.0,0
+RQ1,A,6m_recent,6m_recent,1,View 1 (1),pn,1.0,1
+RQ1,A,6m_recent,6m_recent,1,View 1 (1),pn,1.0,2
+RQ1,A,6m_recent,6m_recent,2,View 2 (2),pn,1.0,0
+RQ1,A,6m_recent,6m_recent,2,View 2 (2),pn,1.0,1
+RQ1,A,6m_recent,6m_recent,2,View 2 (2),pn,1.0,2
+RQ1,A,6m_recent,6m_recent,3,View 3 (3),pn,1.0,0
+RQ1,A,6m_recent,6m_recent,3,View 3 (3),pn,1.0,1
+RQ1,A,6m_recent,6m_recent,3,View 3 (3),pn,1.0,2
+RQ1,A,6m_recent,6m_recent,123,Fusion 123,pn,1.0,0
+RQ1,A,6m_recent,6m_recent,123,Fusion 123,pn,1.0,1
+RQ1,A,6m_recent,6m_recent,123,Fusion 123,pn,1.0,2
+RQ1,A,4m_recent,4m_recent,1,View 1 (1),pn,1.0,0
+RQ1,A,4m_recent,4m_recent,1,View 1 (1),pn,1.0,1
+RQ1,A,4m_recent,4m_recent,1,View 1 (1),pn,1.0,2
+RQ1,A,4m_recent,4m_recent,2,View 2 (2),pn,1.0,0
+RQ1,A,4m_recent,4m_recent,2,View 2 (2),pn,1.0,1
+RQ1,A,4m_recent,4m_recent,2,View 2 (2),pn,1.0,2
+RQ1,A,4m_recent,4m_recent,3,View 3 (3),pn,1.0,0
+RQ1,A,4m_recent,4m_recent,3,View 3 (3),pn,1.0,1
+RQ1,A,4m_recent,4m_recent,3,View 3 (3),pn,1.0,2
+RQ1,A,4m_recent,4m_recent,123,Fusion 123,pn,1.0,0
+RQ1,A,4m_recent,4m_recent,123,Fusion 123,pn,1.0,1
+RQ1,A,4m_recent,4m_recent,123,Fusion 123,pn,1.0,2
+RQ1,A,4m_early,4m_early,1,View 1 (1),pn,1.0,0
+RQ1,A,4m_early,4m_early,1,View 1 (1),pn,1.0,1
+RQ1,A,4m_early,4m_early,1,View 1 (1),pn,1.0,2
+RQ1,A,4m_early,4m_early,2,View 2 (2),pn,1.0,0
+RQ1,A,4m_early,4m_early,2,View 2 (2),pn,1.0,1
+RQ1,A,4m_early,4m_early,2,View 2 (2),pn,1.0,2
+RQ1,A,4m_early,4m_early,3,View 3 (3),pn,1.0,0
+RQ1,A,4m_early,4m_early,3,View 3 (3),pn,1.0,1
+RQ1,A,4m_early,4m_early,3,View 3 (3),pn,1.0,2
+RQ1,A,4m_early,4m_early,123,Fusion 123,pn,1.0,0
+RQ1,A,4m_early,4m_early,123,Fusion 123,pn,1.0,1
+RQ1,A,4m_early,4m_early,123,Fusion 123,pn,1.0,2
+RQ1,A,Random,random_seed0,1,View 1 (1),pn,1.0,0
+RQ1,A,Random,random_seed0,1,View 1 (1),pn,1.0,1
+RQ1,A,Random,random_seed0,1,View 1 (1),pn,1.0,2
+RQ1,A,Random,random_seed0,2,View 2 (2),pn,1.0,0
+RQ1,A,Random,random_seed0,2,View 2 (2),pn,1.0,1
+RQ1,A,Random,random_seed0,2,View 2 (2),pn,1.0,2
+RQ1,A,Random,random_seed0,3,View 3 (3),pn,1.0,0
+RQ1,A,Random,random_seed0,3,View 3 (3),pn,1.0,1
+RQ1,A,Random,random_seed0,3,View 3 (3),pn,1.0,2
+RQ1,A,Random,random_seed0,123,Fusion 123,pn,1.0,0
+RQ1,A,Random,random_seed0,123,Fusion 123,pn,1.0,1
+RQ1,A,Random,random_seed0,123,Fusion 123,pn,1.0,2
+RQ1,A,Random,random_seed1,1,View 1 (1),pn,1.0,0
+RQ1,A,Random,random_seed1,1,View 1 (1),pn,1.0,1
+RQ1,A,Random,random_seed1,1,View 1 (1),pn,1.0,2
+RQ1,A,Random,random_seed1,2,View 2 (2),pn,1.0,0
+RQ1,A,Random,random_seed1,2,View 2 (2),pn,1.0,1
+RQ1,A,Random,random_seed1,2,View 2 (2),pn,1.0,2
+RQ1,A,Random,random_seed1,3,View 3 (3),pn,1.0,0
+RQ1,A,Random,random_seed1,3,View 3 (3),pn,1.0,1
+RQ1,A,Random,random_seed1,3,View 3 (3),pn,1.0,2
+RQ1,A,Random,random_seed1,123,Fusion 123,pn,1.0,0
+RQ1,A,Random,random_seed1,123,Fusion 123,pn,1.0,1
+RQ1,A,Random,random_seed1,123,Fusion 123,pn,1.0,2
+RQ1,A,Random,random_seed2,1,View 1 (1),pn,1.0,0
+RQ1,A,Random,random_seed2,1,View 1 (1),pn,1.0,1
+RQ1,A,Random,random_seed2,1,View 1 (1),pn,1.0,2
+RQ1,A,Random,random_seed2,2,View 2 (2),pn,1.0,0
+RQ1,A,Random,random_seed2,2,View 2 (2),pn,1.0,1
+RQ1,A,Random,random_seed2,2,View 2 (2),pn,1.0,2
+RQ1,A,Random,random_seed2,3,View 3 (3),pn,1.0,0
+RQ1,A,Random,random_seed2,3,View 3 (3),pn,1.0,1
+RQ1,A,Random,random_seed2,3,View 3 (3),pn,1.0,2
+RQ1,A,Random,random_seed2,123,Fusion 123,pn,1.0,0
+RQ1,A,Random,random_seed2,123,Fusion 123,pn,1.0,1
+RQ1,A,Random,random_seed2,123,Fusion 123,pn,1.0,2
+RQ1,B,10m_full,10m_full,123,Fusion 123,pn,1.0,0
+RQ1,B,10m_full,10m_full,123,Fusion 123,pn,1.0,1
+RQ1,B,10m_full,10m_full,123,Fusion 123,pn,1.0,2
+RQ1,C,10m_full,10m_full,123,Fusion 123,pn,1.0,0
+RQ1,C,10m_full,10m_full,123,Fusion 123,pn,1.0,1
+RQ1,C,10m_full,10m_full,123,Fusion 123,pn,1.0,2
+RQ2,A,10m_full,10m_full,1,View 1 (1),pn,0.5,0
+RQ2,A,10m_full,10m_full,1,View 1 (1),pn,0.5,1
+RQ2,A,10m_full,10m_full,1,View 1 (1),pn,0.5,2
+RQ2,A,10m_full,10m_full,1,View 1 (1),nnpu,0.5,0
+RQ2,A,10m_full,10m_full,1,View 1 (1),nnpu,0.5,1
+RQ2,A,10m_full,10m_full,1,View 1 (1),nnpu,0.5,2
+RQ2,A,10m_full,10m_full,1,View 1 (1),pn,0.25,0
+RQ2,A,10m_full,10m_full,1,View 1 (1),pn,0.25,1
+RQ2,A,10m_full,10m_full,1,View 1 (1),pn,0.25,2
+RQ2,A,10m_full,10m_full,1,View 1 (1),nnpu,0.25,0
+RQ2,A,10m_full,10m_full,1,View 1 (1),nnpu,0.25,1
+RQ2,A,10m_full,10m_full,1,View 1 (1),nnpu,0.25,2
+RQ2,A,10m_full,10m_full,2,View 2 (2),pn,0.5,0
+RQ2,A,10m_full,10m_full,2,View 2 (2),pn,0.5,1
+RQ2,A,10m_full,10m_full,2,View 2 (2),pn,0.5,2
+RQ2,A,10m_full,10m_full,2,View 2 (2),nnpu,0.5,0
+RQ2,A,10m_full,10m_full,2,View 2 (2),nnpu,0.5,1
+RQ2,A,10m_full,10m_full,2,View 2 (2),nnpu,0.5,2
+RQ2,A,10m_full,10m_full,2,View 2 (2),pn,0.25,0
+RQ2,A,10m_full,10m_full,2,View 2 (2),pn,0.25,1
+RQ2,A,10m_full,10m_full,2,View 2 (2),pn,0.25,2
+RQ2,A,10m_full,10m_full,2,View 2 (2),nnpu,0.25,0
+RQ2,A,10m_full,10m_full,2,View 2 (2),nnpu,0.25,1
+RQ2,A,10m_full,10m_full,2,View 2 (2),nnpu,0.25,2
+RQ2,A,10m_full,10m_full,3,View 3 (3),pn,0.5,0
+RQ2,A,10m_full,10m_full,3,View 3 (3),pn,0.5,1
+RQ2,A,10m_full,10m_full,3,View 3 (3),pn,0.5,2
+RQ2,A,10m_full,10m_full,3,View 3 (3),nnpu,0.5,0
+RQ2,A,10m_full,10m_full,3,View 3 (3),nnpu,0.5,1
+RQ2,A,10m_full,10m_full,3,View 3 (3),nnpu,0.5,2
+RQ2,A,10m_full,10m_full,3,View 3 (3),pn,0.25,0
+RQ2,A,10m_full,10m_full,3,View 3 (3),pn,0.25,1
+RQ2,A,10m_full,10m_full,3,View 3 (3),pn,0.25,2
+RQ2,A,10m_full,10m_full,3,View 3 (3),nnpu,0.25,0
+RQ2,A,10m_full,10m_full,3,View 3 (3),nnpu,0.25,1
+RQ2,A,10m_full,10m_full,3,View 3 (3),nnpu,0.25,2
+RQ2,A,10m_full,10m_full,123,Fusion 123,pn,0.5,0
+RQ2,A,10m_full,10m_full,123,Fusion 123,pn,0.5,1
+RQ2,A,10m_full,10m_full,123,Fusion 123,pn,0.5,2
+RQ2,A,10m_full,10m_full,123,Fusion 123,nnpu,0.5,0
+RQ2,A,10m_full,10m_full,123,Fusion 123,nnpu,0.5,1
+RQ2,A,10m_full,10m_full,123,Fusion 123,nnpu,0.5,2
+RQ2,A,10m_full,10m_full,123,Fusion 123,pn,0.25,0
+RQ2,A,10m_full,10m_full,123,Fusion 123,pn,0.25,1
+RQ2,A,10m_full,10m_full,123,Fusion 123,pn,0.25,2
+RQ2,A,10m_full,10m_full,123,Fusion 123,nnpu,0.25,0
+RQ2,A,10m_full,10m_full,123,Fusion 123,nnpu,0.25,1
+RQ2,A,10m_full,10m_full,123,Fusion 123,nnpu,0.25,2
+RQ2,B,10m_full,10m_full,123,Fusion 123,pn,0.25,0
+RQ2,B,10m_full,10m_full,123,Fusion 123,pn,0.25,1
+RQ2,B,10m_full,10m_full,123,Fusion 123,pn,0.25,2
+RQ2,B,10m_full,10m_full,123,Fusion 123,nnpu,0.25,0
+RQ2,B,10m_full,10m_full,123,Fusion 123,nnpu,0.25,1
+RQ2,B,10m_full,10m_full,123,Fusion 123,nnpu,0.25,2
+RQ3,A,10m_full,10m_full,12,Fusion 12,pn,1.0,1
+RQ3,A,10m_full,10m_full,12,Fusion 12,pn,1.0,2
+RQ3,A,10m_full,10m_full,13,Fusion 13,pn,1.0,1
+RQ3,A,10m_full,10m_full,13,Fusion 13,pn,1.0,2
+RQ3,A,10m_full,10m_full,23,Fusion 23,pn,1.0,0
+RQ3,A,10m_full,10m_full,23,Fusion 23,pn,1.0,1
+RQ3,A,10m_full,10m_full,23,Fusion 23,pn,1.0,2
+RQ3,A,10m_full,10m_full,12,Fusion 12,nnpu,0.25,0
+RQ3,A,10m_full,10m_full,12,Fusion 12,nnpu,0.25,1
+RQ3,A,10m_full,10m_full,12,Fusion 12,nnpu,0.25,2
+RQ3,A,10m_full,10m_full,13,Fusion 13,nnpu,0.25,0
+RQ3,A,10m_full,10m_full,13,Fusion 13,nnpu,0.25,1
+RQ3,A,10m_full,10m_full,13,Fusion 13,nnpu,0.25,2
+RQ3,A,10m_full,10m_full,23,Fusion 23,nnpu,0.25,0
+RQ3,A,10m_full,10m_full,23,Fusion 23,nnpu,0.25,1
+RQ3,A,10m_full,10m_full,23,Fusion 23,nnpu,0.25,2
+RQ3,B,10m_full,10m_full,1,View 1 (1),pn,1.0,0
+RQ3,B,10m_full,10m_full,1,View 1 (1),pn,1.0,1
+RQ3,B,10m_full,10m_full,1,View 1 (1),pn,1.0,2
+RQ3,B,10m_full,10m_full,2,View 2 (2),pn,1.0,0
+RQ3,B,10m_full,10m_full,2,View 2 (2),pn,1.0,1
+RQ3,B,10m_full,10m_full,2,View 2 (2),pn,1.0,2
+RQ3,B,10m_full,10m_full,3,View 3 (3),pn,1.0,0
+RQ3,B,10m_full,10m_full,3,View 3 (3),pn,1.0,1
+RQ3,B,10m_full,10m_full,3,View 3 (3),pn,1.0,2
+RQ3,B,10m_full,10m_full,12,Fusion 12,pn,1.0,0
+RQ3,B,10m_full,10m_full,12,Fusion 12,pn,1.0,1
+RQ3,B,10m_full,10m_full,12,Fusion 12,pn,1.0,2
+RQ3,B,10m_full,10m_full,13,Fusion 13,pn,1.0,0
+RQ3,B,10m_full,10m_full,13,Fusion 13,pn,1.0,1
+RQ3,B,10m_full,10m_full,13,Fusion 13,pn,1.0,2
+RQ3,B,10m_full,10m_full,23,Fusion 23,pn,1.0,0
+RQ3,B,10m_full,10m_full,23,Fusion 23,pn,1.0,1
+RQ3,B,10m_full,10m_full,23,Fusion 23,pn,1.0,2
